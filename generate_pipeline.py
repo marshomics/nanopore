@@ -300,6 +300,9 @@ def log_setup(name: str, layout: "Layout") -> str:
         PIPELINE_LOG={layout.root}/pipeline.log
         STAGE_LOG={layout.stdout_dir}/{name}.log
         JOB_NAME={name}
+        # SGE appends every run of a stage to the same -o file, so note where
+        # this run starts; log_warn_errors_from scans only the lines after it.
+        STAGE_LOG_START_LINE=$( {{ wc -l < "$STAGE_LOG"; }} 2>/dev/null || echo 0 )
         STAGE_FAIL_COUNT=0
         log_event() {{
             local level="$1"; shift
@@ -323,6 +326,12 @@ def log_setup(name: str, layout: "Layout") -> str:
         log_warn_errors_from() {{
             local f="$1"
             [ -f "$f" ] || return 0
+            # For the stage's own SGE log, skip the lines left by earlier runs
+            # (STAGE_LOG_START_LINE, recorded at stage start); other files are
+            # scanned in full. Reported line numbers stay absolute.
+            local skip=0
+            if [ "$f" = "$STAGE_LOG" ]; then skip="${{STAGE_LOG_START_LINE:-0}}"; fi
+            skip="${{skip//[!0-9]/}}"; skip="${{skip:-0}}"
             # Only match definitive error markers. We drop Traceback because
             # Python-based assemblers (nextDenovo especially) emit tracebacks
             # during normal retry behaviour — real failures still surface as
@@ -336,7 +345,9 @@ def log_setup(name: str, layout: "Layout") -> str:
             #   - plassembler INFO/WARNING noise about canu/unicycler/no plasmids
             #   - our own log events ([SCAN], [WARN], etc.) to prevent
             #     feedback loops when stage stderr is captured into stage log
-            grep -nE '(ERROR:|Error:|FATAL:|Fatal:|FAIL:|panic:|Segmentation fault|core dumped|^Killed$)' "$f" 2>/dev/null \\
+            tail -n +"$((skip + 1))" "$f" 2>/dev/null \\
+                | grep -nE '(ERROR:|Error:|FATAL:|Fatal:|FAIL:|panic:|Segmentation fault|core dumped|^Killed$)' \\
+                | awk -F: -v s="$skip" 'BEGIN {{ OFS = ":" }} {{ $1 = $1 + s; print }}' \\
                 | grep -viE '(error[_ ]?rate|error[_ ]detection|error[_ ]adjustment|error[_ ]threshold|fraction[_ ]error|error[_ ]correction|nextDenovo|cns_align|Re-write workdir|empty job|log\\.critical|\\.tmpfrunt|sgs_fofn|hifi_fofn|Delete task:|plassembler|Unicycler has failed|no plasmids|uncorrected reads|Canu failed to correct|pymp-|_remove_temp_dir|multiprocessing/util|Device or resource busy|\\[(SCAN|WARN|OK|SKIP|START|DONE|FAIL|INFO|SUMMARY)\\])' \\
                 | head -20 \\
                 | sed -E 's/\\x1B\\[[0-9;]*[mGK]//g' \\

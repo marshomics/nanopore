@@ -228,9 +228,13 @@ the stage exits 0 so downstream stages can still run on the samples that
 succeeded. Stage-level crashes (the script itself dying) get an `[ERROR]`
 trap-fired `FAIL` event.
 
-Each stage also greps its SGE stdout log for `error|warn|fail|traceback`
-patterns at the end and emits the first 50 hits as `[SCAN]` events, so
-unusual lines in tool output bubble up to `pipeline.log` automatically.
+At the end, each stage also greps its SGE stdout log for definitive error
+markers (`ERROR:`, `Error:`, `FATAL:`, `FAIL:`, `panic:`, segfaults, `Killed`,
+minus known benign assembler chatter) and emits the first 20 hits as `[SCAN]`
+events, so unusual lines in tool output bubble up to `pipeline.log`
+automatically. SGE appends every run of a stage to the same
+`stdout/<stage>.log`, so only the lines written by the current run are
+scanned; the line number in each `[SCAN]` event refers to the whole file.
 
 ## Resume
 

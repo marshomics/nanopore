@@ -3717,11 +3717,13 @@ def stage_report(cfg: dict, layout: Layout, hold: str) -> str:
 
         log_warn_errors_from "$STAGE_LOG"
 
-        log_event SUMMARY "pipeline finished — log at $PIPELINE_LOG, report at {layout.reports}/report.html"
-        echo "" >> $PIPELINE_LOG
-        echo "==================== pipeline summary ====================" >> $PIPELINE_LOG
-        grep -aE '\\[(START|DONE|FAIL)\\]' $PIPELINE_LOG | tail -200 >> $PIPELINE_LOG
-        echo "==========================================================" >> $PIPELINE_LOG
+        log_event SUMMARY "pipeline finished — log at $PIPELINE_LOG, summary at {layout.root}/pipeline_summary.txt, report at {layout.reports}/report.html"
+        # Stage summary from pipeline_status.sh (latest attempt of each stage),
+        # rewritten on every report run. It is not appended to pipeline.log: copying
+        # earlier START/DONE/FAIL events back into the log re-reported them (old
+        # FAILs included) on every re-run.
+        PIPELINE_STATUS_SKIP="$JOB_NAME" bash "{layout.root}/pipeline_status.sh" > "{layout.root}/pipeline_summary.txt" 2>&1 || true
+        cat "{layout.root}/pipeline_summary.txt"
         """
     ).strip() + "\n"
     write_script(layout.submit_dir / f"{name}.sh", body)
@@ -3864,9 +3866,13 @@ def write_submit_all(layout: Layout, ordered_jobs: List[List[str]]) -> None:
 
 def write_pipeline_status(layout: Layout) -> None:
     """Standalone helper the user can run anytime to see which stages are
-    in-flight, stalled, or done. Diffs START vs DONE events in pipeline.log
-    and reports orphans (started but never finished — could mean still
-    running OR killed by SGE; SIGKILL bypasses the EXIT trap)."""
+    in-flight, stalled, or done. Considers only the latest attempt of each
+    stage (its events from its last START onwards) so a re-run does not
+    re-report events from earlier attempts, and reports orphans (started
+    but never finished — could mean still running OR killed by SGE;
+    SIGKILL bypasses the EXIT trap). Skips the "pipeline summary" blocks
+    older s20_report versions appended to pipeline.log. s20_report writes
+    its output to pipeline_summary.txt at the end of each run."""
     body = textwrap.dedent(
         f"""
         #!/bin/bash
@@ -3874,39 +3880,66 @@ def write_pipeline_status(layout: Layout) -> None:
         #
         # Usage:  bash {layout.root}/pipeline_status.sh
         #
-        # Reads pipeline.log and reports:
-        #   - stages with [START] but no [DONE]     (running or killed)
-        #   - stages with [DONE] but non-zero failures
-        #   - per-level counts
+        # Reads pipeline.log and reports, for the latest attempt of each stage
+        # (its events from its last [START] onwards):
+        #   - stages with [START] but no [DONE]     (running, failed or killed)
+        #   - stages whose [DONE] reports per-sample failures
+        #   - stage-level [FAIL] events
+        #   - per-level event counts
+        # Earlier attempts of re-run stages stay in pipeline.log as history but are
+        # not reported again.
         LOG="{layout.root}/pipeline.log"
         if [ ! -f "$LOG" ]; then
             echo "No pipeline.log at $LOG"
             exit 1
         fi
 
-        echo "=== event counts ==="
-        grep -aoE '\\[(START|DONE|FAIL|OK|SKIP|WARN|INFO|SCAN|SUMMARY)\\]' "$LOG" \\
+        # Older s20_report versions appended "pipeline summary" blocks (copies of
+        # earlier START/DONE/FAIL events) to pipeline.log; both readers skip them.
+        latest_events() {{
+            awk '
+                FNR == 1 {{ skip = 0 }}
+                /^=+ pipeline summary =+$/ {{ skip = 1; next }}
+                skip {{ if ($0 ~ /^=+$/) skip = 0; next }}
+                NR == FNR {{ if ($2 == "[START]") last[$3] = FNR; next }}
+                !($3 in last) || FNR >= last[$3]
+            ' "$LOG" "$LOG"
+        }}
+        earlier_attempts() {{
+            awk '
+                /^=+ pipeline summary =+$/ {{ skip = 1; next }}
+                skip {{ if ($0 ~ /^=+$/) skip = 0; next }}
+                $2 == "[START]" && $3 != "submit_all" {{ n++; seen[$3] = 1 }}
+                END {{ k = 0; for (s in seen) k++; print n - k }}
+            ' "$LOG"
+        }}
+        EVENTS=$(latest_events)
+
+        echo "=== event counts (latest attempt of each stage) ==="
+        printf '%s\\n' "$EVENTS" | grep -aoE '\\[(START|DONE|FAIL|OK|SKIP|WARN|INFO|SCAN|SUMMARY)\\]' \\
             | sort | uniq -c | sort -rn
 
         echo ""
         echo "=== stages started but not yet DONE ==="
-        comm -23 \\
-            <(grep -aE '\\[START\\]' "$LOG" | awk '{{print $3}}' | sort -u) \\
-            <(grep -aE '\\[DONE\\]'  "$LOG" | awk '{{print $3}}' | sort -u) \\
-            | sed 's/^/  /' || true
-        if [ $? -ne 0 ] || [ -z "$(comm -23 \\
-            <(grep -aE '\\[START\\]' "$LOG" | awk '{{print $3}}' | sort -u) \\
-            <(grep -aE '\\[DONE\\]'  "$LOG" | awk '{{print $3}}' | sort -u))" ]; then
-            echo "  (none)"
-        fi
+        # submit_all logs only [START]; PIPELINE_STATUS_SKIP names further stages to
+        # leave out (s20_report passes itself when it writes pipeline_summary.txt).
+        pending=$(printf '%s\\n' "$EVENTS" | awk -v skip=" submit_all ${{PIPELINE_STATUS_SKIP:-}} " '
+            $2 == "[START]" {{ p[$3] = 1 }}
+            $2 == "[DONE]"  {{ delete p[$3] }}
+            END {{ for (s in p) if (index(skip, " " s " ") == 0) print "  " s }}
+        ' | sort)
+        echo "${{pending:-  (none)}}"
 
         echo ""
         echo "=== stages with per-sample failures ==="
-        grep -aE '\\[DONE\\].*per-sample failures' "$LOG" || echo "  (none)"
+        printf '%s\\n' "$EVENTS" | grep -aE '\\[DONE\\].*per-sample failures' || echo "  (none)"
 
         echo ""
         echo "=== stage-level FAILs ==="
-        grep -aE '\\[FAIL\\]' "$LOG" || echo "  (none)"
+        printf '%s\\n' "$EVENTS" | grep -aE '\\[FAIL\\]' || echo "  (none)"
+
+        echo ""
+        echo "($(earlier_attempts) earlier stage attempts not shown; full history in $LOG)"
         """
     ).strip() + "\n"
     out = layout.root / "pipeline_status.sh"

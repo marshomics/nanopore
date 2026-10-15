@@ -236,6 +236,17 @@ automatically. SGE appends every run of a stage to the same
 `stdout/<stage>.log`, so only the lines written by the current run are
 scanned; the line number in each `[SCAN]` event refers to the whole file.
 
+`bash <output-dir>/pipeline_status.sh` reports the latest attempt of each
+stage (its events from its last `[START]` onwards): stages started but not
+yet `DONE` (still running, failed, or killed by SGE), stages whose `DONE`
+reports per-sample failures, stage-level `FAIL`s, and per-level event
+counts. Events from earlier attempts stay in `pipeline.log` as history but
+are not reported again once the stage has been re-run. At the end of each
+run `s20_report` writes the same summary to `<output-dir>/pipeline_summary.txt`.
+Logs written by earlier versions of the pipeline contain `pipeline summary`
+blocks (copies of past `START`/`DONE`/`FAIL` events that `s20_report`
+appended to `pipeline.log`); `pipeline_status.sh` ignores them.
+
 ## Resume
 
 Every stage checks for existing outputs and skips work that's already
@@ -312,6 +323,7 @@ to apply a stricter threshold to already-filtered samples, delete the
 ```
 <output-dir>/
 ├── pipeline.log                   # unified event log
+├── pipeline_summary.txt           # s20_report — latest attempt of each stage
 ├── basecalled/basecalls.bam       # s01_basecall
 ├── fastq_raw/                     # s02_demux
 ├── bams/                          # s02b_demux_bam — per-barcode BAMs (keep MM/ML tags)
@@ -340,7 +352,8 @@ to apply a stricter threshold to already-filtered samples, delete the
 ├── mijamp/<sample>/               # s21_mijamp — MIJAMP preprocessing (mapped.bam, data.bed)
 ├── submit_scripts/                # generated SGE scripts
 ├── stdout/                        # SGE per-stage stdout
-└── submit_all.sh
+├── submit_all.sh
+└── pipeline_status.sh             # status of the latest attempt of each stage
 ```
 
 ## Stage order and hold dependencies

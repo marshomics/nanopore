@@ -139,6 +139,16 @@ checkm2_tmpdir: ""
 #   git clone https://code.ornl.gov/alexander-public/mijamp.git /path/to/mijamp
 mijamp_dir: "/ebio/abt3_scratch/jmarsh/software/mijamp"
 mijamp_threads: 20
+# MIJAMP's motif step keeps only sites that are >= 90% modified with no
+# reads showing a different base (Ndiff == 0) and needs > 100 of them. Those
+# filters were set for ~100x data; at several hundred x nearly every site has
+# a few error reads and motif finds nothing. s21 therefore downsamples each
+# sample's BAM to this read depth before preprocessing (0 = use all reads).
+mijamp_target_depth: 100
+# modkit --filter-threshold passed to MIJAMP preprocess (-y). MIJAMP's own
+# default, 0.6, leaves many fully methylated 6mA sites below motif's 90%
+# cut-off; 0.9 is close to modkit's automatically estimated thresholds.
+mijamp_filter_threshold: 0.9
 
 # ---------- SGE ----------
 email: james.marsh@tuebingen.mpg.de

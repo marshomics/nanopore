@@ -3736,6 +3736,14 @@ def stage_mijamp(cfg: dict, layout: Layout, samples: List[Sample], hold: str) ->
     """Run MIJAMP's preprocess script per sample using the methylation-tagged
     BAM from s02b_demux_bam and the corresponding Bakta-annotated .fna from
     s16_annotate. MIJAMP is expected to be git-cloned at cfg['mijamp_dir'].
+
+    Each BAM is first downsampled to cfg['mijamp_target_depth'] (default
+    100x; 0 = all reads), and cfg['mijamp_filter_threshold'] (default 0.9)
+    is passed to modkit. MIJAMP's motif step keeps only sites that are
+    >= 90% modified with Ndiff == 0 (no reads showing another base) and
+    needs more than 100 of them. Those filters were set for ~100x data: at
+    several hundred x nearly every site fails on Ndiff, and with MIJAMP's
+    default threshold of 0.6 many fully methylated 6mA sites stay below 90%.
     """
     name = "s21_mijamp"
     body = sge_header(
@@ -3746,6 +3754,12 @@ def stage_mijamp(cfg: dict, layout: Layout, samples: List[Sample], hold: str) ->
     body += log_setup(name, layout) + "\n\n"
     threads = int(cfg.get("mijamp_threads", 20))
     mij_dir = cfg.get("mijamp_dir", "") or ""
+    target_depth = int(float(cfg.get("mijamp_target_depth", 100) or 0))
+    filter_thr = float(cfg.get("mijamp_filter_threshold", 0.9))
+    if target_depth < 0 or not 0 < filter_thr <= 1:
+        raise SystemExit(
+            "pipeline_config.yaml: mijamp_target_depth must be >= 0 and "
+            f"mijamp_filter_threshold in (0, 1] (got {target_depth}, {filter_thr})")
     body += textwrap.dedent(
         f"""
         MIJAMP_DIR="{mij_dir}"
@@ -3809,16 +3823,44 @@ def stage_mijamp(cfg: dict, layout: Layout, samples: List[Sample], hold: str) ->
                     log_event WARN "{s.sample}: dir listing was: $(ls -l {layout.annotate}/{s.sample}/ 2>&1 | tr '\\n' ' ' | cut -c1-300)"
                     STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
                 else
-                    log_event OK "{s.sample}: MIJAMP preprocess (bam=$bam_file, genome=$genome [$gsrc])"
+                    # MIJAMP motif's site filters are absolute read counts tuned on ~100x
+                    # data (a site needs Ndiff == 0: no reads showing another base). At
+                    # several hundred x and above nearly every site has a few error reads,
+                    # so motif finds no motifs. Downsample to mijamp_target_depth first.
+                    mij_bam="$bam_file"
+                    sub_bam="{layout.mijamp}/{s.sample}.downsampled.tmp.bam"
+                    rm -f "$sub_bam"
+                    if [ {target_depth} -gt 0 ]; then
+                        glen=$(awk '!/^>/ {{ n += length($0) }} END {{ print n + 0 }}' "$genome")
+                        bases=$(samtools view -@ {threads} "$bam_file" | awk -F'\\t' '{{ n += length($10) }} END {{ print n + 0 }}')
+                        depth=$(awk -v b="$bases" -v g="$glen" 'BEGIN {{ printf "%.0f", (g > 0 ? b / g : 0) }}')
+                        sarg=$(awk -v b="$bases" -v g="$glen" -v t={target_depth} 'BEGIN {{ if (b <= 0 || g <= 0 || t * g >= b) exit; p = int(1000000 * t * g / b + 0.5); if (p < 1) p = 1; printf "42.%06d", p }}')
+                        if [ "$bases" -le 0 ]; then
+                            log_event WARN "{s.sample}: could not count bases in $bam_file — not downsampling"
+                        elif [ -n "$sarg" ]; then
+                            log_event OK "{s.sample}: read depth ${{depth}}x, downsampling to ~{target_depth}x for MIJAMP (samtools view -s $sarg)"
+                            if samtools view -@ {threads} -b -s "$sarg" -o "$sub_bam" "$bam_file"; then
+                                mij_bam="$sub_bam"
+                            else
+                                log_event WARN "{s.sample}: downsampling failed — using the full-depth BAM"
+                                rm -f "$sub_bam"
+                            fi
+                        else
+                            log_event OK "{s.sample}: read depth ${{depth}}x <= {target_depth}x, not downsampling"
+                        fi
+                    fi
+                    log_event OK "{s.sample}: MIJAMP preprocess (bam=$mij_bam, genome=$genome [$gsrc], modkit filter threshold {filter_thr})"
                     mkdir -p {out_dir}
                     set +e
                     "$MIJAMP_DIR/scripts/preprocess" \\
-                        -b "$bam_file" \\
+                        -b "$mij_bam" \\
                         -g "$genome" \\
                         -t {threads} \\
+                        -y {filter_thr} \\
                         -o {out_dir}
                     rc=$?
                     set -e
+                    rm -f "$sub_bam"
                     if [ $rc -ne 0 ]; then
                         log_event WARN "{s.sample}: MIJAMP rc=$rc"
                         STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))

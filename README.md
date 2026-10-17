@@ -513,9 +513,26 @@ cleanly, so the rest of the pipeline still produces all other outputs.
 `s21_mijamp` runs MIJAMP's **preprocessing** step only (`scripts/preprocess`:
 minimap2 alignment of each sample's demultiplexed BAM to its genome, then
 modkit), leaving `mijamp/<sample>/genome.fasta`, `mapped.bam`,
-`mapped.bam.bai` and `data.bed` — several GB per sample at typical depths.
-Motif discovery is **not** run by the pipeline; run it per sample when you
-need it:
+`mapped.bam.bai` and `data.bed`.
+
+Two settings in `pipeline_config.yaml` prepare the data for MIJAMP's `motif`
+step:
+
+- `mijamp_target_depth` (default `100`; `0` keeps all reads): each sample's
+  BAM is downsampled to about this read depth before preprocessing.
+- `mijamp_filter_threshold` (default `0.9`): passed to modkit as
+  `--filter-threshold` (MIJAMP's own default is 0.6).
+
+`motif` sends a site to MEME only if it is ≥ 90 % modified and no read shows
+a different base there (`Ndiff` = 0), and it needs more than 100 such sites
+per modification type. These filters were set for ~100× data (MIJAMP's test
+data are 100×). At several hundred × and above nearly every site has a few
+reads with sequencing errors, and with a threshold of 0.6 many fully
+methylated 6mA sites stay below 90 %, so `motif` reports no motifs even when
+the genome is methylated.
+
+Motif discovery is **not** run by the pipeline, and `motif` is interactive
+(it asks you to confirm each motif). Run it per sample when you need it:
 
 ```bash
 mamba activate mijamp

@@ -3,7 +3,8 @@
 End-to-end SGE pipeline that takes raw POD5 files and a sample sheet, runs
 basecalling → demux → QC → Autocycler 8-assembler consensus → Bakta →
 read-mapping → unmapped-read meta-assembly (Flye --meta) → MetaBAT2
-binning → CheckM2 → GTDB-Tk, and produces an HTML report with
+binning → CheckM2 → GTDB-Tk → structural-heterogeneity genotyping (two or
+more versions of a genome in one sample), and produces an HTML report with
 publication-ready plots and per-sample summary tables.
 
 ## Files
@@ -13,6 +14,9 @@ publication-ready plots and per-sample summary tables.
 - `samplesheet_template.tsv` — fill in one row per barcode
 - `build_type_strain_db.py` — run on an internet-connected machine to fetch
   RefSeq type-strain proteomes for `--proteins` (see "Type-strain proteomes")
+- `sv_genotype.py` — structural-heterogeneity engine run by `s18b_sv` (copied
+  into each run's `submit_scripts/`; also usable on its own, see
+  "Structural heterogeneity")
 
 ## One-shot install (all environments)
 
@@ -93,8 +97,11 @@ chmod +x "$SOFTWARE_DIR/mijamp/scripts/preprocess"
 # Set `mijamp_dir:` in pipeline_config.yaml to:
 #   $SOFTWARE_DIR/mijamp
 
+# === 8. sv — structural heterogeneity (s18b_sv) ===
+mamba create -n sv $CHANNELS --yes python=3.12 sniffles mappy pysam samtools
+
 # === Verify everything is callable ===
-for env in nanopore autocycler prokka gtdbtk3 mmseqs checkm2 mijamp; do
+for env in nanopore autocycler prokka gtdbtk3 mmseqs checkm2 mijamp sv; do
     if mamba env list | grep -q "^$env "; then
         echo "[OK]  env $env exists"
     else
@@ -349,6 +356,13 @@ to apply a stricter threshold to already-filtered samples, delete the
 │   ├── metrics.tsv                # s19_aggregate — long-format per-assembly metrics
 │   ├── plots/*.png                # s20_report — publication-ready figures
 │   └── report.html                # s20_report — final HTML report
+├── sv/                            # s18b_sv — structural heterogeneity
+│   ├── events.tsv                 # one row per sample x locus: allele fractions, status, genes
+│   ├── sample_summary.tsv         # per-sample counts by status + reported events
+│   ├── null_loci.tsv              # fake events used for each sample's detection floor
+│   ├── summary.json               # everything above, machine-readable
+│   ├── sv_genotype.log
+│   └── <sample>/                  # sniffles.vcf, alleles.fasta, reads/<locus>.<allele>.txt
 ├── mijamp/<sample>/               # s21_mijamp — MIJAMP preprocessing (mapped.bam, data.bed)
 ├── submit_scripts/                # generated SGE scripts
 ├── stdout/                        # SGE per-stage stdout
@@ -377,8 +391,9 @@ s01_basecall (GPU)
                                                   └─ s15_bin (MetaBAT2)
                                                       ├─ s16_classify (GTDB-Tk, consensuses + bins)
                                                       │      └─ s18_annotate (Bakta / Prokka)
+                                                      │             └─ s18b_sv (needs s13 mapping + s18 annotation)
                                                       └─ s17_checkm2 (consensuses + bins)
-                                                                  └─ s19_aggregate (waits on s17 + s18)
+                                                                  └─ s19_aggregate (waits on s17 + s18 + s18b)
                                                                       └─ s20_report (plots + HTML)
                                                                           └─ s21_mijamp (needs s20 done AND s02b_demux_bam done)
 
@@ -478,6 +493,183 @@ has gone missing are re-fetched, and only genuinely new species are
 downloaded.
 ```
 
+## Structural heterogeneity (s18b_sv)
+
+`s18b_sv` asks, for every sample: is more than one version of this genome
+present, and in what proportions? Typical cases are a strain mixed with its
+deletion mutant, a subpopulation carrying an inversion, a tandem amplification,
+an element that excises and circularises, or an IS element that has moved in
+part of the culture. It runs `sv_genotype.py` (copied into
+`submit_scripts/_sv_genotype.py`) on each sample's Autocycler consensus and its
+s13 read mapping, after s18 so that genes in variable segments can be listed.
+
+### Method
+
+1. **Candidates.** (a) Differences between the genome versions listed in
+   `sv_variant_genomes` (single-sequence FASTAs; the first is the base). They
+   are found by collinear whole-genome alignment, after rotating and
+   reverse-complementing each version to the base. (b) With `sv_discovery`,
+   Sniffles2 in mosaic mode (`--mosaic-af-min sv_min_fraction`) on each
+   sample's reads. Sniffles2 only proposes candidates; it does not decide
+   anything. Calls that span the origin of a circular contig (split reads at
+   the contig ends) are skipped. Every locus is placed in every sample's
+   consensus through unique 2-kb flank probes, so it is genotyped wherever it
+   can be placed, whichever sample it came from. Coordinates are reported on
+   each sample's own consensus.
+2. **Explicit alleles.** Each locus is a set of full allele sequences: a shared
+   left flank, one version of the variable segment per allele, and a shared
+   right flank. When a discovered deletion or duplication has its breakpoints
+   in a direct repeat pair (IS elements, rRNA operons), the allele that keeps
+   one repeat copy at the junction is added next to the allele exactly as
+   called. Split alignments in a repeat can overlap in read coordinates, so
+   callers often report breakpoints at the outer repeat edges. Reads decide
+   between the two, and their counts are summed.
+3. **Spanning reads.** Reads at the locus are re-aligned (mappy) to every
+   allele. A read counts for an allele only if one alignment covers that
+   allele's whole window with ≥ 85 % identity and no internal indel as large as
+   the allele difference. Windows are the same length for every allele (the
+   shorter allele is padded with flank), so a genome copy carrying either
+   version has the same chance of producing a counted read. Both window ends
+   carry ≥ `sv_anchor` bp of sequence that is unique in the genome (and within
+   each allele), so repeats and tandem copies cannot place a read on the wrong
+   allele. A read must also stay collinear with its allele beyond the window:
+   a read that leaves the allele inside its flanks (≥ 500 unaligned bp where
+   the allele continues) is not counted for any allele. This excludes chimeric
+   reads, reads from plasmids carrying homology arms, and reads with another
+   difference nearby. Reads are recruited only if their alignments cover both
+   anchors, and at most `sv_max_reads` are used (a deterministic subsample).
+4. **Junctions, for events longer than the reads.** If fewer than
+   `sv_min_spanning` reads span the full windows, or the windows are longer
+   than `sv_max_span_window` (20 kb; large deletions, amplifications,
+   excisable elements), `sv_junction_mode: auto` makes the breakpoint
+   junctions the primary test. Spanning-read counts are still reported. These
+   are: left flank|segment start, segment end|right flank, segment
+   end|segment start (a tandem copy or a circular form), and left flank|right
+   flank (segment absent). For inversions they are the reference and inverted
+   junctions at both ends. All junction alleles share one window geometry that
+   reaches unique sequence on both sides of any repeat next to the junction.
+   Each read region that spans a junction window supports one junction allele.
+   Outputs: the fraction of genomes lacking the segment, and end-to-start
+   junctions per genome. Junctions alone cannot tell a tandem copy from a
+   circle; the coverage ratio of the segment is reported alongside.
+5. **Fractions and detection floor.** Allele fractions are shares of genome
+   copies, with Wilson 95 % intervals. For each sample and event class (type ×
+   size bin), `sv_null_loci` fake events of the same kind and size are
+   genotyped at random unique positions of that sample's consensus. The highest
+   fake-allele fraction there, but never less than `sv_min_fraction`, is the
+   sample's detection floor. An allele is called present when it has ≥
+   `sv_min_alt_reads` reads and the lower bound of its interval exceeds the
+   floor.
+
+### Outputs and statuses
+
+`sv/events.tsv` has one row per sample × locus: the locus and its source
+(`known` / `discovered`), its position in that sample's consensus, which allele
+the consensus carries, reads per allele with fractions and intervals, the
+floor, the status, flags, genes overlapping the variable segment (from the
+s18 GFF), and the junction-mode columns. Statuses:
+
+| status | meaning |
+|---|---|
+| `mixture` | two or more alleles present above the floor |
+| `single:<allele>` | one version only (known loci) |
+| `consensus_discrepancy` | discovered locus: reads support only the non-consensus allele (the consensus is probably wrong here, e.g. a collapsed tandem copy) |
+| `not_supported` | discovered candidate not confirmed by re-genotyping |
+| `insufficient_spanning_reads` / `insufficient_junction_reads` | fewer than `sv_min_spanning` counted reads |
+| `repeat_limited` | no unique anchor within reach (e.g. the segment sits inside a repeat longer than the reads) |
+
+The `method` column says whether the status comes from spanning reads or
+junctions. With `sv_junction_mode: always` both are computed for every locus.
+Flags: `anchor_extended_past_repeat`, `spans_contig_origin`,
+`strand_bias:<allele>`, `primary_elsewhere:N` (reads whose primary alignment
+lies elsewhere), `divergent_reads:N` (≥ 5 % of reads excluded by the
+collinearity check), `consensus_matches_no_allele`. Read names per allele are
+in `sv/<sample>/reads/` for inspection in IGV or Geneious.
+
+### Two versions of one strain (e.g. a strain and its deletion mutant)
+
+Put both genome versions in `sv_variant_genomes`. The base is listed first; it
+does not need to match the consensus in rotation or strand.
+
+```yaml
+sv_variant_genomes:
+  - /path/to/T002_i2.fasta
+  - /path/to/T002_i2_with_deletion.fasta
+```
+
+Each sample then gets a row for the difference, here a 6,527-bp deletion,
+with the fraction of genome copies carrying each version. The result does not
+depend on which version Autocycler assembled as the consensus: in the
+validation below the two choices gave estimates within 0.3 percentage points.
+
+If the mutant was made by allelic exchange, reads from the knock-out
+plasmid (or a single-crossover integrant) contain the deletion junction
+followed by homology arm and then vector. The collinearity check removes such
+reads when the vector starts inside the allele flanks, which reach ≥ 8 kb from
+the junction. For extra safety, set `sv_anchor` longer than the homology arms
+(e.g. arm length + 500). The `junction` columns use short windows; if they
+report a deletion that the spanning columns do not, suspect construct-borne
+junctions before a chromosomal subpopulation.
+
+### Running it by hand
+
+```bash
+mamba activate sv
+printf 'S1\t<consensus.fasta>\t<mapped.bam>\t<annotation.gff>\t<annotation.fna>\n' > samples.tsv
+python sv_genotype.py --samples samples.tsv --outdir sv_out --discovery \
+    --variant-genomes versionA.fasta versionB.fasta --threads 8
+```
+
+The GFF and annotation-FASTA columns are optional; the FASTA maps annotation
+contig names to consensus contigs by sequence.
+
+### Validation
+
+Simulated mixtures of *M. smithii* T002 genome versions (Badread 0.4.2, `nanopore2023` error and q-score models,
+read identity mean 98 %, sd 2 %, max 99.8 % — lower than this run's reads, median 99.7 % — and mean length
+11 kb, this run: 11.5 kb), mapped with minimap2
+`-ax map-ont` as in s13. Events: the 6,527-bp deletion of `T002_i2_with_deletion` (genotyped on either version
+as the consensus), a synthetic 3-kb inversion and a synthetic 5-kb tandem duplication. Fractions of the
+alternative version: 0, 1, 2, 5, 10, 25, 50, 75, 90, 95, 98 and 100 %; read depths 100×, 400× (all events) and
+1,000× (deletion). Each condition was run twice: with both genome versions supplied (known locus) and with
+discovery only. Truth is the realised share of reads from each version in the mixture.
+
+| event | depth | spanning reads (median) | mean abs. error, 5–95 % (pp) | bias (pp) | 95 % CI contains truth | lowest fraction called | false mixture calls in pure samples | discovered and reported, 5–95 % |
+|---|---|---|---|---|---|---|---|---|
+| DEL (consensus A) | 100× | 40 | 4.2 | +1.2 | 10/10 | 10% | 0 | 6/7 |
+| DEL (consensus A) | 400× | 175 | 0.8 | -0.1 | 10/10 | 5% | 0 | 7/7 |
+| DEL (consensus A) | 1000× | 432 | 1.1 | -0.7 | 10/10 | 2% | 0 | 7/7 |
+| DEL (consensus B) | 100× | 40 | 4.2 | +1.2 | 10/10 | 10% | 0 | 6/7 |
+| DEL (consensus B) | 400× | 175 | 0.9 | -0.2 | 10/10 | 5% | 0 | 7/7 |
+| DEL (consensus B) | 1000× | 431 | 1.1 | -0.7 | 10/10 | 2% | 0 | 7/7 |
+| DUP | 100× | 31 | 3.7 | +3.4 | 10/10 | 25% | 0 | 5/7 |
+| DUP | 400× | 123 | 1.8 | -1.0 | 10/10 | 5% | 0 | 7/7 |
+| INV | 100× | 65 | 1.8 | -1.2 | 10/10 | 10% | 0 | 6/7 |
+| INV | 400× | 251 | 0.8 | -0.3 | 10/10 | 2% | 0 | 7/7 |
+
+Over all 100 mixtures, the spanning-read 95 % interval contained the true fraction in 100 and the junction interval in 100. No pure sample (20 conditions) was called a mixture, 0 of 21,010 spanning reads were assigned to the wrong version (read names carry the true source), and discovery reported 0 false events. The lowest detectable fraction is set by the number of spanning reads, because an allele needs ≥ 5 reads with its lower bound above the 1 % floor: at 100× from 10 % (deletion, inversion) or 25 % (duplication), at 400× from 2–5 %, and at 1,000× from 2 %. In this run's *M. smithii* samples, about 1,100–1,700 reads span the 6.5-kb deletion window; with that many reads a version is called from about 1.5–1.6 % (≥ 18–25 reads with a lower bound above 1 %).
+
+The 400× and 1,000× mixtures are subsamples of the same simulated read pools, so they are not independent replicates; the analysis scripts and per-condition results are kept with the validation report.
+
+### Limits
+
+- Haploid model: fractions are shares of genome copies. Polyploid archaea or
+  bacteria with several chromosome copies per cell give copy fractions, not
+  cell fractions.
+- An event inside a repeat longer than the reads (e.g. between two copies of a
+  > 20-kb repeat) gets `repeat_limited`.
+- Junction estimates weight each molecule type by how often its reads span the
+  window. Where versions differ in molecule size (a 40-kb circle versus a
+  chromosome), they can differ from the coverage ratio, which weights bases.
+- Barcode cross-talk between multiplexed samples places reads of one sample in
+  another at roughly 0.1–1 %. Keep `sv_min_fraction` at or above the level
+  expected for your kit and run.
+- Events below `sv_min_len` (500 bp), and short invertible promoters
+  (invertons, typically < 500 bp), are not targeted. Use a dedicated tool
+  such as PhaVa for those.
+- Discovery depends on Sniffles2 proposing the event. Supplying the genome
+  versions removes that dependence for known differences.
+
 ## Assumptions
 
 - The conda envs named in `pipeline_config.yaml` exist and contain the
@@ -486,7 +678,8 @@ downloaded.
   `gtdbtk3` → GTDB-Tk (with `GTDBTK_DATA_PATH` set), `mmseqs` → minimap2 +
   samtools + metabat2 + pandas/matplotlib, `checkm2` → CheckM2, and (if
   using MIJAMP) `mijamp` → pandas, meme, ont-modkit, minimap2, samtools,
-  biopython, xmltodict.
+  biopython, xmltodict, and `sv` → python ≥ 3.9, sniffles ≥ 2.2, mappy,
+  pysam, samtools.
 
 ## MIJAMP setup
 

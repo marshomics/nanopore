@@ -34,6 +34,11 @@ Stages (each emits one SGE script unless noted)
   s14_classify       GTDB-Tk classify_wf across all Bakta .fna outputs
   s02b_demux_bam     parallel demux that emits sorted BAMs (retains MM/ML
                      methylation tags from basecalling)
+  s18b_sv            structural heterogeneity within each sample: candidate
+                     SVs (known genome versions and/or Sniffles2) re-genotyped
+                     against explicit alleles with spanning reads or, for
+                     events longer than the reads, at their breakpoint
+                     junctions (sv_genotype.py; see README)
   s21_mijamp         MIJAMP preprocess per sample on the demux BAM + Bakta .fna
 
 Logging + resume
@@ -56,6 +61,7 @@ from __future__ import annotations
 import argparse
 import csv
 import os
+import shutil
 import stat
 import sys
 import textwrap
@@ -424,6 +430,7 @@ class Layout:
     gtdbtk: Path
     reports: Path
     mijamp: Path
+    sv: Path
     submit_dir: Path
     stdout_dir: Path
 
@@ -451,6 +458,7 @@ class Layout:
             gtdbtk=root / "gtdbtk",
             reports=root / "reports",
             mijamp=root / "mijamp",
+            sv=root / "sv",
             submit_dir=root / "submit_scripts",
             stdout_dir=root / "stdout",
         )
@@ -1908,6 +1916,172 @@ def stage_classify(cfg: dict, layout: Layout, samples: List[Sample], hold: str) 
     return name
 
 
+# ---- s18b structural heterogeneity ---------------------------------------
+
+SV_ENGINE = Path(__file__).resolve().parent / "sv_genotype.py"
+
+
+def stage_sv(cfg: dict, layout: Layout, samples: List[Sample], hold: str) -> str:
+    """Structural heterogeneity inside each sample (two or more versions of
+    the same genome in one culture), with sv_genotype.py.
+
+    Candidates: differences between the genome versions listed in
+    sv_variant_genomes (e.g. a strain and its deletion mutant) and, with
+    sv_discovery, Sniffles2 calls on each sample's s13 mapping. Every
+    candidate is re-genotyped against explicit allele sequences: a read counts
+    for an allele only if one alignment spans that allele's whole window, and
+    all alleles share one window length, so fractions are not biased by allele
+    length. Events longer than the reads are genotyped at their breakpoint
+    junctions instead (sv_junction_mode). Each sample gets an empirical
+    detection floor from size-matched fake events at unique positions. Every
+    locus is typed in every sample whose consensus contains its flanks.
+    Outputs: sv/events.tsv, sv/null_loci.tsv, sv/summary.json,
+    sv/sample_summary.tsv, sv/<sample>/ (alleles, read lists, Sniffles2 VCF).
+    """
+    name = "s18b_sv"
+    threads = int(cfg.get("sv_threads", 8))
+    env = cfg.get("conda_env_sv", "sv")
+    body = sge_header(
+        name, layout.stdout_dir, cfg["sge_h_rt_cpu"], cfg.get("sge_h_vmem_sv", "4G"),
+        threads, cfg["email"], hold_jid=hold,
+    )
+    body += conda_block(env) + "\n\n"
+    body += log_setup(name, layout) + "\n\n"
+
+    enabled = bool(cfg.get("sv_enabled", True))
+    discovery = bool(cfg.get("sv_discovery", True))
+    variants = [os.path.expandvars(os.path.expanduser(str(v))) for v in (cfg.get("sv_variant_genomes") or [])]
+    jmode = str(cfg.get("sv_junction_mode", "auto"))
+    min_len = int(cfg.get("sv_min_len", 500))
+    anchor = int(cfg.get("sv_anchor", 1000))
+    min_alt = int(cfg.get("sv_min_alt_reads", 5))
+    min_frac = float(cfg.get("sv_min_fraction", 0.01))
+    min_span = int(cfg.get("sv_min_spanning", 20))
+    n_null = int(cfg.get("sv_null_loci", 20))
+    max_reads = int(cfg.get("sv_max_reads", 3000))
+    max_span = int(cfg.get("sv_max_span_window", 20000))
+    engine = layout.submit_dir / "_sv_genotype.py"
+    if enabled:
+        problems = []
+        if not SV_ENGINE.is_file():
+            problems.append(f"{SV_ENGINE} is missing (it ships next to generate_pipeline.py)")
+        missing = [v for v in variants if not Path(v).is_file()]
+        if missing:
+            problems.append("sv_variant_genomes not found: " + ", ".join(missing))
+        if len(variants) == 1:
+            problems.append("sv_variant_genomes needs two or more genome versions (or none)")
+        if jmode not in ("auto", "always", "never"):
+            problems.append(f"sv_junction_mode must be auto, always or never (got {jmode!r})")
+        if (not 0 < min_frac < 0.5 or min_len < 50 or anchor < 200 or min_alt < 1 or min_span < 1 or n_null < 0
+                or max_span < 2 * anchor):
+            problems.append("sv_min_fraction must be in (0, 0.5); sv_min_len >= 50; sv_anchor >= 200; "
+                            "sv_min_alt_reads, sv_min_spanning >= 1; sv_null_loci >= 0; sv_max_span_window >= 2 x sv_anchor")
+        if problems:
+            raise SystemExit("pipeline_config.yaml (s18b_sv): " + "; ".join(problems))
+        shutil.copyfile(SV_ENGINE, engine)
+        engine.chmod(engine.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+
+    body += textwrap.dedent(
+        f"""
+        # OpenBLAS (pulled in by numpy) reserves memory per core at import; under
+        # h_vmem on many-core nodes that alone can exceed the limit.
+        export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+        SV_DIR={layout.sv}
+        mkdir -p "$SV_DIR"
+        """
+    )
+    if not enabled:
+        body += 'log_event SKIP "structural-heterogeneity stage disabled (sv_enabled: false)"\nexit 0\n'
+        write_script(layout.submit_dir / f"{name}.sh", body)
+        return name
+    if not variants and not discovery:
+        body += ('log_event SKIP "no candidate source: sv_variant_genomes is empty and sv_discovery is false"\n'
+                 'exit 0\n')
+        write_script(layout.submit_dir / f"{name}.sh", body)
+        return name
+
+    vg_arg = ("--variant-genomes " + " ".join(f'"{v}"' for v in variants)) if variants else ""
+    opts = (f"--min-len {min_len} --anchor {anchor} --min-alt-reads {min_alt} --min-fraction {min_frac} "
+            f"--min-spanning {min_span} --null-loci {n_null} --max-reads {max_reads} --junction-mode {jmode} "
+            f"--max-span-window {max_span}")
+    body += textwrap.dedent(
+        f"""
+        if [ -s "$SV_DIR/events.tsv" ] && [ -f "$SV_DIR/.complete" ]; then
+            log_event SKIP "results already in $SV_DIR (delete that directory to re-run)"
+            exit 0
+        fi
+        if ! python3 -c "import mappy, pysam" 2>/dev/null; then
+            log_event WARN "the '{env}' conda env lacks mappy/pysam (needs python>=3.9, mappy, pysam, sniffles>=2.2, samtools); skipping"
+            STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+            exit 0
+        fi
+        DISC="{'--discovery' if discovery else ''}"
+        if [ -n "$DISC" ] && ! command -v sniffles >/dev/null 2>&1; then
+            log_event WARN "sniffles not found in the '{env}' env; genotyping the supplied genome versions only"
+            DISC=""
+        fi
+        if [ -z "$DISC" ] && [ -z '{vg_arg}' ]; then
+            log_event WARN "no candidate source left (no sniffles, no sv_variant_genomes); skipping"
+            STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+            exit 0
+        fi
+        : > "$SV_DIR/samples.tsv.tmp"
+        """
+    )
+    for s in samples:
+        cons = f"{layout.consensus}/{s.sample}.fasta"
+        bam = f"{layout.mapping}/{s.sample}/mapped.bam"
+        adir = f"{layout.annotate}/{s.sample}"
+        body += textwrap.dedent(
+            f"""
+            # ---- {s.sample} ----
+            gff=""
+            for g in {adir}/{s.sample}.gff3 {adir}/{s.sample}.gff; do
+                if [ -s "$g" ]; then gff="$g"; break; fi
+            done
+            fna={adir}/{s.sample}.fna
+            [ -s "$fna" ] || fna=""
+            if [ ! -s {cons} ] || [ ! -s {bam} ] || [ ! -s {bam}.bai ]; then
+                log_event WARN "{s.sample}: consensus or indexed s13 mapping (mapped.bam + .bai) missing; not genotyped"
+                STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+            else
+                printf '%s\\t%s\\t%s\\t%s\\t%s\\n' "{s.sample}" {cons} {bam} "$gff" "$fna" >> "$SV_DIR/samples.tsv.tmp"
+                [ -n "$gff" ] || log_event WARN "{s.sample}: no annotation GFF; genes in variable segments will not be listed"
+            fi
+            """
+        )
+    body += textwrap.dedent(
+        f"""
+        mv "$SV_DIR/samples.tsv.tmp" "$SV_DIR/samples.tsv"
+        n_s=$(wc -l < "$SV_DIR/samples.tsv")
+        if [ "$n_s" -eq 0 ]; then
+            log_event WARN "no sample has a consensus + indexed mapping; nothing to genotype"
+            exit 0
+        fi
+        log_event OK "genotyping structural heterogeneity in $n_s sample(s): {len(variants)} supplied genome version(s), discovery $([ -n "$DISC" ] && echo on || echo off), junction mode {jmode}"
+        set +e
+        python3 {engine} --samples "$SV_DIR/samples.tsv" --outdir "$SV_DIR" $DISC {vg_arg} \\
+            --threads {threads} {opts} > "$SV_DIR/sv_genotype.log" 2>&1
+        rc=$?
+        set -e
+        if [ $rc -ne 0 ] || [ ! -s "$SV_DIR/events.tsv" ]; then
+            log_event WARN "sv_genotype rc=$rc; last lines: $(tail -3 "$SV_DIR/sv_genotype.log" | tr '\\n' ' ' | cut -c1-400)"
+            STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+        else
+            tail -n +2 "$SV_DIR/sample_summary.tsv" | while IFS=$'\\t' read -r smp nloc nkn ndi mix dis sgl nsup ins rl und rep; do
+                log_event OK "$smp: $nloc loci ($nkn known, $ndi discovered); mixture $mix, consensus_discrepancy $dis, single $sgl, not_supported $nsup, insufficient reads $ins, repeat-limited $rl"
+                [ "$rep" = "-" ] || log_event OK "$smp: $(printf '%s' "$rep" | cut -c1-900)"
+            done
+            touch "$SV_DIR/.complete"
+            log_event OK "results: $SV_DIR/events.tsv (per locus), $SV_DIR/sample_summary.tsv, $SV_DIR/sv_genotype.log"
+        fi
+        """
+    )
+    body += '\nlog_warn_errors_from "$STAGE_LOG"\n'
+    write_script(layout.submit_dir / f"{name}.sh", body)
+    return name
+
+
 # ---- s19 aggregate metrics ----------------------------------------------
 
 def stage_aggregate(cfg: dict, layout: Layout, samples: List[Sample], hold: str) -> str:
@@ -2887,6 +3061,8 @@ def main():
     p.add_argument("--metrics", required=True, type=Path)
     p.add_argument("--out", required=True, type=Path)
     p.add_argument("--plots-dir", required=True, type=Path)
+    p.add_argument("--sv-dir", type=Path, default=None,
+                   help="s18b_sv output directory (events.tsv); optional")
     args = p.parse_args()
 
     if not args.metrics.exists():
@@ -3650,6 +3826,59 @@ def main():
                 bin_disp[c] = pd.to_numeric(bin_disp[c], errors="coerce").apply(
                     lambda v: f"{v:.1f}" if pd.notna(v) else "—")
 
+
+    # ---- structural heterogeneity (s18b_sv) ----
+    sv_html = "<p>The structural-heterogeneity stage (s18b_sv) was not run or produced no results.</p>"
+    ev_path = args.sv_dir / "events.tsv" if args.sv_dir else None
+    if ev_path is not None and ev_path.exists():
+        try:
+            ev = pd.read_csv(ev_path, sep="\t", dtype=str).fillna("")
+            if ev.empty:
+                sv_html = "<p>s18b_sv ran but no candidate locus could be placed in any sample.</p>"
+            else:
+                shown = ev[(ev["source"] == "known") | ev["status"].isin(["mixture", "consensus_discrepancy"])].copy()
+                def frac_col(r):
+                    if r.get("method") == "junction":
+                        return f"junction: {r.get('junction_alt_fraction_ci95', '')} ({r.get('junction_call', '')})"
+                    return r.get("allele_reads_fraction_ci95", "")
+                def nreads(r):
+                    # reads behind the call: junction observations when the junctions decided it
+                    if r.get("method") == "junction" and r.get("junction_counts"):
+                        try:
+                            return str(sum(int(x.split("=")[1]) for x in r["junction_counts"].split("; ") if "=" in x))
+                        except ValueError:
+                            pass
+                    return r["spanning_reads"]
+                def cut(v, n=160):
+                    v = str(v)
+                    return v if len(v) <= n else v[:n] + "…"
+                rows_ = []
+                for _, r in shown.iterrows():
+                    rows_.append({
+                        "sample": r["sample"], "locus": r["locus"], "kind": r["kind"],
+                        "position": f"{r['contig']}:{r['start']}-{r['end']} ({r['consensus_strand']})",
+                        "status": r["status"], "method": r.get("method", "spanning"),
+                        "reads (spanning or junction)": nreads(r), "allele fractions [95% CI]": cut(frac_col(r), 260),
+                        "floor": r["detection_floor"], "flags": cut(r["flags"], 80),
+                        "genes in segment": cut(r["genes_in_consensus_segment"]),
+                    })
+                tbl = pd.DataFrame(rows_)
+                counts = ev.groupby(["sample", "status"]).size().unstack(fill_value=0).reset_index()
+                sv_html = (
+                    "<p class='meta'>Each candidate structural variant is re-genotyped against explicit allele "
+                    "sequences: a read counts for an allele only if one alignment spans that allele's whole window "
+                    "(all alleles share one window length), or, for events longer than the reads, at the breakpoint "
+                    "junctions. Fractions are shares of genome copies with Wilson 95% intervals; an allele is called "
+                    "present when its lower bound exceeds the sample's detection floor (highest fake-allele fraction "
+                    "at size-matched null loci, at least sv_min_fraction). Full per-locus results: "
+                    f"<code>{escape(str(ev_path))}</code>.</p>"
+                    "<h3>Known genome versions and reported mixtures</h3>"
+                    + (table_html(tbl) if not tbl.empty else "<p>No known locus and no supported mixture.</p>")
+                    + "<h3>All candidates by status</h3>" + table_html(counts)
+                )
+        except Exception as e:
+            sv_html = f"<p>SV results could not be read: {escape(str(e))}</p>"
+
     html = (
         "<!doctype html>"
         "<html><head><meta charset='utf-8'><title>Nanopore pipeline report</title>"
@@ -3664,6 +3893,8 @@ def main():
         "detected in the consensus, and any MetaBAT2 bins recovered from "
         "unmapped reads (each with its own classification).</p>"
         f"{sample_cards_html}"
+        "<h2>Structural heterogeneity within samples</h2>"
+        f"{sv_html}"
         "<h2>Plots</h2>"
         f"{''.join(plot_blocks) if plot_blocks else '<p>No plots generated (no data?).</p>'}"
         "<h2>Tabular summary (main assemblies)</h2>"
@@ -3705,7 +3936,8 @@ def stage_report(cfg: dict, layout: Layout, hold: str) -> str:
         python3 {py_path} \\
             --metrics {layout.reports}/metrics.tsv \\
             --out {layout.reports}/report.html \\
-            --plots-dir {layout.reports}/plots
+            --plots-dir {layout.reports}/plots \\
+            --sv-dir {layout.sv}
         rc=$?
         set -e
         if [ $rc -ne 0 ]; then
@@ -4023,7 +4255,7 @@ def main() -> None:
         layout.assemblies_fasta, layout.cluster_dir, layout.consensus,
         layout.annotate, layout.bams, layout.mapping, layout.meta_flye,
         layout.bins, layout.checkm2, layout.gtdbtk, layout.reports,
-        layout.mijamp,
+        layout.mijamp, layout.sv,
     ]:
         d.mkdir(parents=True, exist_ok=True)
 
@@ -4069,8 +4301,11 @@ def main() -> None:
     # picks BOTH the annotator (Bacteria->Bakta, Archaea->Prokka) and the
     # RefSeq type-strain proteome passed to --proteins.
     n18 = stage_annotate(cfg, layout, samples, hold=n16)
+    # Structural heterogeneity needs the s13 read mappings and the annotation
+    # (for genes in variable segments); s19/s20 wait for it so the report has it.
+    n18b = stage_sv(cfg, layout, samples, hold=f"{n13},{n18}")
     # Aggregate reads annotation features + CheckM2 quality + GTDB-Tk taxonomy.
-    n19 = stage_aggregate(cfg, layout, samples, hold=f"{n17},{n18}")
+    n19 = stage_aggregate(cfg, layout, samples, hold=f"{n17},{n18},{n18b}")
     n20 = stage_report(cfg, layout, hold=n19)
     # MIJAMP needs both the demux BAMs (s02b) and the Bakta .fna (s16, which
     # is upstream of s20). Hold on both so SGE waits for the slower of the two.
@@ -4080,7 +4315,7 @@ def main() -> None:
         [n01], [n02], [n02b], [n03], [n04], [n05],
         n06_list,
         [n07], [n08], [n09], [n10], [n11], [n12],
-        [n13], [n14], [n15], [n16], [n17], [n18], [n19], [n20], [n21],
+        [n13], [n14], [n15], [n16], [n17], [n18], [n18b], [n19], [n20], [n21],
     ]
     write_submit_all(layout, ordered)
     write_pipeline_status(layout)

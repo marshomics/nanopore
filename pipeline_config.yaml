@@ -150,6 +150,52 @@ mijamp_target_depth: 100
 # cut-off; 0.9 is close to modkit's automatically estimated thresholds.
 mijamp_filter_threshold: 0.9
 
+# ---------- Structural heterogeneity (s18b_sv) ----------
+# Finds and quantifies two or more versions of the same genome inside one
+# sample: e.g. a strain and its deletion mutant, a subpopulation with an
+# inverted or duplicated segment, an amplified or excised element. Each
+# candidate is re-genotyped against explicit allele sequences with reads that
+# span the whole allele window (or, for events longer than the reads, at its
+# breakpoint junctions), and reported as the fraction of genome copies carrying
+# each version with a 95% interval. See README "Structural heterogeneity".
+sv_enabled: true
+# Env needs python>=3.9, mappy, pysam, sniffles>=2.2 and samtools, e.g.
+#   mamba create -n sv -c conda-forge -c bioconda python=3.12 sniffles mappy pysam samtools
+conda_env_sv: sv
+# Genome versions you expect in the samples, one single-sequence FASTA each;
+# the first is the base. Their differences become known loci, genotyped in
+# every sample whose consensus contains their flanks. Leave empty to rely on
+# discovery alone.
+sv_variant_genomes: []
+#  - /path/to/strain.fasta
+#  - /path/to/strain_deletion_mutant.fasta
+# Sniffles2 (mosaic mode) on each sample's s13 mapping finds candidates that
+# were not supplied; every candidate is then re-genotyped as above.
+sv_discovery: true
+# auto: events too long for spanning reads are genotyped at their breakpoint
+# junctions; always: both methods for every locus; never: spanning reads only.
+sv_junction_mode: auto
+# Loci whose allele windows are longer than this (bp) are genotyped primarily
+# at their junctions: few reads span such windows, too few to see minor versions.
+sv_max_span_window: 20000
+sv_min_len: 500          # smallest event considered (bp)
+# Unique sequence required beyond each end of an allele window (bp). For
+# knock-out / allelic-exchange experiments, reads from a plasmid carrying the
+# homology arms contain the deletion junction; reads are only counted when they
+# stay collinear with the genome beyond the window, but setting this larger than
+# the arms (e.g. arm length + 500) adds a second safeguard.
+sv_anchor: 1000
+sv_min_alt_reads: 5      # reads needed before an allele can be called present
+# Lowest detection floor (fraction of genome copies). The per-sample floor is
+# the highest fake-allele fraction at size-matched null loci, never below this.
+# Barcode cross-talk between multiplexed samples is typically 0.1-1%.
+sv_min_fraction: 0.01
+sv_min_spanning: 20      # fewer counted reads -> insufficient_spanning_reads
+sv_null_loci: 20         # fake events per size class for the empirical floor
+sv_max_reads: 3000       # reads used per locus (deterministic subsample above this)
+sv_threads: 8
+sge_h_vmem_sv: "4G"      # per slot
+
 # ---------- SGE ----------
 email: james.marsh@tuebingen.mpg.de
 sge_pe_parallel: 20

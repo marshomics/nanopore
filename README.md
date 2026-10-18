@@ -4,8 +4,12 @@ End-to-end SGE pipeline that takes raw POD5 files and a sample sheet, runs
 basecalling → demux → QC → Autocycler 8-assembler consensus → Bakta →
 read-mapping → unmapped-read meta-assembly (Flye --meta) → MetaBAT2
 binning → CheckM2 → GTDB-Tk → structural-heterogeneity genotyping (two or
-more versions of a genome in one sample), and produces an HTML report with
-publication-ready plots and per-sample summary tables.
+more versions of a genome in one sample) → small variants between samples and
+against reference genomes → minority variants within samples, and produces an
+HTML report with publication-ready plots and per-sample summary tables.
+Optional consensus polishing (dorado polish) sits between assembly and mapping;
+it is off by default because it did not improve this pipeline's consensus
+genomes in validation.
 
 ## Files
 
@@ -17,6 +21,14 @@ publication-ready plots and per-sample summary tables.
 - `sv_genotype.py` — structural-heterogeneity engine run by `s18b_sv` (copied
   into each run's `submit_scripts/`; also usable on its own, see
   "Structural heterogeneity")
+- `polish_tools.py` — read subsampling, read groups, change tables and install
+  steps for `s12b_polish` (see "Consensus polishing")
+- `snv_tools.py` — comparison planning, calling, annotation and run tables for
+  `s18c_snv` (see "Small variants between samples and references")
+- `minor_variants.py` — minority-variant engine run by `s18d_minor` (see
+  "Minority variants within samples")
+- `snv_validation/` — scripts, pre-specified decision rules and result tables of
+  the validations that set the defaults of these three stages
 
 ## One-shot install (all environments)
 
@@ -100,8 +112,22 @@ chmod +x "$SOFTWARE_DIR/mijamp/scripts/preprocess"
 # === 8. sv — structural heterogeneity (s18b_sv) ===
 mamba create -n sv $CHANNELS --yes python=3.12 sniffles mappy pysam samtools
 
+# === 9. snv — polishing, small variants and minority variants (s12b, s18c, s18d) ===
+mamba create -n snv $CHANNELS --yes python=3.12 pysam numpy scipy pandas mappy \
+    minimap2 samtools bcftools htslib vcfdist
+
+# === 10. clair3 — Clair3 >= 2.0 (PyTorch) for s18c ===
+mamba create -n clair3 $CHANNELS --yes "clair3>=2.0.2"
+# R10.4.1 sup v5.2.0 model (Rerio model converted to PyTorch by the Clair3 authors):
+M=$SOFTWARE_DIR/clair3_models/r1041_e82_400bps_sup_v520; mkdir -p $M
+URL=https://www.bio8.cs.hku.hk/clair3/clair3_models_rerio_pytorch/r1041_e82_400bps_sup_v520/
+for f in pileup.pt full_alignment.pt; do curl -fsSL -o $M/$f $URL$f; done
+# Set `snv_clair3_model:` in pipeline_config.yaml to $M. The dorado polishing models
+# are looked up in `polish_models_dir:` (default: the folder holding basecall_model);
+# fetch them with `<dorado_bin> download --model dna_r10.4.1_e8.2_400bps_polish_bacterial_methylation_v5.0.0`.
+
 # === Verify everything is callable ===
-for env in nanopore autocycler prokka gtdbtk3 mmseqs checkm2 mijamp sv; do
+for env in nanopore autocycler prokka gtdbtk3 mmseqs checkm2 mijamp sv snv clair3; do
     if mamba env list | grep -q "^$env "; then
         echo "[OK]  env $env exists"
     else
@@ -340,7 +366,8 @@ to apply a stricter threshold to already-filtered samples, delete the
 ├── autocycler/assemblies/         # s06_assemble (flat)
 ├── autocycler/assemblies_fasta/   # s07_organize (per-sample, length-filtered)
 ├── autocycler/cluster/<sample>/   # s09_cluster (symlink)
-├── consensus/<sample>.fasta       # s12_collect
+├── consensus/<sample>.fasta       # s12_collect (replaced by the polished genome if s12b installs it)
+├── polish/<sample>/               # s12b_polish — draft.fasta, polished.fasta, changes.tsv, variants.vcf, info.json
 ├── mapping/<sample>/              # s13_map_reads — mapped.bam, flagstat.txt, unmapped.fastq
 ├── meta_flye/<sample>/            # s14_meta_assemble — Flye --meta assembly.fasta
 ├── bins/<sample>/                 # s15_bin — <sample>_bin.N.fa MetaBAT2 outputs
@@ -363,6 +390,14 @@ to apply a stricter threshold to already-filtered samples, delete the
 │   ├── summary.json               # everything above, machine-readable
 │   ├── sv_genotype.log
 │   └── <sample>/                  # sniffles.vcf, alleles.fasta, reads/<locus>.<allele>.txt
+├── snv/                           # s18c_snv — small variants between samples and references
+│   ├── comparisons.tsv            # one row per comparison (self / cross / reference)
+│   ├── calls.tsv                  # every call: read support, repeat/homopolymer flags, gene effect
+│   ├── plan.tsv, similarity.tsv   # chosen comparisons and all measured genome identities
+│   └── <comparison>/              # calls.vcf, calls.tsv, assembly_diffs.tsv, aln.bam, ref.fasta
+├── minor/                         # s18d_minor — minority variants within samples
+│   ├── summary.tsv                # one row per sample: positions assessed, depth, detection floor, counts
+│   └── <sample>/                  # sites.tsv, groups.tsv, summary.tsv, null_model.tsv
 ├── mijamp/<sample>/               # s21_mijamp — MIJAMP preprocessing (mapped.bam, data.bed)
 ├── submit_scripts/                # generated SGE scripts
 ├── stdout/                        # SGE per-stage stdout
@@ -385,15 +420,18 @@ s01_basecall (GPU)
                                   └─ s10_trim_resolve
                                       └─ s11_combine
                                           └─ s12_collect
+                                              └─ [s12b_polish]  (optional, polish_enabled; s13 then waits on it)
                                               └─ s13_map_reads (minimap2 → consensus)
                                           # (s02b_demux_bam runs in parallel off s01, feeds s21_mijamp)
                                               └─ s14_meta_assemble (Flye --meta on unmapped)
                                                   └─ s15_bin (MetaBAT2)
                                                       ├─ s16_classify (GTDB-Tk, consensuses + bins)
                                                       │      └─ s18_annotate (Bakta / Prokka)
-                                                      │             └─ s18b_sv (needs s13 mapping + s18 annotation)
+                                                      │             ├─ s18b_sv (needs s13 mapping + s18 annotation)
+                                                      │             ├─ s18c_snv (optional; needs s13 + s18)
+                                                      │             └─ s18d_minor (optional; needs s13 + s18)
                                                       └─ s17_checkm2 (consensuses + bins)
-                                                                  └─ s19_aggregate (waits on s17 + s18 + s18b)
+                                                                  └─ s19_aggregate (waits on s17 + s18 + s18b [+ s18c + s18d])
                                                                       └─ s20_report (plots + HTML)
                                                                           └─ s21_mijamp (needs s20 done AND s02b_demux_bam done)
 
@@ -421,7 +459,7 @@ GTDB-Tk assigned. Resolution cascades:
 1. an explicit `reference_proteins` in the samplesheet — your own `.faa` or
    `.gbk`, applied whether the genome is routed to Bakta or Prokka (wins)
 2. exact species match in the local type-strain index
-3. species match after stripping GTDB placeholder suffixes
+3. species match after stripping GTDB's alphabetic genus/species suffixes
    (`Methanobrevibacter_A smithii` → `Methanobrevibacter smithii`)
 4. any type strain in the same genus
 5. nothing — the genome is annotated without `--proteins`, and the species is
@@ -670,6 +708,285 @@ The 400× and 1,000× mixtures are subsamples of the same simulated read pools, 
 - Discovery depends on Sniffles2 proposing the event. Supplying the genome
   versions removes that dependence for known differences.
 
+## Consensus polishing (s12b_polish)
+
+`s12b_polish` runs `dorado polish --bacteria` on each Autocycler consensus after `s12_collect`,
+before any read mapping or annotation uses it. **It is off by default** (`polish_enabled: false`).
+In the validation below (rule R1, fixed before any result was seen), polishing this run's drafts at
+the depth the rule selects (100×) left the differences to the independent references unchanged or
+one higher (131 → 132 summed over 4 genomes), raised the residual errors seen by hold-out reads from
+0 to 2 (8 at 50×) and the disagreement between replicate genomes from 7 to 8 sites. The polisher
+itself works: it repaired all injected errors (300/300 SNPs and 300/300 homopolymer indels in every
+sample at every depth). Autocycler consensus genomes from deep sup reads had nothing left for it to
+fix. Turn it on (and re-validate with the scripts in `snv_validation/`) for drafts from shallower
+data or a single assembler, or run it in review mode to see where dorado disagrees with a consensus.
+
+### Method
+
+1. **Reads.** A deterministic subsample of `fastq_filtered/<sample>.fastq` at `polish_depth`-fold
+   coverage of the draft: a read is kept when a keyed hash of its name falls below the target
+   fraction, so the choice does not depend on file order.
+2. **Mapping.** `minimap2 -ax lr:hq -y` keeps each read's `RG` tag, and the BAM header gets one `@RG`
+   line per read group with `DS:basecall_model=...`; dorado picks its polishing model from it (here
+   the bacterial methylation-aware model for sup v5 reads). Reads without `RG` tags are given one
+   read group built from `basecall_model`.
+3. **Polishing.** `dorado polish --bacteria --any-bam --vcf` on `polish_device` (CPU by default:
+   2–5 minutes per 3-Mb genome at 100× with 16 threads on this cluster, most of it one pass over
+   the sample's reads).
+4. **Change table.** Every record of dorado's VCF (PASS and LowQual: dorado applies both) is listed
+   in `changes.tsv`, and applying the table to the draft must reproduce dorado's consensus exactly;
+   otherwise nothing is installed. For each change, the table gives the reads whose sequence over the
+   change ±5 bp (widened to whole homopolymer runs) matches the draft (`ref_reads`) or the polished
+   version (`alt_reads`).
+5. **Install.** The polished genome replaces `consensus/<sample>.fasta` with the same contig names and
+   FASTA headers (`length=` updated), unless its length differs from the draft by more than
+   `polish_max_length_change`. A consensus that s13 mapping or annotation has already used is never
+   replaced unless `polish_replace_existing: true`; move those outputs aside and re-run from s12b
+   instead. With `polish_install: false` (review mode) everything is written but the consensus is
+   kept. A re-run skips samples whose consensus is already the installed polished genome.
+
+### Outputs
+
+`polish/<sample>/`: `draft.fasta` (the Autocycler consensus), `polished.fasta`, `changes.tsv`,
+`variants.vcf` (dorado), `info.json` (depth, reads used, change counts, checksums), `stats.json`,
+`sub.subsample.json`, `polish.log`, `dorado_polish.log`, `minimap2.log`.
+
+### Validation
+
+All four samples of run `20261012_cm_conjugation` (C. minuta DSM 22607 replicates Cminuta01/02 and
+M. smithii T002 conjugation tubes Tube14/15; 2,491–5,074× filtered sup reads) were polished at 50,
+100, 200 and 400×. For the drafts and each depth: **Dref**, SNPs + indels ≤ 50 bp to an independent
+reference (NCBI NZ_CP029256; the user's T002_i2); **Drep**, the same between the two replicates;
+**H**, Clair3 PASS calls from 100× hold-out reads (disjoint from every polishing subsample) mapped to
+the genome; **E**, repair of 300 injected SNPs and 300 homopolymer ±1 indels. Rule R1 picks the
+smallest depth within 1 of the minimum ΣDref and within 2 of the minimum ΣH, and enables polishing
+only if, at that depth, ΣDref, ΣDrep and ΣH are all no worse than for the drafts.
+
+| consensus | ΣDref | ΣDrep | ΣH | injected errors repaired | new differences after repair |
+|---|---|---|---|---|---|
+| draft | 131 | 7 | 0 | — | — |
+| polished 50× | 131 | 7 | 8 | 2,400/2,400 | 0 |
+| polished 100× | 132 | 8 | 2 | 2,400/2,400 | 0 |
+| polished 200× | 139 | 11 | 1 | 2,400/2,400 | 8 |
+| polished 400× | 139 | 13 | 1 | 2,400/2,400 | 10 |
+
+Rule R1 gives `polish_depth: 100` and `polish_enabled: false`; the M. smithii pair alone fails as
+well (Dref 14 vs 13, Drep 8 vs 7). Polishing changes fell into two groups: clusters of low-quality
+changes that no read in the subsample supports (Cminuta02 at 50–100×: 22 and 16 changes within
+1,992,128–1,992,236, QUAL 1–8; Cminuta01 at 200–400×: 4–6 changes near 1,164,700; 117–280 reads
+match the draft over each window, 0–2 the polished sequence), and flips at sites where reads are
+split roughly evenly between two versions (e.g. Tube15 566,069 G>A, 55 vs 45 reads). The scripts,
+the pre-specified rules (`snv_validation/RULES.md`) and the result tables are in `snv_validation/`.
+
+### Settings
+
+| key | default | meaning |
+|---|---|---|
+| `polish_enabled` | `false` | run s12b_polish (default false: see Validation) |
+| `polish_depth` | `100` | fold coverage of the read subsample used for polishing (rule R1: 100) |
+| `polish_device` | `cpu` | `cpu`, or `cuda:all` on a GPU node (the job then requests a GPU) |
+| `polish_threads` | `16` | threads for minimap2 and dorado polish (SGE slots) |
+| `polish_models_dir` | `""` | folder with the dorado polishing models; empty = the folder holding `basecall_model` |
+| `polish_max_length_change` | `0.001` | refuse a polished genome whose length differs from the draft by more than this fraction |
+| `polish_install` | `true` | `false` = review mode: write polished genome and change table, keep the consensus |
+| `polish_replace_existing` | `false` | allow replacing a consensus that s13 mapping or annotation already used |
+| `sge_h_vmem_polish` | `6G` | memory per slot |
+| `conda_env_snv` | `snv` | env for s12b, s18c and s18d (python ≥ 3.9, mappy, pysam, numpy, scipy, minimap2, samtools, bcftools) |
+
+### Limits
+
+- One run of two species with very deep reads and Autocycler consensus genomes; drafts from
+  shallower data or one assembler may carry errors that polishing fixes. Re-validate before enabling.
+- NZ_CP029256 differs from both C. minuta consensus genomes at 59 sites whatever the polishing, and
+  whether T002_i2 was assembled independently of this run is not known; Dref measures change, not
+  absolute accuracy. H and Drep alone already rule out polishing at the selected depth.
+- Polishing ignores circularity: reads crossing the start of a circular contig are split, so a few
+  hundred bases at contig ends get slightly lower depth.
+
+## Small variants between samples and references (s18c_snv)
+
+`s18c_snv` finds SNPs and short indels (i) between each sample's reads and its own consensus (`self`:
+residual consensus errors and majority/minority swaps), (ii) between samples of the run whose
+consensus genomes are near-identical (`cross`: replicates, a parent and its mutants) and (iii)
+against external genomes listed in `snv_references` (`reference`). The caller configuration and read depth were chosen by validation (rule R2, fixed before any result): **INT** (Clair3 ∩ dorado polish) at **25×** found 3,599/3,600 variants introduced into the tuning genomes and 3,600/3,600 in the held-out genomes, with 0 false positives.
+
+### Method
+
+1. **Plan.** Every pair of consensus genomes (and every sample against every reference) is first
+   compared by k-mer containment; plausible pairs are aligned (minimap2 asm5) to get the identity
+   over small differences (mismatches and indels ≤ 50 bp; larger indels count as unaligned) and the
+   aligned fraction of both genomes. Samples with identity ≥ `snv_cross_min_identity` (0.999) over
+   ≥ `snv_cross_min_aligned` (0.9) of both genomes form groups; within a group, the first sample in
+   samplesheet order is the reference for the others. A reference genome is used for a sample whose
+   consensus matches it at ≥ `snv_ref_min_identity` (0.99) over ≥ `snv_ref_min_aligned` (0.8) of the
+   sample. All measured values, used or not, are in `snv/similarity.tsv`.
+2. **Reads.** For each comparison, a deterministic `snv_depth`-fold subsample (relative to the
+   comparison genome) of the sample's filtered reads, mapped with `minimap2 -ax lr:hq` keeping the
+   read groups (as in s12b).
+3. **Calling.** The configuration in `snv_caller`: `C3P` = Clair3 `--haploid_precise`; `C3AF` =
+   Clair3 diploid model, a heterozygous call becomes the ALT allele if its allele fraction is
+   ≥ `snv_clair3_min_af` (0.65) and is dropped otherwise; `DP` = `dorado polish --bacteria --vcf`;
+   `INT` / `UNI` = intersection / union of C3AF and DP. PASS calls only, normalised with
+   `bcftools norm -m -any`.
+4. **Annotation.** For every call: reads supporting the reference and the alternative allele on each
+   strand (exact match of the read over the call ±5 bp, widened to whole homopolymer runs), whether it
+   lies in a repeat (self-alignment ≥ 300 bp at ≥ 85 % identity), the homopolymer length, the gene and
+   its effect (translation table 11; `self`/`cross`: the reference sample's Bakta/Prokka annotation;
+   `reference`: the reference's own GFF if given, otherwise the sample's annotation lifted over by
+   whole-genome alignment), and `assembly_diff`: whether the two assemblies themselves differ at that
+   position. A call where the assemblies agree, or an assembly difference without a call, marks a
+   site to inspect.
+
+### Outputs
+
+`snv/comparisons.tsv` (one row per comparison: kind, depth, calls by type, protein-changing calls,
+agreement with assembly differences, identity), `snv/calls.tsv` (all calls, columns as above),
+`snv/plan.tsv`, `snv/similarity.tsv`, and per comparison `snv/<comparison>/` with `calls.vcf`,
+`calls.tsv`, `assembly_diffs.tsv`, `aln.bam` (the subsampled reads; open in IGV with `ref.fasta`),
+`info.json` and logs.
+
+### Validation
+
+Truth came from mutated references: each sample's genome received 1,500 SNPs and 300 indels
+(1–20 bp; half change a homopolymer by ±1–2 bp; 10 % in repeat-masked regions), and the sample's own
+reads were mapped to the mutated genome at 10, 25, 50 and 100-fold, so every introduced change is a
+variant carried by all reads. Five configurations were scored with vcfdist (PASS calls; SNPs and
+indels together). Tuning samples Cminuta01/02 chose the configuration; held-out samples Tube14/15
+were never used for a choice. Rule R2: highest pooled tuning F1 at 50×, ties (|ΔF1| < 0.0005) to
+higher precision, then to a single caller; `snv_depth` = smallest depth within 0.001 of the 100× F1.
+
+| configuration | tuning F1 10× | 25× | 50× | 100× | held-out F1 10× | 25× | 50× | 100× | tuning FP at 50× |
+|---|---|---|---|---|---|---|---|---|---|
+| C3P (Clair3 haploid_precise) | 0.9978 | 1.0000 | 0.9999 | 0.9997 | 0.9944 | 1.0000 | 1.0000 | 1.0000 | 1 |
+| C3AF (Clair3, AF ≥ 0.65) | 0.9985 | 1.0000 | 0.9999 | 0.9997 | 0.9943 | 1.0000 | 1.0000 | 1.0000 | 1 |
+| DP (dorado polish) | 0.9602 | 0.9947 | 0.9935 | 0.9976 | 0.9727 | 0.9997 | 0.9997 | 0.9997 | 46 |
+| **INT (C3AF ∩ DP), chosen** | 0.9979 | 0.9999 | 0.9999 | 1.0000 | 0.9946 | 1.0000 | 1.0000 | 1.0000 | 0 |
+| UNI (C3AF ∪ DP) | 0.9610 | 0.9949 | 0.9935 | 0.9974 | 0.9724 | 0.9997 | 0.9997 | 0.9997 | 47 |
+
+C3P, C3AF and INT tie at 50× (F1 0.99986); INT has the highest precision, so R2 selects
+`snv_caller: INT` and `snv_depth: 25`. dorado polish alone makes false positives at every depth
+(37 in the tuning samples at 25×); they cluster in the two C. minuta regions where
+polishing also changed the drafts without read support (1,150–1,200 kb of Cminuta01, which also
+carries many minority variants, and 1,950–2,000 kb of Cminuta02). Requiring both callers removes them.
+At 25× and above, INT found every introduced SNP and indel inside repeat-masked regions. Below 25×,
+every configuration misses variants. Scripts, rules and tables: `snv_validation/`.
+
+### Settings
+
+| key | default | meaning |
+|---|---|---|
+| `snv_enabled` | `true` | run s18c_snv |
+| `snv_caller` | `INT` | `C3P`, `C3AF`, `DP`, `INT` or `UNI` (rule R2: `INT`) |
+| `snv_depth` | `25` | fold coverage of the read subsample per comparison (rule R2: 25) |
+| `snv_self` | `true` | compare each sample with its own consensus |
+| `snv_cross` | `true` | compare samples whose consensus genomes are near-identical |
+| `snv_cross_min_identity` | `0.999` | identity over small differences needed to group samples |
+| `snv_cross_min_aligned` | `0.9` | aligned fraction of both genomes needed to group samples |
+| `snv_references` | `[]` | external genomes: FASTA paths or `{fasta, gff, name}` entries |
+| `snv_ref_min_identity` | `0.99` | identity needed to use a reference for a sample |
+| `snv_ref_min_aligned` | `0.8` | aligned fraction of the sample needed to use a reference |
+| `snv_clair3_min_af` | `0.65` | C3AF/INT/UNI: allele fraction at which a Clair3 heterozygous call becomes the ALT allele |
+| `conda_env_clair3` | `clair3` | env name or absolute prefix holding Clair3 ≥ 2.0 |
+| `snv_clair3_model` | `/tmp/global2/jmarsh/code/conda_envs/clair3_models/r1041_e82_400bps_sup_v520` | Clair3 model folder (r1041_e82_400bps_sup_v520) |
+| `snv_threads` | `16` | threads per comparison (SGE slots) |
+| `sge_h_vmem_snv` | `6G` | memory per slot |
+
+### Limits
+
+- Haploid calling: a site carried by part of the population is reported only once it is the
+  majority in the subsample (C3P) or above `snv_clair3_min_af` (C3AF). Minority variants are the job
+  of s18d_minor.
+- Repeats longer than the reads (rRNA operons, IS copies) are flagged (`in_repeat`), not resolved.
+- Liftover covers genes in alignable regions only; genes absent from the sample are not annotated on
+  the reference.
+
+## Minority variants within samples (s18d_minor)
+
+`s18d_minor` looks for single-nucleotide variants carried by part of a sample's population, using
+the reads of the s13 mapping. Each sample is tested against its own error profile, learned from the
+same reads, so systematic basecalling errors of a sequence context are absorbed into the error model
+instead of being reported as variants.
+Defaults were fixed before validation and accepted by rule R3 in all 48 spike-in conditions (two samples, 100–2,000×, 0.25–40 %): at most 6 false calls per condition, the 95 % interval contained the true fraction for 6,941 of 6,942 called spiked sites (true fraction ≥ 1 %), and no site inside a masked repeat was called. At ~2,000× most minority variants are found from 2 %, at ~500× from 5 %.
+
+### Method
+
+1. **Counts.** Bases per position and strand from reads with MAPQ ≥ `minor_min_mapq` (20) and base
+   quality ≥ `minor_min_baseq` (10). Positions in repeats (self-alignment ≥ 300 bp at ≥ 85 %
+   identity), within `minor_end_mask` of a linear contig end, or with fewer than
+   `minor_min_strand_depth` reads on either strand are not assessed.
+2. **Error model.** For each strand, alternative base and sequence context (7-mer, 5-mer, 3-mer and
+   1-mer, each combined with the homopolymer length), a beta-binomial error rate is fitted to all
+   assessed positions of the sample after trimming outlying positions; the most specific context
+   with enough positions is used.
+3. **Test.** A position-base pair is a candidate when both strands are significant (p = the larger of
+   the two one-sided beta-binomial p-values) and each strand carries ≥ `minor_min_alt_per_strand`
+   ALT reads. Benjamini-Hochberg over all positions × 3 bases, q ≤ `minor_fdr`. Candidates with strong
+   strand imbalance, or in a context enriched in candidates genome-wide (a systematic error motif),
+   are removed.
+4. **Fraction.** Error-corrected fraction with a Wilson 95 % interval; the detection floor is the
+   smallest fraction that would reach significance at a typical assessed position.
+5. **Linkage.** Sites carried by the same reads (odds ratio ≥ 20, Fisher p ≤ 1e-8, ≤ 50 kb apart)
+   form groups; weaker sites on the reads of a group are reported as `linked`. A group's fraction and
+   interval come from the reads covering its sites.
+6. **Known versions.** If `sv_variant_genomes` lists two or more genome versions, their SNP
+   differences are genotyped in every sample (`known_sites.tsv`, `known_versions.tsv`).
+
+### Outputs
+
+`minor/<sample>/sites.tsv` (one row per site: fraction and 95 % interval, raw fraction, background
+error rate, ALT reads and depth per strand, q, context, homopolymer length, group, gene and effect),
+`groups.tsv`, `summary.tsv` (positions assessed and masked, median depth, detection floor, counts),
+`null_model.tsv` (error rates per context level), and `minor/summary.tsv` for all samples.
+
+### Validation
+
+Real reads of Cminuta01 and Tube14 (mapped as in s13) were subsampled to 100, 500 and 2,000×. A
+minor haplotype (a random set of reads, 0.25–40 % of all reads) received a non-reference base at 300
+sites (200 isolated, 20 clusters of 5) plus 30 sites in masked repeats; each condition and the
+unmodified reads were analysed with the production defaults. Rule R3 (RULES.md): false calls
+(non-spiked positions not called in the unmodified reads) ≤ 5 % of calls (≤ 1 when fewer than 20
+calls), ≥ 90 % interval coverage for spiked sites ≥ 1 %, no masked site called. Spiked sites
+reported (called or linked):
+
+| sample | depth | 0.25 % | 0.5 % | 1 % | 2 % | 5 % | 10 % | 20 % | 40 % | false calls (max per condition) | background calls in control |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| C. minuta 01 | 100× (median 96×) | 0/300 | 0/300 | 0/300 | 0/300 | 3/300 | 120/300 | 287/300 | 300/300 | 1 | 101 |
+| C. minuta 01 | 500× (median 462×) | 0/300 | 2/300 | 3/300 | 54/300 | 268/300 | 296/300 | 300/300 | 300/300 | 0 | 277 |
+| C. minuta 01 | 2,000× (median 1,848×) | 0/300 | 3/300 | 103/300 | 255/300 | 296/300 | 298/300 | 300/300 | 300/300 | 6 | 374 |
+| M. smithii Tube14 | 100× (median 94×) | 0/300 | 0/300 | 0/300 | 0/300 | 6/300 | 89/300 | 283/300 | 299/300 | 0 | 1 |
+| M. smithii Tube14 | 500× (median 485×) | 0/300 | 0/300 | 1/300 | 48/300 | 277/300 | 299/300 | 299/300 | 299/300 | 0 | 3 |
+| M. smithii Tube14 | 2,000× (median 1,945×) | 0/300 | 21/300 | 183/300 | 280/300 | 297/300 | 299/300 | 299/300 | 299/300 | 1 | 10 |
+
+R3 holds in all 48 conditions: 42 false calls in total (≤ 6 per condition,
+false-discovery proportion ≤ 3.1 %), interval coverage 6,941/6,942, masked spiked sites
+called 0/1,440, fraction error ≤ 0.22 percentage points. The unmodified reads already
+carry minority variants (Cminuta01: 101–374 sites in seven linked clusters; Tube14: 1–10); these are
+reported, not counted as false. Production runs subsample deeper samples to `minor_max_depth`
+(2,000×), the top of the validated range. Scripts, rules and tables: `snv_validation/`.
+
+### Settings
+
+| key | default | meaning |
+|---|---|---|
+| `minor_enabled` | `true` | run s18d_minor (rule R3 met: true) |
+| `minor_fdr` | `0.01` | Benjamini-Hochberg q threshold |
+| `minor_min_alt_per_strand` | `3` | ALT reads needed on each strand |
+| `minor_min_strand_depth` | `20` | reads needed on each strand for a position to be assessed |
+| `minor_min_baseq` | `10` | minimum base quality counted |
+| `minor_min_mapq` | `20` | minimum mapping quality counted |
+| `minor_end_mask` | `500` | bases masked at linear contig ends |
+| `minor_max_depth` | `2000` | deeper samples are read-subsampled to this mean depth (top of the validated range; 0 = all reads) |
+| `minor_parallel` | `4` | samples analysed at the same time (one SGE slot each) |
+| `sge_h_vmem_minor` | `8G` | memory per slot |
+
+### Limits
+
+- SNVs only; minority indels are dominated by homopolymer errors in nanopore reads and are not
+  called.
+- Barcode cross-talk places 0.1–1 % of another sample's reads in each sample: a minority variant
+  near that level that matches another sample of the run should be treated as possible cross-talk.
+- Repeats and contig ends are masked, so variants there are not assessed.
+
 ## Assumptions
 
 - The conda envs named in `pipeline_config.yaml` exist and contain the
@@ -679,7 +996,9 @@ The 400× and 1,000× mixtures are subsamples of the same simulated read pools, 
   samtools + metabat2 + pandas/matplotlib, `checkm2` → CheckM2, and (if
   using MIJAMP) `mijamp` → pandas, meme, ont-modkit, minimap2, samtools,
   biopython, xmltodict, and `sv` → python ≥ 3.9, sniffles ≥ 2.2, mappy,
-  pysam, samtools.
+  pysam, samtools; `snv` → python ≥ 3.9, mappy, pysam, numpy, scipy,
+  minimap2, samtools, bcftools (vcfdist only for re-running the validation);
+  `clair3` → Clair3 ≥ 2.0 with the model in `snv_clair3_model`.
 
 ## MIJAMP setup
 

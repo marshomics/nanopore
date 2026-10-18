@@ -30,6 +30,8 @@ Stages (each emits one SGE script unless noted)
   s10_trim_resolve   autocycler trim + resolve on every cluster_*
   s11_combine        autocycler combine per sample
   s12_collect        gather consensus_assembly.fasta -> consensus/<sample>.fasta
+  s12b_polish        (polish_enabled) dorado polish --bacteria on each consensus,
+                     before mapping and annotation (polish_tools.py; see README)
   s13_annotate       Bakta per sample using samplesheet metadata
   s14_classify       GTDB-Tk classify_wf across all Bakta .fna outputs
   s02b_demux_bam     parallel demux that emits sorted BAMs (retains MM/ML
@@ -39,6 +41,13 @@ Stages (each emits one SGE script unless noted)
                      against explicit alleles with spanning reads or, for
                      events longer than the reads, at their breakpoint
                      junctions (sv_genotype.py; see README)
+  s18c_snv           (snv_enabled) SNPs and indels between samples and against
+                     reference genomes: reads of each sample mapped to its own
+                     consensus, to near-identical samples and to snv_references,
+                     validated caller configuration (snv_tools.py; see README)
+  s18d_minor         (minor_enabled) minority SNVs within each sample against the
+                     sample's own error model, with linkage into haplotype groups
+                     (minor_variants.py; see README)
   s21_mijamp         MIJAMP preprocess per sample on the demux BAM + Bakta .fna
 
 Logging + resume
@@ -1267,6 +1276,212 @@ def stage_collect(cfg: dict, layout: Layout, samples: List[Sample], hold: str) -
     return name
 
 
+# ---- s12b consensus polishing --------------------------------------------
+
+# Defaults chosen by the validation rules (README "Small variants: validation").
+POLISH_DEFAULT_DEPTH = 100
+SNV_DEFAULT_CALLER = "INT"
+SNV_DEFAULT_DEPTH = 25
+
+POLISH_ENGINE = Path(__file__).resolve().parent / "polish_tools.py"
+
+
+def stage_polish(cfg: dict, layout: Layout, samples: List[Sample], hold: str) -> str | None:
+    """Polish each Autocycler consensus with `dorado polish --bacteria` (s12b).
+
+    Written only with polish_enabled: true; otherwise there is no s12b script and
+    s13 holds on s12_collect as before. Reads: a deterministic read-name-hash
+    subsample of fastq_filtered/<sample>.fastq at polish_depth-fold coverage,
+    mapped with minimap2 -x lr:hq keeping each read's RG tag (dorado picks its
+    polishing model from the basecall model in the @RG header). The change table
+    comes from dorado's VCF and must turn the draft into dorado's consensus
+    exactly; only then is consensus/<sample>.fasta replaced (same contig names
+    and FASTA headers, length= updated). A consensus that downstream stages have
+    already used (s13 mapping or annotation present) is never replaced unless
+    polish_replace_existing is true. With polish_install: false (review mode)
+    the polished genome and change table are written but the consensus is left
+    unchanged.
+    Outputs: polish/<sample>/{draft.fasta, polished.fasta, changes.tsv,
+    variants.vcf, info.json, logs}.
+    """
+    if not bool(cfg.get("polish_enabled", False)):
+        return None
+    name = "s12b_polish"
+    threads = int(cfg.get("polish_threads", 16))
+    env = cfg.get("conda_env_snv", "snv")
+    depth = int(cfg.get("polish_depth", POLISH_DEFAULT_DEPTH))
+    device = str(cfg.get("polish_device", "cpu"))
+    replace = bool(cfg.get("polish_replace_existing", False))
+    install = bool(cfg.get("polish_install", True))
+    max_change = float(cfg.get("polish_max_length_change", 0.001))
+    model_name = Path(str(cfg["basecall_model"])).name
+    models_dir = str(cfg.get("polish_models_dir") or Path(str(cfg["basecall_model"])).parent)
+    gpu = device.startswith("cuda")
+    problems = []
+    if not POLISH_ENGINE.is_file():
+        problems.append(f"{POLISH_ENGINE} is missing (it ships next to generate_pipeline.py)")
+    if not 10 <= depth <= 1000:
+        problems.append("polish_depth must be between 10 and 1000")
+    if device != "cpu" and not gpu:
+        problems.append(f"polish_device must be cpu or cuda:... (got {device!r})")
+    if not 0 < max_change < 0.1:
+        problems.append("polish_max_length_change must be in (0, 0.1)")
+    if threads < 1:
+        problems.append("polish_threads must be >= 1")
+    if problems:
+        raise SystemExit("pipeline_config.yaml (s12b_polish): " + "; ".join(problems))
+    engine = layout.submit_dir / "_polish_tools.py"
+    shutil.copyfile(POLISH_ENGINE, engine)
+    engine.chmod(engine.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+
+    body = sge_header(
+        name, layout.stdout_dir, cfg["sge_h_rt_gpu"] if gpu else cfg["sge_h_rt_cpu"],
+        cfg.get("sge_h_vmem_polish", "6G"), threads, cfg["email"],
+        gpu=gpu, gpumem=cfg.get("sge_gpumem", "20G"), hold_jid=hold,
+    )
+    body += conda_block(env) + "\n\n"
+    if gpu:
+        body += cuda_block(cfg) + "\n\n"
+    body += log_setup(name, layout) + "\n\n"
+    pol = layout.root / "polish"
+    body += textwrap.dedent(
+        f"""
+        export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+        set +e
+        set -o pipefail
+        POLISH_DIR={pol}
+        PT={engine}
+        DORADO={cfg['dorado_binary']}
+        MODELS={models_dir}
+        mkdir -p "$POLISH_DIR"
+        if ! python3 -c "import mappy, pysam" 2>/dev/null; then
+            log_event WARN "the '{env}' conda env lacks mappy/pysam (needs python>=3.9, mappy, pysam, numpy, scipy, minimap2, samtools, bcftools); consensus genomes left unpolished"
+            STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+            exit 0
+        fi
+        for tool in minimap2 samtools; do
+            if ! command -v "$tool" >/dev/null 2>&1; then
+                log_event WARN "$tool not found in the '{env}' env; consensus genomes left unpolished"
+                STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+                exit 0
+            fi
+        done
+        if [ ! -x "$DORADO" ]; then
+            log_event WARN "dorado not found at $DORADO (dorado_binary); consensus genomes left unpolished"
+            STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+            exit 0
+        fi
+        DORADO_VERSION=$("$DORADO" --version 2>&1 | tail -1)
+        ls -d "$MODELS"/*polish* >/dev/null 2>&1 \\
+            || log_event WARN "no polishing model under $MODELS (polish_models_dir); dorado will try to download one"
+        log_event OK "dorado $DORADO_VERSION; polishing at {depth}x on {device} with {threads} threads{'' if install else '; review mode (polish_install: false): consensus genomes are not replaced'}"
+
+        # One sample: everything happens in polish/<sample>.tmp, which replaces
+        # polish/<sample> only when every step has succeeded.
+        polish_sample() {{
+            local S="$1" CONS="$2" READS="$3" W="$POLISH_DIR/$1.tmp" mode
+            rm -rf "$W" && mkdir -p "$W" || return 1
+            cp "$CONS" "$W/draft.fasta" || return 1
+            python3 "$PT" stats --fastq "$READS" --out "$W/stats.json" >> "$W/polish.log" 2>&1 || return 1
+            python3 "$PT" subsample --fastq "$READS" --stats "$W/stats.json" --draft "$W/draft.fasta" \\
+                --depths {depth} --seed polish1 --prefix "$W/sub" >> "$W/polish.log" 2>&1 || return 1
+            mode=$(python3 "$PT" rgmode --stats "$W/stats.json") || return 1
+            if [ "$mode" = tags ]; then
+                python3 "$PT" rgheader --stats "$W/stats.json" --sample "$S" --basecall-model "{model_name}" \\
+                    --out "$W/rg.txt" >> "$W/polish.log" 2>&1 || return 1
+                minimap2 -ax lr:hq -y -t {threads} "$W/draft.fasta" "$W/sub.d{depth}.fastq" 2>> "$W/minimap2.log" \\
+                    | samtools view -b -o "$W/aln.u.bam" - || return 1
+                {{ samtools view -H "$W/aln.u.bam" | awk '!/^@RG/'; cat "$W/rg.txt"; }} > "$W/aln.hdr" || return 1
+                samtools reheader "$W/aln.hdr" "$W/aln.u.bam" | samtools sort -@ 4 -m 1G -o "$W/aln.bam" - || return 1
+                rm -f "$W/aln.u.bam" "$W/aln.hdr"
+            elif [ "$mode" = none ]; then
+                minimap2 -ax lr:hq -R "@RG\\tID:$S\\tPL:ONT\\tDS:basecall_model={model_name}\\tSM:$S" -t {threads} \\
+                    "$W/draft.fasta" "$W/sub.d{depth}.fastq" 2>> "$W/minimap2.log" \\
+                    | samtools sort -@ 4 -m 1G -o "$W/aln.bam" - || return 1
+            else
+                echo "some reads carry RG tags and some do not; cannot give dorado one basecall model per read" >> "$W/polish.log"
+                return 1
+            fi
+            samtools index "$W/aln.bam" || return 1
+            "$DORADO" polish "$W/aln.bam" "$W/draft.fasta" --bacteria --models-directory "$MODELS" -x {device} \\
+                -t {threads} -o "$W/dorado" --vcf --any-bam > "$W/dorado_polish.log" 2>&1 || return 1
+            python3 "$PT" changes --draft "$W/draft.fasta" --polished "$W/dorado/consensus.fasta" --bam "$W/aln.bam" \\
+                --vcf "$W/dorado/variants.vcf" --out "$W/changes.tsv" >> "$W/polish.log" 2>&1 || return 1
+            python3 "$PT" finalize --sample "$S" --draft "$W/draft.fasta" --polished "$W/dorado/consensus.fasta" \\
+                --changes "$W/changes.tsv" --stats "$W/stats.json" --subsample "$W/sub.subsample.json" \\
+                --depth {depth} --max-length-change {max_change} --out-polished "$W/polished.fasta" \\
+                --out-info "$W/info.json" --dorado-version "$DORADO_VERSION" >> "$W/polish.log" 2>&1 || return 1
+            cp "$W/dorado/variants.vcf" "$W/variants.vcf" || return 1
+            rm -rf "$W/dorado" "$W/sub.d{depth}.fastq" "$W/aln.bam" "$W/aln.bam.bai"
+            rm -rf "$POLISH_DIR/$S" && mv "$W" "$POLISH_DIR/$S"
+        }}
+        """
+    )
+    for s in samples:
+        cons = f"{layout.consensus}/{s.sample}.fasta"
+        reads = f"{layout.fastq_filtered}/{s.sample}.fastq"
+        if not install:
+            body += textwrap.dedent(
+                f"""
+                # ---- {s.sample} (review mode) ----
+                if [ ! -s {cons} ]; then
+                    log_event WARN "{s.sample}: consensus missing; not polished"
+                    STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+                elif python3 "$PT" is-installed --as-draft --info "$POLISH_DIR/{s.sample}/info.json" --consensus {cons}; then
+                    log_event SKIP "{s.sample} (polishing results for this consensus already in $POLISH_DIR/{s.sample})"
+                elif [ ! -s {reads} ]; then
+                    log_event WARN "{s.sample}: filtered reads missing; not polished"
+                    STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+                else
+                    t_s=$(date +%s)
+                    if polish_sample "{s.sample}" {cons} {reads}; then
+                        log_event OK "{s.sample} polished at {depth}x for review (consensus unchanged): $(python3 "$PT" describe --info "$POLISH_DIR/{s.sample}/info.json") in $(( $(date +%s) - t_s )) s"
+                    else
+                        log_event WARN "{s.sample}: polishing failed; logs in $POLISH_DIR/{s.sample}.tmp: $(tail -n 3 "$POLISH_DIR/{s.sample}.tmp/polish.log" "$POLISH_DIR/{s.sample}.tmp/dorado_polish.log" 2>/dev/null | tr '\\n' ' ' | cut -c1-400)"
+                        STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+                    fi
+                fi
+                """
+            )
+            continue
+        used = (f'[ -e {layout.mapping}/{s.sample}/.mapping_done ] || [ -e {layout.mapping}/{s.sample}/mapped.bam ] '
+                f'|| [ -n "$(ls -A {layout.annotate}/{s.sample} 2>/dev/null)" ]')
+        body += textwrap.dedent(
+            f"""
+            # ---- {s.sample} ----
+            if [ ! -s {cons} ]; then
+                log_event WARN "{s.sample}: consensus missing; not polished"
+                STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+            elif python3 "$PT" is-installed --info "$POLISH_DIR/{s.sample}/info.json" --consensus {cons}; then
+                log_event SKIP "{s.sample} (consensus is already the polished genome; delete $POLISH_DIR/{s.sample} and restore the draft to re-run)"
+            elif [ "{str(replace).lower()}" != true ] && {{ {used}; }}; then
+                log_event WARN "{s.sample}: consensus already used downstream (s13 mapping or annotation exist), so it was not replaced. To polish it, move {layout.mapping}/{s.sample} and {layout.annotate}/{s.sample} aside (or set polish_replace_existing: true) and re-run from s12b"
+                STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+            elif [ ! -s {reads} ]; then
+                log_event WARN "{s.sample}: filtered reads missing; not polished"
+                STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+            else
+                t_s=$(date +%s)
+                if ! polish_sample "{s.sample}" {cons} {reads}; then
+                    log_event WARN "{s.sample}: polishing failed, consensus left unpolished; logs in $POLISH_DIR/{s.sample}.tmp: $(tail -n 3 "$POLISH_DIR/{s.sample}.tmp/polish.log" "$POLISH_DIR/{s.sample}.tmp/dorado_polish.log" 2>/dev/null | tr '\\n' ' ' | cut -c1-400)"
+                    STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+                elif ! python3 "$PT" install --info "$POLISH_DIR/{s.sample}/info.json" \\
+                        --polished "$POLISH_DIR/{s.sample}/polished.fasta" --consensus {cons} >> "$POLISH_DIR/{s.sample}/polish.log" 2>&1; then
+                    log_event WARN "{s.sample}: polished genome could not be installed as {cons}: $(tail -n 2 "$POLISH_DIR/{s.sample}/polish.log" | tr '\\n' ' ' | cut -c1-300)"
+                    STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+                else
+                    log_event OK "{s.sample} polished at {depth}x: $(python3 "$PT" describe --info "$POLISH_DIR/{s.sample}/info.json") in $(( $(date +%s) - t_s )) s; draft kept as $POLISH_DIR/{s.sample}/draft.fasta"
+                fi
+            fi
+            """
+        )
+    # pipefail is on for the steps above; the final scan's grep finds nothing on a clean
+    # run and must not turn that into the script's exit status.
+    body += '\nset +o pipefail\nlog_warn_errors_from "$STAGE_LOG"\n'
+    write_script(layout.submit_dir / f"{name}.sh", body)
+    return name
+
+
 # ---- s18 annotate (Bakta for Bacteria, Prokka for Archaea) --------------
 
 def stage_annotate(cfg: dict, layout: Layout, samples: List[Sample], hold: str) -> str:
@@ -2075,6 +2290,381 @@ def stage_sv(cfg: dict, layout: Layout, samples: List[Sample], hold: str) -> str
             touch "$SV_DIR/.complete"
             log_event OK "results: $SV_DIR/events.tsv (per locus), $SV_DIR/sample_summary.tsv, $SV_DIR/sv_genotype.log"
         fi
+        """
+    )
+    body += '\nlog_warn_errors_from "$STAGE_LOG"\n'
+    write_script(layout.submit_dir / f"{name}.sh", body)
+    return name
+
+
+# ---- s18c small variants between samples and references --------------------
+
+SNV_ENGINE = Path(__file__).resolve().parent / "snv_tools.py"
+SNV_CALLERS = ("C3P", "C3AF", "DP", "INT", "UNI")
+
+
+def _snv_references(cfg: dict) -> List[tuple]:
+    """snv_references entries: a FASTA path, or a mapping with fasta (and optional gff, name)."""
+    out = []
+    for e in cfg.get("snv_references") or []:
+        if isinstance(e, dict):
+            fa = os.path.expandvars(os.path.expanduser(str(e.get("fasta", ""))))
+            gff = os.path.expandvars(os.path.expanduser(str(e.get("gff") or "")))
+            nm = str(e.get("name") or "")
+        else:
+            fa, gff, nm = os.path.expandvars(os.path.expanduser(str(e))), "", ""
+        if not nm:
+            nm = Path(fa).name
+            for ext in (".gz", ".fasta", ".fna", ".fa", ".fas"):
+                if nm.endswith(ext):
+                    nm = nm[: -len(ext)]
+        out.append((nm, fa, gff))
+    return out
+
+
+def stage_snv(cfg: dict, layout: Layout, samples: List[Sample], hold: str) -> str | None:
+    """Small variants (SNPs, indels) between samples and against references (s18c).
+
+    Written only with snv_enabled: true. Comparisons, each a mapping of one
+    sample's reads to one genome: self (the sample's own consensus: residual
+    errors), cross (the consensus of a near-identical sample, e.g. replicate
+    or parent; groups are formed from measured identity and aligned fraction and
+    the first sample of a group in samplesheet order is its reference) and
+    reference (each genome in snv_references that is close enough to the
+    sample). Reads: a deterministic snv_depth-fold subsample mapped with
+    minimap2 -x lr:hq; caller configuration snv_caller (validated: README,
+    rule R2). Every call gets strand-resolved read support, repeat and
+    homopolymer flags, gene effect (the reference's GFF, the sample's annotation
+    for self/cross, or the sample's annotation lifted over to an external
+    reference) and whether the two assemblies also differ there.
+    Outputs: snv/comparisons.tsv, snv/calls.tsv, snv/plan.tsv,
+    snv/similarity.tsv, snv/<comparison>/.
+    """
+    if not bool(cfg.get("snv_enabled", False)):
+        return None
+    name = "s18c_snv"
+    threads = int(cfg.get("snv_threads", 16))
+    env = cfg.get("conda_env_snv", "snv")
+    caller = str(cfg.get("snv_caller", SNV_DEFAULT_CALLER))
+    depth = int(cfg.get("snv_depth", SNV_DEFAULT_DEPTH))
+    refs = _snv_references(cfg)
+    do_self = bool(cfg.get("snv_self", True))
+    do_cross = bool(cfg.get("snv_cross", True))
+    cross_id = float(cfg.get("snv_cross_min_identity", 0.999))
+    cross_al = float(cfg.get("snv_cross_min_aligned", 0.9))
+    ref_id = float(cfg.get("snv_ref_min_identity", 0.99))
+    ref_al = float(cfg.get("snv_ref_min_aligned", 0.8))
+    min_af = float(cfg.get("snv_clair3_min_af", 0.65))
+    clair3_env = str(cfg.get("conda_env_clair3", "clair3"))
+    clair3_model = os.path.expandvars(os.path.expanduser(str(cfg.get("snv_clair3_model") or "")))
+    model_name = Path(str(cfg["basecall_model"])).name
+    models_dir = str(cfg.get("polish_models_dir") or Path(str(cfg["basecall_model"])).parent)
+    uses_clair3 = caller != "DP"
+    uses_dorado = caller in ("DP", "INT", "UNI")
+    problems = []
+    if not SNV_ENGINE.is_file() or not POLISH_ENGINE.is_file():
+        problems.append("snv_tools.py and polish_tools.py must ship next to generate_pipeline.py")
+    if caller not in SNV_CALLERS:
+        problems.append(f"snv_caller must be one of {', '.join(SNV_CALLERS)} (got {caller!r})")
+    if not 5 <= depth <= 500:
+        problems.append("snv_depth must be between 5 and 500")
+    if uses_clair3 and not Path(clair3_model).is_dir():
+        problems.append(f"snv_clair3_model is not a directory: {clair3_model!r}")
+    missing = [fa for _, fa, _ in refs if not Path(fa).is_file()] + [g for _, _, g in refs if g and not Path(g).is_file()]
+    if missing:
+        problems.append("snv_references not found: " + ", ".join(missing))
+    names = [n for n, _, _ in refs]
+    if len(set(names)) != len(names) or set(names) & {s.sample for s in samples}:
+        problems.append("snv_references names must be unique and differ from sample names")
+    if not (0.9 <= cross_id <= 1 and 0.9 <= ref_id <= 1 and 0 < cross_al <= 1 and 0 < ref_al <= 1 and 0.5 <= min_af < 1):
+        problems.append("snv_cross_min_identity / snv_ref_min_identity in [0.9, 1]; aligned fractions in (0, 1]; "
+                        "snv_clair3_min_af in [0.5, 1)")
+    if problems:
+        raise SystemExit("pipeline_config.yaml (s18c_snv): " + "; ".join(problems))
+    st_engine = layout.submit_dir / "_snv_tools.py"
+    pt_engine = layout.submit_dir / "_polish_tools.py"
+    for src, dst in ((SNV_ENGINE, st_engine), (POLISH_ENGINE, pt_engine)):
+        shutil.copyfile(src, dst)
+        dst.chmod(dst.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+
+    body = sge_header(
+        name, layout.stdout_dir, cfg["sge_h_rt_cpu"], cfg.get("sge_h_vmem_snv", "6G"),
+        threads, cfg["email"], hold_jid=hold,
+    )
+    body += conda_block(env) + "\n\n"
+    body += log_setup(name, layout) + "\n\n"
+    snv = layout.root / "snv"
+    ref_lines = "".join(f"printf '%s\\t%s\\t%s\\n' \"{n}\" \"{fa}\" \"{g}\" >> \"$SNV_DIR/references.tsv\"\n"
+                        for n, fa, g in refs)
+    plan_flags = ("--self " if do_self else "") + ("--cross " if do_cross else "")
+    body += textwrap.dedent(
+        f"""
+        export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+        set +e
+        set -o pipefail
+        SNV_DIR={snv}
+        ST={st_engine}
+        PT={pt_engine}
+        DORADO={cfg['dorado_binary']}
+        mkdir -p "$SNV_DIR"
+        if [ -s "$SNV_DIR/comparisons.tsv" ] && [ -f "$SNV_DIR/.complete" ]; then
+            log_event SKIP "results already in $SNV_DIR (delete that directory to re-run)"
+            exit 0
+        fi
+        if ! python3 -c "import mappy, pysam, numpy" 2>/dev/null; then
+            log_event WARN "the '{env}' conda env lacks mappy/pysam/numpy (needs python>=3.9, mappy, pysam, numpy, scipy, minimap2, samtools, bcftools); skipping"
+            STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+            exit 0
+        fi
+        for tool in minimap2 samtools bcftools; do
+            if ! command -v "$tool" >/dev/null 2>&1; then
+                log_event WARN "$tool not found in the '{env}' env; skipping"
+                STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+                exit 0
+            fi
+        done
+        CL3=""
+        if [ "{str(uses_clair3).lower()}" = true ]; then
+            CL3="{clair3_env}"
+            case "$CL3" in
+                /*) ;;
+                *) CL3=$(conda env list 2>/dev/null | awk -v n="$CL3" '$1 == n {{print $NF}}' | head -1) ;;
+            esac
+            if [ -z "$CL3" ] || [ ! -x "$CL3/bin/run_clair3.sh" ]; then
+                log_event WARN "Clair3 (run_clair3.sh) not found in conda env '{clair3_env}' (conda_env_clair3); skipping"
+                STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+                exit 0
+            fi
+        fi
+        if [ "{str(uses_dorado).lower()}" = true ] && [ ! -x "$DORADO" ]; then
+            log_event WARN "dorado not found at $DORADO (dorado_binary); skipping"
+            STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+            exit 0
+        fi
+        : > "$SNV_DIR/samples.tsv.tmp"
+        : > "$SNV_DIR/references.tsv"
+        """
+    )
+    body += ref_lines
+    for s in samples:
+        cons = f"{layout.consensus}/{s.sample}.fasta"
+        reads = f"{layout.fastq_filtered}/{s.sample}.fastq"
+        adir = f"{layout.annotate}/{s.sample}"
+        body += textwrap.dedent(
+            f"""
+            # ---- {s.sample} ----
+            gff=""
+            for g in {adir}/{s.sample}.gff3 {adir}/{s.sample}.gff; do
+                if [ -s "$g" ]; then gff="$g"; break; fi
+            done
+            fna={adir}/{s.sample}.fna
+            [ -s "$fna" ] || fna=""
+            if [ ! -s {cons} ] || [ ! -s {reads} ]; then
+                log_event WARN "{s.sample}: consensus or filtered reads missing; no comparisons"
+                STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+            else
+                printf '%s\\t%s\\t%s\\t%s\\t%s\\n' "{s.sample}" {cons} {reads} "$gff" "$fna" >> "$SNV_DIR/samples.tsv.tmp"
+                [ -n "$gff" ] || log_event WARN "{s.sample}: no annotation GFF; effects will read no_annotation"
+            fi
+            """
+        )
+    body += textwrap.dedent(
+        f"""
+        mv "$SNV_DIR/samples.tsv.tmp" "$SNV_DIR/samples.tsv"
+        if [ ! -s "$SNV_DIR/samples.tsv" ]; then
+            log_event WARN "no sample has a consensus and reads; nothing to compare"
+            exit 0
+        fi
+        if ! python3 "$ST" plan --samples "$SNV_DIR/samples.tsv" --references "$SNV_DIR/references.tsv" {plan_flags}\\
+                --cross-min-identity {cross_id} --cross-min-aligned {cross_al} --ref-min-identity {ref_id} \\
+                --ref-min-aligned {ref_al} --out "$SNV_DIR/plan.tsv" --out-similarity "$SNV_DIR/similarity.tsv" \\
+                > "$SNV_DIR/plan.log" 2>&1; then
+            log_event WARN "comparison planning failed: $(tail -3 "$SNV_DIR/plan.log" | tr '\\n' ' ' | cut -c1-400)"
+            STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+            exit 0
+        fi
+        log_event OK "planned comparisons $(tail -1 "$SNV_DIR/plan.log"); caller {caller} at {depth}x; pairwise identities in $SNV_DIR/similarity.tsv"
+        while IFS= read -r cmp; do
+            if [ -f "$SNV_DIR/$cmp/.done" ]; then
+                log_event SKIP "$cmp (already done)"
+                continue
+            fi
+            rm -rf "$SNV_DIR/$cmp"
+            t_c=$(date +%s)
+            if python3 "$ST" run --plan "$SNV_DIR/plan.tsv" --comparison "$cmp" --outdir "$SNV_DIR/$cmp" \\
+                    --depth {depth} --caller {caller} --threads {threads} --af {min_af} --polish-tools "$PT" \\
+                    --stats-dir "$SNV_DIR/_read_stats" --basecall-model "{model_name}" --clair3-prefix "$CL3" \\
+                    --clair3-model "{clair3_model}" --dorado "$DORADO" --models-dir "{models_dir}" --device cpu \\
+                    > "$SNV_DIR/$cmp.log" 2>&1; then
+                log_event OK "$cmp: $(tail -1 "$SNV_DIR/$cmp.log" | cut -c1-200) in $(( $(date +%s) - t_c )) s"
+            else
+                log_event WARN "$cmp failed: $(tail -4 "$SNV_DIR/$cmp.log" | tr '\\n' ' ' | cut -c1-500)"
+                STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+            fi
+        done < <(tail -n +2 "$SNV_DIR/plan.tsv" | cut -f1)
+        if python3 "$ST" collect --plan "$SNV_DIR/plan.tsv" --snv-dir "$SNV_DIR" > "$SNV_DIR/collect.log" 2>&1; then
+            # awk, not read: empty TSV fields would shift bash read's variables
+            awk -F'\\t' 'NR == 1 {{ for (i = 1; i <= NF; i++) h[$i] = i; next }}
+                {{ m = $h["comparison"] ": " $h["n_calls"] " calls (" $h["n_snp"] " SNP, " $h["n_indel"] " indel, " $h["n_mnp_complex"] " MNP/complex; " $h["n_coding_change"] " change a protein)"
+                  if ($h["kind"] != "self") m = m "; assemblies differ at " $h["assembly_diffs"] " small sites, " $h["assembly_diffs_without_call"] " of them without a call; " $h["calls_not_in_assembly_diff"] " calls where the assemblies agree"
+                  if ($h["status"] != "ok") m = m " [" $h["status"] "]"
+                  print m }}' "$SNV_DIR/comparisons.tsv" | while IFS= read -r line; do log_event OK "$line"; done
+            [ "$STAGE_FAIL_COUNT" -eq 0 ] && touch "$SNV_DIR/.complete"
+            log_event OK "results: $SNV_DIR/comparisons.tsv, $SNV_DIR/calls.tsv"
+        else
+            log_event WARN "collecting results failed: $(tail -3 "$SNV_DIR/collect.log" | tr '\\n' ' ' | cut -c1-300)"
+            STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+        fi
+        """
+    )
+    # pipefail is on for the steps above; the final scan's grep finds nothing on a clean
+    # run and must not turn that into the script's exit status.
+    body += '\nset +o pipefail\nlog_warn_errors_from "$STAGE_LOG"\n'
+    write_script(layout.submit_dir / f"{name}.sh", body)
+    return name
+
+
+# ---- s18d minority variants within samples -------------------------------
+
+MINOR_ENGINE = Path(__file__).resolve().parent / "minor_variants.py"
+
+
+def stage_minor(cfg: dict, layout: Layout, samples: List[Sample], hold: str) -> str | None:
+    """Minority single-nucleotide variants inside each sample (s18d).
+
+    Written only with minor_enabled: true. On each sample's s13 mapping,
+    minor_variants.py counts bases per strand, learns the sample's own error
+    rates per sequence context (k-mer and homopolymer classes, beta-binomial),
+    tests every position on both strands (Benjamini-Hochberg over all tests),
+    removes strand-biased and context-enriched candidates, masks repeats and
+    contig ends, reports error-corrected fractions with 95% intervals and links
+    sites carried by the same reads into groups (haplotypes). Genome versions in
+    sv_variant_genomes are also genotyped at their SNP sites.
+    Outputs: minor/<sample>/{sites,groups,summary,null_model}.tsv (+ known_*.tsv),
+    minor/summary.tsv.
+    """
+    if not bool(cfg.get("minor_enabled", False)):
+        return None
+    name = "s18d_minor"
+    env = cfg.get("conda_env_snv", "snv")
+    fdr = float(cfg.get("minor_fdr", 0.01))
+    min_alt = int(cfg.get("minor_min_alt_per_strand", 3))
+    min_sd = int(cfg.get("minor_min_strand_depth", 20))
+    min_bq = int(cfg.get("minor_min_baseq", 10))
+    min_mq = int(cfg.get("minor_min_mapq", 20))
+    end_mask = int(cfg.get("minor_end_mask", 500))
+    max_depth = float(cfg.get("minor_max_depth", 2000))
+    parallel = int(cfg.get("minor_parallel", 4))
+    variants = [os.path.expandvars(os.path.expanduser(str(v))) for v in (cfg.get("sv_variant_genomes") or [])]
+    problems = []
+    if not MINOR_ENGINE.is_file():
+        problems.append(f"{MINOR_ENGINE} is missing (it ships next to generate_pipeline.py)")
+    if not 0 < fdr <= 0.1:
+        problems.append("minor_fdr must be in (0, 0.1]")
+    if (min_alt < 2 or min_sd < 10 or not 0 <= min_bq <= 60 or not 0 <= min_mq <= 60 or end_mask < 0
+            or max_depth < 0 or parallel < 1):
+        problems.append("minor_min_alt_per_strand >= 2; minor_min_strand_depth >= 10; minor_min_baseq and "
+                        "minor_min_mapq in [0, 60]; minor_end_mask, minor_max_depth >= 0; minor_parallel >= 1")
+    missing = [v for v in variants if not Path(v).is_file()]
+    if missing:
+        problems.append("sv_variant_genomes not found: " + ", ".join(missing))
+    if problems:
+        raise SystemExit("pipeline_config.yaml (s18d_minor): " + "; ".join(problems))
+    engine = layout.submit_dir / "_minor_variants.py"
+    shutil.copyfile(MINOR_ENGINE, engine)
+    engine.chmod(engine.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+
+    slots = max(1, min(parallel, len(samples)))
+    body = sge_header(
+        name, layout.stdout_dir, cfg["sge_h_rt_cpu"], cfg.get("sge_h_vmem_minor", "8G"),
+        slots, cfg["email"], hold_jid=hold,
+    )
+    body += conda_block(env) + "\n\n"
+    body += log_setup(name, layout) + "\n\n"
+    minor = layout.root / "minor"
+    ver = " ".join(f'--version "{v}"' for v in variants) if len(variants) >= 2 else ""
+    opts = (f"--fdr {fdr} --min-alt-per-strand {min_alt} --min-strand-depth {min_sd} --min-baseq {min_bq} "
+            f"--min-mapq {min_mq} --end-mask {end_mask} --max-depth {max_depth:g}")
+    body += textwrap.dedent(
+        f"""
+        export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+        set +e
+        MINOR_DIR={minor}
+        ME={engine}
+        mkdir -p "$MINOR_DIR"
+        if ! python3 -c "import mappy, pysam, numpy, scipy" 2>/dev/null; then
+            log_event WARN "the '{env}' conda env lacks mappy/pysam/numpy/scipy; skipping"
+            STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+            exit 0
+        fi
+        """
+    )
+    body += textwrap.dedent(
+        f"""
+        # Samples run in parallel ({slots} at a time); each writes its exit code to
+        # minor/<sample>.rc and is reported once all have finished.
+        run_minor() {{
+            local S="$1"; shift
+            python3 "$ME" call --sample "$S" --outdir "$MINOR_DIR/$S" "$@" {opts} > "$MINOR_DIR/$S.log" 2>&1
+            echo $? > "$MINOR_DIR/$S.rc"
+        }}
+        LAUNCHED=""
+        """
+    )
+    for s in samples:
+        cons = f"{layout.consensus}/{s.sample}.fasta"
+        bam = f"{layout.mapping}/{s.sample}/mapped.bam"
+        adir = f"{layout.annotate}/{s.sample}"
+        body += textwrap.dedent(
+            f"""
+            # ---- {s.sample} ----
+            gff=""
+            for g in {adir}/{s.sample}.gff3 {adir}/{s.sample}.gff; do
+                if [ -s "$g" ]; then gff="$g"; break; fi
+            done
+            fna={adir}/{s.sample}.fna
+            [ -s "$fna" ] || fna=""
+            if [ -f "$MINOR_DIR/{s.sample}/.done" ]; then
+                log_event SKIP "{s.sample} (already done; delete $MINOR_DIR/{s.sample} to re-run)"
+            elif [ ! -s {cons} ] || [ ! -s {bam} ] || [ ! -s {bam}.bai ]; then
+                log_event WARN "{s.sample}: consensus or indexed s13 mapping (mapped.bam + .bai) missing; not assessed"
+                STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+            else
+                rm -rf "$MINOR_DIR/{s.sample}" "$MINOR_DIR/{s.sample}.rc"
+                while [ "$(jobs -rp | wc -l)" -ge {slots} ]; do sleep 10; done
+                run_minor "{s.sample}" --bam {bam} --ref {cons} --gff "$gff" --gff-fasta "$fna" {ver} &
+                LAUNCHED="$LAUNCHED {s.sample}"
+                log_event OK "{s.sample}: started"
+            fi
+            """
+        )
+    body += textwrap.dedent(
+        f"""
+        wait
+        for S in $LAUNCHED; do
+            rc=$(cat "$MINOR_DIR/$S.rc" 2>/dev/null || echo missing)
+            if [ "$rc" = 0 ] && [ -s "$MINOR_DIR/$S/summary.tsv" ]; then
+                touch "$MINOR_DIR/$S/.done"
+                log_event OK "$S: $(awk -F'\\t' 'NR == 1 {{ for (i = 1; i <= NF; i++) h[$i] = i; next }} {{ printf "%s called and %s linked minority sites in %s groups; %s bp assessed at median depth %s (read fraction used %s), median detection floor %s; %s s", $h["n_called"], $h["n_linked"], $h["n_groups"], $h["positions_assessed"], $h["median_depth"], $h["read_fraction_used"], $h["floor_median"], $h["seconds"] }}' "$MINOR_DIR/$S/summary.tsv")"
+            else
+                log_event WARN "$S: minority-variant engine failed (rc=$rc): $(tail -3 "$MINOR_DIR/$S.log" | tr '\\n' ' ' | cut -c1-400)"
+                STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+            fi
+            rm -f "$MINOR_DIR/$S.rc"
+        done
+        """
+    )
+    body += textwrap.dedent(
+        f"""
+        # run-level summary: one row per sample
+        first=1
+        : > "$MINOR_DIR/summary.tsv.tmp"
+        for f in {" ".join(f'"$MINOR_DIR/{s.sample}/summary.tsv"' for s in samples)}; do
+            [ -s "$f" ] || continue
+            if [ $first -eq 1 ]; then cat "$f"; first=0; else tail -n +2 "$f"; fi >> "$MINOR_DIR/summary.tsv.tmp"
+        done
+        mv "$MINOR_DIR/summary.tsv.tmp" "$MINOR_DIR/summary.tsv"
+        log_event OK "results: $MINOR_DIR/<sample>/sites.tsv, groups.tsv; run summary $MINOR_DIR/summary.tsv"
         """
     )
     body += '\nlog_warn_errors_from "$STAGE_LOG"\n'
@@ -3914,7 +4504,183 @@ if __name__ == "__main__":
 
 # ---- s20 generate plots + HTML report ----------------------------------
 
-def stage_report(cfg: dict, layout: Layout, hold: str) -> str:
+REPORT_SMALLVAR_PY = r'''#!/usr/bin/env python3
+"""Adds the consensus-polishing (s12b), small-variant (s18c) and minority-variant
+(s18d) sections to report.html. Called by s20_report after _report.py; only the
+sections of stages that are enabled are added (their directories are passed)."""
+import argparse
+import json
+from html import escape
+from pathlib import Path
+
+import pandas as pd
+
+
+def table(df, max_rows=None):
+    note = ""
+    if max_rows is not None and len(df) > max_rows:
+        note = f"<p class='meta'>Showing the first {max_rows} of {len(df)} rows; the full table is in the file named above.</p>"
+        df = df.head(max_rows)
+    return df.to_html(index=False, classes="metrics", border=0, na_rep="—") + note
+
+
+def read_tsv(p):
+    return pd.read_csv(p, sep="\t", dtype=str, keep_default_na=False)
+
+
+def polish_section(d):
+    d = Path(d)
+    rows, changes = [], []
+    for info in sorted(d.glob("*/info.json")):
+        i = json.loads(info.read_text())
+        rows.append({
+            "sample": i["sample"],
+            "depth (target / used)": f"{i['depth_target']}x / {i['depth_realised']}x",
+            "reads used": f"{int(i['reads_used']):,}",
+            "changes": i["changes"],
+            "by kind": ", ".join(f"{k} {v}" for k, v in sorted(i["change_kinds"].items())) or "none",
+            "dorado filter": ", ".join(f"{k} {v}" for k, v in sorted(i.get("change_filters", {}).items())) or "—",
+            "length draft → polished (bp)": f"{int(i['draft_length']):,} → {int(i['polished_length']):,}",
+            "installed as consensus": "yes" if i.get("installed_sha256") else "no (review mode, or see pipeline.log)",
+        })
+        ct = info.parent / "changes.tsv"
+        if ct.exists():
+            c = read_tsv(ct)
+            if not c.empty:
+                c.insert(0, "sample", i["sample"])
+                changes.append(c)
+    if not rows:
+        return "<p>s12b_polish produced no results (see pipeline.log).</p>"
+    html = ("<p class='meta'>Each Autocycler consensus was polished with <code>dorado polish --bacteria</code> "
+            "on a deterministic read subsample (validation and the choice of depth: README, rule R1). "
+            "Every change is listed with the reads that support the draft (ref) and polished (alt) sequence "
+            "over a window widened to whole homopolymer runs; LowQual is dorado's own low-confidence flag. "
+            f"The drafts are kept in <code>{escape(str(d))}/&lt;sample&gt;/draft.fasta</code>.</p>"
+            + table(pd.DataFrame(rows)))
+    if changes:
+        allc = pd.concat(changes, ignore_index=True)
+        html += "<h3>Changes made by polishing</h3>" + table(allc, 300)
+    else:
+        html += "<p>Polishing changed no base in any sample.</p>"
+    return html
+
+
+def snv_section(d):
+    d = Path(d)
+    cp = d / "comparisons.tsv"
+    if not cp.exists():
+        return "<p>s18c_snv produced no results (see pipeline.log).</p>"
+    comps = read_tsv(cp)
+    show = comps[["comparison", "kind", "sample", "reference", "depth", "n_calls", "n_snp", "n_indel",
+                  "n_mnp_complex", "n_coding_change", "assembly_diffs", "assembly_diffs_without_call",
+                  "calls_not_in_assembly_diff", "identity", "status"]]
+    html = ("<p class='meta'>Reads of each sample mapped to its own consensus (self: residual consensus errors), "
+            "to the consensus of a near-identical sample (cross) and to supplied reference genomes "
+            "(reference). Caller configuration and depth were chosen by validation (README, rule R2). "
+            "<em>assembly_diffs</em> counts small differences between the two assemblies themselves; "
+            "a difference without a read-based call, or a call where the assemblies agree, marks a site "
+            f"to inspect. Files: <code>{escape(str(cp))}</code>, <code>{escape(str(d / 'calls.tsv'))}</code>.</p>"
+            + table(show))
+    calls = read_tsv(d / "calls.tsv") if (d / "calls.tsv").exists() else pd.DataFrame()
+    if calls.empty:
+        html += "<p>No call in any comparison.</p>"
+        return html
+    calls = calls.assign(**{"ALT reads (fwd/rev)": calls["alt_fwd"] + "/" + calls["alt_rev"],
+                            "REF reads (fwd/rev)": calls["ref_fwd"] + "/" + calls["ref_rev"]})
+    cols = ["comparison", "contig", "pos", "ref", "alt", "vtype", "callers", "ALT reads (fwd/rev)",
+            "REF reads (fwd/rev)", "in_repeat", "hp_len", "locus_tag", "gene", "product", "effect", "aa_change",
+            "assembly_diff"]
+    kind = dict(zip(comps["comparison"], comps["kind"]))
+    calls["_k"] = calls["comparison"].map(lambda c: {"cross": 0, "self": 1, "reference": 2}.get(kind.get(c), 3))
+    calls = calls.sort_values(["_k", "comparison"], kind="stable")
+    html += "<h3>Calls (cross-sample and self comparisons first)</h3>" + table(calls[cols], 400)
+    return html
+
+
+def minor_section(d):
+    d = Path(d)
+    sp = d / "summary.tsv"
+    if not sp.exists():
+        return "<p>s18d_minor produced no results (see pipeline.log).</p>"
+    summ = read_tsv(sp)
+    keep = [c for c in ["sample", "positions_assessed", "positions_masked", "median_depth", "floor_p10",
+                        "floor_median", "floor_p90", "n_called", "n_linked", "n_majority", "n_groups",
+                        "read_fraction_used"] if c in summ.columns]
+    html = ("<p class='meta'>Minority single-nucleotide variants inside each sample from the s13 mapping: "
+            "per-strand counts tested against the sample's own error model per sequence context, "
+            "Benjamini-Hochberg FDR across all positions, strand-bias and context filters, repeats and contig "
+            "ends masked. Fractions are error-corrected with 95% intervals; the detection floor is the "
+            "smallest fraction that would be called at a typical position. Sites carried by the same reads "
+            "form groups (status <em>linked</em>: below the call threshold alone, but on the reads of a group). "
+            "Validation: README, rule R3.</p>" + table(summ[keep]))
+    sites, groups = [], []
+    for s in summ["sample"]:
+        f = d / s / "sites.tsv"
+        if f.exists():
+            x = read_tsv(f)
+            if not x.empty:
+                x.insert(0, "sample", s)
+                sites.append(x)
+        g = d / s / "groups.tsv"
+        if g.exists():
+            y = read_tsv(g)
+            if not y.empty:
+                y.insert(0, "sample", s)
+                groups.append(y)
+    if sites:
+        x = pd.concat(sites, ignore_index=True)
+        x = x.assign(**{"fraction [95% CI]": x["fraction"] + " [" + x["ci_low"] + "–" + x["ci_high"] + "]",
+                        "ALT reads (fwd/rev)": x["alt_fwd"] + "/" + x["alt_rev"],
+                        "depth (fwd/rev)": x["depth_fwd"] + "/" + x["depth_rev"]})
+        cols = ["sample", "contig", "pos", "ref", "alt", "status", "fraction [95% CI]", "ALT reads (fwd/rev)",
+                "depth (fwd/rev)", "q", "context", "hp_len", "group", "locus_tag", "gene", "product", "effect",
+                "aa_change"]
+        html += "<h3>Minority sites</h3>" + table(x[[c for c in cols if c in x.columns]], 400)
+    else:
+        html += "<p>No minority site in any sample.</p>"
+    if groups:
+        html += "<h3>Linked groups</h3>" + table(pd.concat(groups, ignore_index=True), 200)
+    return html
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--report", required=True, type=Path)
+    ap.add_argument("--polish-dir", default="")
+    ap.add_argument("--snv-dir", default="")
+    ap.add_argument("--minor-dir", default="")
+    a = ap.parse_args()
+    html = a.report.read_text()
+    parts = []
+    for title, d, fn in (("Consensus polishing", a.polish_dir, polish_section),
+                         ("Small variants between samples and references", a.snv_dir, snv_section),
+                         ("Minority variants within samples", a.minor_dir, minor_section)):
+        if not d:
+            continue
+        try:
+            sec = fn(d)
+        except Exception as e:  # a broken table must not break the whole report
+            sec = f"<p>Results in {escape(str(d))} could not be read: {escape(str(e))}</p>"
+        parts.append(f"<h2>{escape(title)}</h2>{sec}")
+    block = "".join(parts)
+    for marker in ("<h2>Plots</h2>", "</div></body></html>"):
+        if marker in html:
+            html = html.replace(marker, block + marker, 1)
+            break
+    else:
+        html += block
+    a.report.write_text(html)
+    print(f"added {len(parts)} section(s) to {a.report}")
+
+
+if __name__ == "__main__":
+    main()
+'''
+
+
+def stage_report(cfg: dict, layout: Layout, hold: str, smallvar: dict | None = None) -> str:
+    """smallvar: {"polish": dir, "snv": dir, "minor": dir} for the enabled s12b/s18c/s18d
+    stages; their sections are added to report.html by _report_smallvar.py."""
     name = "s20_report"
     body = sge_header(
         name, layout.stdout_dir, cfg["sge_h_rt_cpu"], cfg["sge_h_vmem_cpu"],
@@ -3946,7 +4712,7 @@ def stage_report(cfg: dict, layout: Layout, hold: str) -> str:
         else
             log_event OK "report written to {layout.reports}/report.html"
         fi
-
+        {{SMALLVAR_BLOCK}}
         log_warn_errors_from "$STAGE_LOG"
 
         log_event SUMMARY "pipeline finished — log at $PIPELINE_LOG, summary at {layout.root}/pipeline_summary.txt, report at {layout.reports}/report.html"
@@ -3958,6 +4724,27 @@ def stage_report(cfg: dict, layout: Layout, hold: str) -> str:
         cat "{layout.root}/pipeline_summary.txt"
         """
     ).strip() + "\n"
+    block = ""
+    if smallvar:
+        sv_py = layout.submit_dir / "_report_smallvar.py"
+        sv_py.write_text(REPORT_SMALLVAR_PY)
+        sv_py.chmod(sv_py.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+        args = " ".join(f"--{k}-dir {v}" for k, v in smallvar.items())
+        block = textwrap.dedent(
+            f"""
+            if [ $rc -eq 0 ]; then
+                if python3 {sv_py} --report {layout.reports}/report.html {args}; then
+                    log_event OK "added {', '.join(smallvar)} sections to the report"
+                else
+                    log_event WARN "could not add the {', '.join(smallvar)} sections to the report"
+                    STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+                fi
+            fi
+            """
+        ).strip()
+        block = "\n" + block + "\n"
+    # Without the new stages the script is byte-identical to earlier versions.
+    body = body.replace("{SMALLVAR_BLOCK}", block)
     write_script(layout.submit_dir / f"{name}.sh", body)
     return name
 
@@ -4287,10 +5074,12 @@ def main() -> None:
     n10 = stage_trim_resolve(cfg, layout, hold=n09)
     n11 = stage_combine(cfg, layout, samples, hold=n10)
     n12 = stage_collect(cfg, layout, samples, hold=n11)
+    # Optional polishing of each consensus before anything maps to or annotates it.
+    n12b = stage_polish(cfg, layout, samples, hold=n12)
     # Mapping → meta-assembly → binning happen BEFORE Bakta now, so Bakta
     # can annotate both the autocycler consensuses AND the metabat2 bins in
     # a single stage.
-    n13 = stage_map_reads(cfg, layout, samples, hold=n12)
+    n13 = stage_map_reads(cfg, layout, samples, hold=n12b or n12)
     n14 = stage_meta_assemble(cfg, layout, samples, hold=n13)
     n15 = stage_bin(cfg, layout, samples, hold=n14)
     # GTDB-Tk and CheckM2 both take the raw assemblies (consensuses + bins)
@@ -4304,9 +5093,15 @@ def main() -> None:
     # Structural heterogeneity needs the s13 read mappings and the annotation
     # (for genes in variable segments); s19/s20 wait for it so the report has it.
     n18b = stage_sv(cfg, layout, samples, hold=f"{n13},{n18}")
+    # Optional small-variant stages: between samples / references, and minority
+    # variants within samples. Both need the s13 mapping and the annotation.
+    n18c = stage_snv(cfg, layout, samples, hold=f"{n13},{n18}")
+    n18d = stage_minor(cfg, layout, samples, hold=f"{n13},{n18}")
     # Aggregate reads annotation features + CheckM2 quality + GTDB-Tk taxonomy.
-    n19 = stage_aggregate(cfg, layout, samples, hold=f"{n17},{n18},{n18b}")
-    n20 = stage_report(cfg, layout, hold=n19)
+    n19 = stage_aggregate(cfg, layout, samples, hold=",".join([n17, n18, n18b] + [x for x in (n18c, n18d) if x]))
+    smallvar = {k: str(layout.root / d) for k, d, n in (("polish", "polish", n12b), ("snv", "snv", n18c),
+                                                       ("minor", "minor", n18d)) if n}
+    n20 = stage_report(cfg, layout, hold=n19, smallvar=smallvar or None)
     # MIJAMP needs both the demux BAMs (s02b) and the Bakta .fna (s16, which
     # is upstream of s20). Hold on both so SGE waits for the slower of the two.
     n21 = stage_mijamp(cfg, layout, samples, hold=f"{n20},{n02b}")
@@ -4315,7 +5110,10 @@ def main() -> None:
         [n01], [n02], [n02b], [n03], [n04], [n05],
         n06_list,
         [n07], [n08], [n09], [n10], [n11], [n12],
-        [n13], [n14], [n15], [n16], [n17], [n18], [n18b], [n19], [n20], [n21],
+    ] + ([[n12b]] if n12b else []) + [
+        [n13], [n14], [n15], [n16], [n17], [n18], [n18b],
+    ] + [[n] for n in (n18c, n18d) if n] + [
+        [n19], [n20], [n21],
     ]
     write_submit_all(layout, ordered)
     write_pipeline_status(layout)

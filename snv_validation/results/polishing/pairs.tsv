@@ -1,0 +1,11 @@
+pair	state	Drep	Drep_snp	Drep_indel	Drep_large
+Cminuta	draft	0	0	0	0
+Cminuta	d50	0	0	0	0
+Cminuta	d100	0	0	0	0
+Cminuta	d200	4	4	0	0
+Cminuta	d400	7	6	1	0
+T002	draft	7	3	4	0
+T002	d50	7	3	4	0
+T002	d100	8	4	4	0
+T002	d200	7	3	4	0
+T002	d400	6	3	3	0

@@ -196,6 +196,79 @@ sv_max_reads: 3000       # reads used per locus (deterministic subsample above t
 sv_threads: 8
 sge_h_vmem_sv: "4G"      # per slot
 
+# ---------- Consensus polishing (s12b_polish) ----------
+# dorado polish --bacteria on each Autocycler consensus, after s12_collect and
+# before mapping and annotation. The draft is kept in polish/<sample>/draft.fasta
+# with a table of every change. Defaults follow validation rule R1 (README
+# "Consensus polishing").
+polish_enabled: false
+polish_depth: 100        # fold coverage of the deterministic read subsample
+polish_device: cpu        # cpu, or cuda:all on a GPU node (CPU: 2-5 min per 3-Mb genome at 100x, 16 threads)
+polish_threads: 16
+polish_models_dir: ""     # folder with the dorado polishing models; empty = the folder holding basecall_model
+# Refuse a polished genome whose length differs from the draft by more than this fraction.
+polish_max_length_change: 0.001
+# false = review mode: write the polished genome and change table for inspection
+# but keep the Autocycler consensus for everything downstream.
+polish_install: true
+# A consensus already used downstream (s13 mapping or annotation exist) is never
+# replaced unless this is true; move those outputs aside instead (README).
+polish_replace_existing: false
+sge_h_vmem_polish: "6G"   # per slot
+# Env shared by s12b_polish, s18c_snv and s18d_minor: python>=3.9, mappy, pysam,
+# numpy, scipy, minimap2, samtools, bcftools, e.g.
+#   mamba create -n snv -c conda-forge -c bioconda python=3.12 mappy pysam numpy scipy minimap2 samtools bcftools
+conda_env_snv: snv
+
+# ---------- Small variants between samples and references (s18c_snv) ----------
+# Reads of each sample mapped to (self) its own consensus, (cross) the consensus
+# of a near-identical sample in this run and (reference) each genome in
+# snv_references that is close enough; SNPs and indels with read support, gene
+# effect and a check against the assembly-level differences. Caller and depth
+# follow validation rule R2 (README "Small variants between samples").
+snv_enabled: true
+snv_caller: INT         # C3P = Clair3 --haploid_precise; C3AF, DP, INT, UNI: see README
+snv_depth: 25           # fold coverage of the read subsample per comparison
+snv_self: true
+snv_cross: true
+# Samples whose consensus genomes are at least this identical (small differences
+# only) over at least this fraction of both genomes are compared with each other.
+snv_cross_min_identity: 0.999
+snv_cross_min_aligned: 0.9
+# External genomes: FASTA paths, or {fasta: ..., gff: ..., name: ...}. Without a
+# GFF, the sample's own annotation is lifted over. Each reference is used for the
+# samples whose consensus matches it at these thresholds.
+snv_references: []
+#  - /path/to/reference_strain.fasta
+#  - {fasta: /path/to/other.fasta, gff: /path/to/other.gff3, name: other}
+snv_ref_min_identity: 0.99
+snv_ref_min_aligned: 0.8
+snv_clair3_min_af: 0.65   # C3AF/INT/UNI only: Clair3 het calls become haploid ALT at this allele fraction
+# Clair3 >= 2.0 (PyTorch) in its own env, and its R10.4.1 sup v5.2.0 model
+# (converted Rerio model r1041_e82_400bps_sup_v520; README).
+conda_env_clair3: clair3  # env name or absolute prefix
+snv_clair3_model: /tmp/global2/jmarsh/code/conda_envs/clair3_models/r1041_e82_400bps_sup_v520
+snv_threads: 16
+sge_h_vmem_snv: "6G"      # per slot
+
+# ---------- Minority variants within samples (s18d_minor) ----------
+# Minority SNVs in each sample's s13 mapping, tested against the sample's own
+# error model per sequence context; error-corrected fractions with 95 %
+# intervals, linked into groups when carried by the same reads. Thresholds are
+# the ones validated under rule R3 (README "Minority variants").
+minor_enabled: true
+minor_fdr: 0.01           # Benjamini-Hochberg over all positions and alternative bases
+minor_min_alt_per_strand: 3
+minor_min_strand_depth: 20
+minor_min_baseq: 10
+minor_min_mapq: 20
+minor_end_mask: 500       # bp masked at linear contig ends
+# The engine was validated at 100-2,000x; deeper samples are read-subsampled
+# (deterministically) to this mean depth. 0 = use all reads.
+minor_max_depth: 2000
+minor_parallel: 4         # samples analysed at the same time (one SGE slot each)
+sge_h_vmem_minor: "8G"    # per slot
+
 # ---------- SGE ----------
 email: james.marsh@tuebingen.mpg.de
 sge_pe_parallel: 20

@@ -48,6 +48,10 @@ Stages (each emits one SGE script unless noted)
   s18d_minor         (minor_enabled) minority SNVs within each sample against the
                      sample's own error model, with linkage into haplotype groups
                      (minor_variants.py; see README)
+  s18e_phava         (phava_enabled) phase variation: invertible DNA segments
+                     between inverted repeats, found and quantified with PhaVa on
+                     each consensus and its reads, with gene context
+                     (phava_tools.py; see README)
   s21_mijamp         MIJAMP preprocess per sample on the demux BAM + Bakta .fna
 
 Logging + resume
@@ -2672,6 +2676,187 @@ def stage_minor(cfg: dict, layout: Layout, samples: List[Sample], hold: str) -> 
     return name
 
 
+# ---- s18e phase variation (PhaVa) ---------------------------------------
+
+PHAVA_ENGINE = Path(__file__).resolve().parent / "phava_tools.py"
+
+
+def stage_phava(cfg: dict, layout: Layout, samples: List[Sample], hold: str) -> str | None:
+    """Phase variation: invertible DNA segments with PhaVa (s18e).
+
+    Written only with phava_enabled: true. For each sample, phava_tools.py turns
+    the annotation into the GFF that PhaVa reads (region lines, consensus contig
+    names, transl_table, no FASTA section) and subsamples the filtered reads by
+    read name to phava_max_depth; PhaVa 0.2.3 (variation_wf --reportAll) finds
+    inverted repeats in the consensus with einverted and counts the reads that
+    support each orientation of every candidate inverton; phava_tools.py
+    genotype re-counts every candidate with an inverted read against its own two
+    orientations only (PhaVa's joint mapping loses reference-orientation reads
+    where candidates are close, inflating the inverted fraction), using the s13
+    mapping to find the reads; phava_tools.py annotate adds the reverse fraction
+    with a 95% interval, the call (at least phava_min_reverse_reads reads in the
+    inverted orientation, making up at least phava_min_reverse_fraction of the
+    counted reads) and the gene context.
+    Outputs: phava/<sample>/{invertons,summary,genotype,phava_ratio,phava_IRs}.tsv (+ the
+    GFF PhaVa used, phava_genes.gff), phava/{summary,invertons_called,invertons_all}.tsv.
+    """
+    if not bool(cfg.get("phava_enabled", False)):
+        return None
+    name = "s18e_phava"
+    env = cfg.get("conda_env_phava", "phava")
+    max_depth = float(cfg.get("phava_max_depth", 1000))
+    min_rev = int(cfg.get("phava_min_reverse_reads", 3))
+    min_frac = float(cfg.get("phava_min_reverse_fraction", 0.03))
+    threads = int(cfg.get("phava_threads", 4))
+    parallel = int(cfg.get("phava_parallel", 4))
+    problems = []
+    if not PHAVA_ENGINE.is_file():
+        problems.append(f"{PHAVA_ENGINE} is missing (it ships next to generate_pipeline.py)")
+    if max_depth < 0 or min_rev < 1 or not 0 <= min_frac < 1 or threads < 1 or parallel < 1:
+        problems.append("phava_max_depth >= 0; phava_min_reverse_reads >= 1; phava_min_reverse_fraction "
+                        "in [0, 1); phava_threads and phava_parallel >= 1")
+    if problems:
+        raise SystemExit("pipeline_config.yaml (s18e_phava): " + "; ".join(problems))
+    engine = layout.submit_dir / "_phava_tools.py"
+    shutil.copyfile(PHAVA_ENGINE, engine)
+    engine.chmod(engine.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+
+    par = max(1, min(parallel, len(samples)))
+    body = sge_header(
+        name, layout.stdout_dir, cfg["sge_h_rt_cpu"], cfg.get("sge_h_vmem_phava", "4G"),
+        par * threads, cfg["email"], hold_jid=hold,
+    )
+    body += conda_block(env) + "\n\n"
+    body += log_setup(name, layout) + "\n\n"
+    phava = layout.root / "phava"
+    opts = f"--min-reverse-reads {min_rev} --min-reverse-fraction {min_frac:g} --promoter-window 300"
+    body += textwrap.dedent(
+        f"""
+        # numpy/OpenBLAS (imported by PhaVa) reserves buffers for every core of the node,
+        # which breaks the h_vmem limit on large nodes.
+        export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+        set +e
+        PHAVA_DIR={phava}
+        PT={engine}
+        mkdir -p "$PHAVA_DIR"
+        for t in phava einverted minimap2; do
+            if ! command -v "$t" > /dev/null 2>&1; then
+                log_event WARN "the '{env}' conda env lacks $t (phava 0.2.3 from bioconda brings all three); skipping"
+                STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+                exit 0
+            fi
+        done
+        PHAVA_VERSION=$(phava -h 2>&1 | grep -o 'PhaVa v[0-9.]*' | head -n 1 | cut -c8-)
+        """
+    )
+    body += textwrap.dedent(
+        f"""
+        # Samples run in parallel ({par} at a time, {threads} threads each); each writes its
+        # exit code to phava/<sample>.rc and is reported once all have finished. PhaVa
+        # names its outputs after the read and genome files, so both are named <sample>.
+        run_phava() {{
+            local S="$1" CONS="$2" FASTQ="$3" GFF="$4" FNA="$5" BAM="$6"
+            local D="$PHAVA_DIR/$S"
+            local W="$PHAVA_DIR/$S/work"
+            (
+                set -e
+                mkdir -p "$W"
+                cp "$CONS" "$W/$S.fasta"
+                GOPT=""
+                if [ -n "$GFF" ]; then
+                    python3 "$PT" gff --gff "$GFF" --fna "$FNA" --consensus "$W/$S.fasta" \\
+                        --out "$D/phava_genes.gff" --json "$D/phava_genes.json"
+                    GOPT="--genes $D/phava_genes.gff --genesFormat gff"
+                fi
+                python3 "$PT" subsample --fastq "$FASTQ" --genome "$W/$S.fasta" --max-depth {max_depth:g} \\
+                    --seed phava1 --out "$W/$S.fastq" --json "$D/subsample.json"
+                [ -e "$W/$S.fastq" ] || ln -s "$FASTQ" "$W/$S.fastq"
+                phava variation_wf -i "$W/$S.fasta" -r "$W/$S.fastq" -d "$W/phava" -t {threads} $GOPT \\
+                    --reportAll > "$W/phava.stdout"
+                cp "$W/phava/$S.fastq_vs_$S.fasta_ratio.tsv" "$D/phava_ratio.tsv"
+                cp "$W/phava/data/IRs.tsv" "$D/phava_IRs.tsv"
+                cp "$W/phava/Phava.log" "$D/phava.log"
+                GT=""
+                if [ -n "$BAM" ]; then
+                    python3 "$PT" genotype --ratio "$D/phava_ratio.tsv" --consensus "$W/$S.fasta" --bam "$BAM" \\
+                        --fastq "$W/$S.fastq" --subsample-json "$D/subsample.json" --threads {threads} \\
+                        --tmp "$W" --out "$D/genotype.tsv"
+                    GT="--genotype $D/genotype.tsv"
+                fi
+                python3 "$PT" annotate --ratio "$D/phava_ratio.tsv" --consensus "$W/$S.fasta" --gff "$GFF" \\
+                    --fna "$FNA" --sample "$S" {opts} --subsample-json "$D/subsample.json" $GT \\
+                    --phava-version "$PHAVA_VERSION" --out "$D/invertons.tsv" --summary "$D/summary.tsv"
+                rm -rf "$W"
+            ) > "$D.log" 2>&1
+            echo $? > "$D.rc"
+        }}
+        LAUNCHED=""
+        """
+    )
+    for s in samples:
+        cons = f"{layout.consensus}/{s.sample}.fasta"
+        reads = f"{layout.fastq_filtered}/{s.sample}.fastq"
+        adir = f"{layout.annotate}/{s.sample}"
+        bam = f"{layout.mapping}/{s.sample}/mapped.bam"
+        body += textwrap.dedent(
+            f"""
+            # ---- {s.sample} ----
+            bam={bam}
+            [ -s "$bam" ] && [ -s "$bam.bai" ] || bam=""
+            gff=""
+            for g in {adir}/{s.sample}.gff3 {adir}/{s.sample}.gff; do
+                if [ -s "$g" ]; then gff="$g"; break; fi
+            done
+            fna={adir}/{s.sample}.fna
+            [ -s "$fna" ] || fna=""
+            if [ -f "$PHAVA_DIR/{s.sample}/.done" ]; then
+                log_event SKIP "{s.sample} (already done; delete $PHAVA_DIR/{s.sample} to re-run)"
+            elif [ ! -s {cons} ] || [ ! -s {reads} ]; then
+                log_event WARN "{s.sample}: consensus or filtered reads missing; not assessed"
+                STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+            else
+                [ -n "$gff" ] || log_event WARN "{s.sample}: no annotation; invertons without gene context"
+                [ -n "$bam" ] || log_event WARN "{s.sample}: no indexed s13 mapping; fractions are PhaVa's joint counts (not re-counted)"
+                rm -rf "$PHAVA_DIR/{s.sample}" "$PHAVA_DIR/{s.sample}.rc"
+                while [ "$(jobs -rp | wc -l)" -ge {par} ]; do sleep 10; done
+                run_phava "{s.sample}" {cons} {reads} "$gff" "$fna" "$bam" &
+                LAUNCHED="$LAUNCHED {s.sample}"
+                log_event OK "{s.sample}: started"
+            fi
+            """
+        )
+    body += textwrap.dedent(
+        f"""
+        wait
+        for S in $LAUNCHED; do
+            rc=$(cat "$PHAVA_DIR/$S.rc" 2>/dev/null || echo missing)
+            if [ "$rc" = 0 ] && [ -s "$PHAVA_DIR/$S/summary.tsv" ]; then
+                touch "$PHAVA_DIR/$S/.done"
+                log_event OK "$S: $(awk -F'\\\\t' 'NR == 1 {{ for (i = 1; i <= NF; i++) h[$i] = i; next }} {{ printf "%s candidate invertons, %s spanned by reads, %s with inverted reads, %s called (%s intergenic, %s at a gene boundary, %s intragenic) at %sx; %s re-counted alone (PhaVa joint counts: %s called)", $h["candidates"], $h["spanned"], $h["with_reverse_reads"], $h["called"], $h["called_intergenic"], $h["called_gene_boundary"], $h["called_intragenic"], $h["depth_used"], $h["regenotyped"], $h["phava_called"] }}' "$PHAVA_DIR/$S/summary.tsv")"
+            else
+                log_event WARN "$S: PhaVa failed (rc=$rc): $(tail -3 "$PHAVA_DIR/$S.log" | tr '\\\\n' ' ' | cut -c1-400)"
+                STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+            fi
+            rm -f "$PHAVA_DIR/$S.rc"
+        done
+        """
+    )
+    body += textwrap.dedent(
+        f"""
+        # run-level tables: summary, called invertons (linked across samples), all candidates
+        if python3 "$PT" collect --dir "$PHAVA_DIR" --samples {",".join(s.sample for s in samples)} > "$PHAVA_DIR/collect.log" 2>&1; then
+            log_event OK "results: $PHAVA_DIR/<sample>/invertons.tsv; run tables $PHAVA_DIR/summary.tsv, invertons_called.tsv, invertons_all.tsv"
+        else
+            log_event WARN "could not combine the PhaVa tables: $(tail -2 "$PHAVA_DIR/collect.log" | tr '\\\\n' ' ' | cut -c1-300)"
+            STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+        fi
+        """
+    )
+    body += '\nlog_warn_errors_from "$STAGE_LOG"\n'
+    write_script(layout.submit_dir / f"{name}.sh", body)
+    return name
+
+
 # ---- s19 aggregate metrics ----------------------------------------------
 
 def stage_aggregate(cfg: dict, layout: Layout, samples: List[Sample], hold: str) -> str:
@@ -4757,9 +4942,233 @@ if __name__ == "__main__":
 '''
 
 
-def stage_report(cfg: dict, layout: Layout, hold: str, smallvar: dict | None = None) -> str:
+REPORT_PHAVA_PY = r'''#!/usr/bin/env python3
+"""Adds the phase-variation (s18e_phava, PhaVa) section to report.html. Called by
+s20_report after _report.py (and _report_smallvar.py); written only when s18e_phava
+is enabled. With --minor-dir, the s18d minority-variant groups that overlap a
+candidate inverton are listed (an inverted segment shows up there as a cluster of
+linked mismatches)."""
+import argparse
+from html import escape
+from pathlib import Path
+
+import pandas as pd
+
+
+def table(df, max_rows=None):
+    note = ""
+    if max_rows is not None and len(df) > max_rows:
+        note = f"<p class='meta'>Showing the first {max_rows} of {len(df)} rows; the full table is in the file named above.</p>"
+        df = df.head(max_rows)
+    return df.to_html(index=False, classes="metrics", border=0, na_rep="—") + note
+
+
+def read_tsv(p):
+    return pd.read_csv(p, sep="\t", dtype=str, keep_default_na=False)
+
+
+def pct_ci(r):
+    if r["reverse_fraction"] in ("", "NA"):
+        return "NA"
+    return (f"{100 * float(r['reverse_fraction']):.1f} [{100 * float(r['ci_low']):.1f}–"
+            f"{100 * float(r['ci_high']):.1f}]")
+
+
+def span(r):
+    return f"{r['contig']}:{int(r['start']):,}–{int(r['end']):,}"
+
+
+def phava_joint(r):
+    f, v = int(r["phava_forward_reads"]), int(r["phava_reverse_reads"])
+    return f"{v}/{f + v}" + (f" ({100 * v / (f + v):.1f}%)" if f + v else "")
+
+
+def flank(r, side):
+    g = r[f"{side}_gene"]
+    if not g or g == "NA":
+        return g
+    return f"{g} ({r[side + '_strand']}, {r[side + '_distance']} bp)"
+
+
+def gene_rows(called):
+    """One row per called inverton and gene it may act on: genes overlapping the
+    invertible segment, promoter targets, and for other intergenic invertons the
+    nearest gene on each side."""
+    rows = []
+    for _, r in called.iterrows():
+        rel = []
+        if r["class"] != "NA":
+            for g in r["genes_in_segment"].split("; "):
+                if g:
+                    rel.append((g, "in segment"))
+            targets = [t for t in r["promoter_targets"].split("; ") if t]
+            for t in targets:
+                label, _, rest = t.rpartition(" (")
+                rel.append((label, "promoter target (" + rest))
+            if r["class"] == "intergenic" and not targets:
+                for side in ("left", "right"):
+                    if r[f"{side}_gene"]:
+                        rel.append((r[f"{side}_gene"], f"{side} flank ({r[side + '_strand']}, "
+                                    f"{r[side + '_distance']} bp)"))
+        for g, how in rel:
+            rows.append({"sample": r["sample"], "gene": g, "relation": how, "inverton": span(r),
+                         "class": r["class"], "inverted % [95% CI]": pct_ci(r),
+                         "in other samples": r.get("in_other_samples", "")})
+    return pd.DataFrame(rows, columns=["sample", "gene", "relation", "inverton", "class", "inverted % [95% CI]",
+                                       "in other samples"])
+
+
+def minority_overlaps(allc, minor_dir, samples):
+    """Every s18d group with the candidate inverton (same sample) that holds most of its sites
+    (ties: called first, then the higher inverted fraction, then the leftmost); reads carrying
+    an inverted segment differ from the consensus at many linked positions inside it."""
+    rank = {"called": 0, "below_filter": 1, "no_reverse_reads": 2, "not_spanned": 3}
+    rows = []
+    for s in samples:
+        g = Path(minor_dir) / s / "groups.tsv"
+        if not g.exists():
+            continue
+        cand = allc[allc["sample"] == s]
+        for _, x in read_tsv(g).iterrows():
+            pos = [int(p) for p in x["positions"].split(",") if p]
+            gs, ge = int(x["start"]), int(x["end"])
+            best = None
+            for _, r in cand[(cand["contig"] == x["contig"]) & (cand["start"].astype(int) <= ge)
+                             & (cand["end"].astype(int) >= gs)].iterrows():
+                k = sum(int(r["start"]) <= p <= int(r["end"]) for p in pos)
+                fr = float(r["reverse_fraction"]) if r["reverse_fraction"] != "NA" else -1.0
+                key = (-k, rank[r["status"]], -fr, int(r["start"]))
+                if best is None or key < best[0]:
+                    best = (key, k, r)
+            row = {"sample": s, "minority group": x["group"], "group span": f"{x['contig']}:{gs:,}–{ge:,}",
+                   "sites": x["n_sites"], "group fraction %": f"{100 * float(x['fraction']):.1f}"}
+            if best is None:
+                row.update({"sites inside inverton": f"0/{len(pos)}", "inverton": "", "status": "",
+                            "inverted % [95% CI]": "", "PhaVa joint inverted/counted": ""})
+            else:
+                r = best[2]
+                row.update({"sites inside inverton": f"{best[1]}/{len(pos)}", "inverton": span(r), "status": r["status"],
+                            "inverted % [95% CI]": pct_ci(r), "PhaVa joint inverted/counted": phava_joint(r)})
+            row["genes"] = x["genes"] if "genes" in x else ""
+            rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def phava_section(d, minor_dir=""):
+    d = Path(d)
+    sp = d / "summary.tsv"
+    if not sp.exists():
+        return "<p>s18e_phava produced no results (see pipeline.log).</p>"
+    summ = read_tsv(sp)
+    if summ.empty:
+        return "<p>s18e_phava produced no results (see pipeline.log).</p>"
+    s0 = summ.iloc[0]
+    html = ("<p class='meta'>Invertible DNA segments (invertons) between inverted repeats, found in each consensus by "
+            f"PhaVa {escape(s0['phava_version'])} (einverted; segments of at least 30 bp) and quantified from reads "
+            "that span the whole inverton in one orientation (MAPQ above 2, at most 15% mismatches). PhaVa maps the "
+            "reads to all candidates at once and then loses reference-orientation reads where candidates are close, "
+            "which inflates the inverted fraction; every candidate with an inverted read is therefore re-counted "
+            "against its own two orientations only (same reads and rules; PhaVa's joint counts are shown alongside). "
+            "Reads were subsampled by read name where deeper than the cap (column depth used). An inverton is <em>called</em> "
+            f"when at least {escape(s0['min_reverse_reads'])} reads carry the inverted orientation and they are at "
+            f"least {100 * float(s0['min_reverse_fraction']):g}% of the counted reads; fractions with Wilson 95% "
+            "intervals. Class is the segment against the CDS (intragenic, gene boundary, intergenic); promoter "
+            "targets are flanking genes whose 5′ end faces an intergenic inverton within 300 bp. Full tables: "
+            f"{escape(str(d))}/&lt;sample&gt;/invertons.tsv (all candidates), invertons_called.tsv. "
+            "Validation: README, rule R4.</p>")
+    st = summ.rename(columns={"candidates": "candidate invertons", "spanned": "spanned by reads",
+                              "with_reverse_reads": "with inverted reads", "regenotyped": "re-counted",
+                              "phava_called": "PhaVa joint counts would call", "called_intergenic": "intergenic",
+                              "called_gene_boundary": "gene boundary", "called_intragenic": "intragenic",
+                              "called_with_promoter_target": "with promoter target",
+                              "median_counted_reads": "median counted reads", "depth_used": "depth used (x)"})
+    html += table(st[["sample", "candidate invertons", "spanned by reads", "with inverted reads", "re-counted",
+                      "PhaVa joint counts would call", "called",
+                      "intergenic", "gene boundary", "intragenic", "with promoter target", "median counted reads",
+                      "depth used (x)"]])
+    cp = d / "invertons_called.tsv"
+    called = read_tsv(cp) if cp.exists() else pd.DataFrame()
+    if called.empty:
+        html += "<p>No inverton is called in any sample.</p>"
+    else:
+        ct = pd.DataFrame({"sample": called["sample"], "inverton": called.apply(span, axis=1),
+                           "segment (bp)": called["segment_bp"], "repeat (bp)": called["ir_bp"],
+                           "inverted/counted reads": called["reverse_reads"] + "/" + called["counted_reads"],
+                           "inverted % [95% CI]": called.apply(pct_ci, axis=1),
+                           "PhaVa joint inverted/counted": called.apply(phava_joint, axis=1), "class": called["class"],
+                           "genes in segment": called["genes_in_segment"], "breakpoint genes": called["breakpoint_genes"],
+                           "promoter targets": called["promoter_targets"],
+                           "left gene": called.apply(lambda r: flank(r, "left"), axis=1),
+                           "right gene": called.apply(lambda r: flank(r, "right"), axis=1),
+                           "in other samples": called["in_other_samples"]})
+        html += ("<h3>Genes at called invertons</h3><p class='meta'>One row per called inverton and gene: genes "
+                 "overlapping the invertible segment, promoter targets, and for other intergenic invertons the nearest "
+                 "gene on each side.</p>" + table(gene_rows(called), 5000))
+        html += "<h3>Called invertons</h3>" + table(ct, 5000)
+    ap = d / "invertons_all.tsv"
+    allc = read_tsv(ap) if ap.exists() else pd.DataFrame()
+    below = allc[allc["status"] == "below_filter"] if not allc.empty else allc
+    if not below.empty:
+        bt = pd.DataFrame({"sample": below["sample"], "inverton": below.apply(span, axis=1),
+                           "segment (bp)": below["segment_bp"],
+                           "inverted/counted reads": below["reverse_reads"] + "/" + below["counted_reads"],
+                           "inverted % [95% CI]": below.apply(pct_ci, axis=1),
+                           "PhaVa joint inverted/counted": below.apply(phava_joint, axis=1), "class": below["class"],
+                           "genes in segment": below["genes_in_segment"],
+                           "left gene": below.apply(lambda r: flank(r, "left"), axis=1),
+                           "right gene": below.apply(lambda r: flank(r, "right"), axis=1)})
+        html += ("<h3>Inverted reads below the call threshold</h3><p class='meta'>Candidates with inverted reads "
+                 "that do not reach the call thresholds (fewer reads or a lower fraction).</p>" + table(bt, 1000))
+    if minor_dir and not allc.empty:
+        ov = minority_overlaps(allc, minor_dir, list(summ["sample"]))
+        if not ov.empty:
+            k = ov["sites inside inverton"].map(lambda v: [int(t) for t in v.split("/")])
+            half = k.map(lambda v: v[1] > 0 and 2 * v[0] >= v[1])
+            n_half = int(half.sum())
+            n_called = int((half & (ov["status"] == "called")).sum())
+            html += ("<h3>Minority-variant groups and candidate invertons</h3><p class='meta'>Every s18d minority group "
+                     "with the candidate inverton holding most of its sites. "
+                     f"{n_half} of {len(ov)} groups have at least half of their sites inside a candidate inverton "
+                     f"({n_called} inside a called one). Reads carrying an inverted segment differ from the consensus "
+                     "at many linked positions inside it, so such a group may be an inversion rather than point "
+                     "mutations. A group inside a candidate without inverted reads is not explained by that "
+                     "candidate.</p>" + table(ov, 1000))
+    return html
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--report", required=True, type=Path)
+    ap.add_argument("--phava-dir", required=True)
+    ap.add_argument("--minor-dir", default="")
+    a = ap.parse_args()
+    html = a.report.read_text()
+    try:
+        sec = phava_section(a.phava_dir, a.minor_dir)
+    except Exception as e:  # a broken table must not break the whole report
+        sec = f"<p>Results in {escape(str(a.phava_dir))} could not be read: {escape(str(e))}</p>"
+    block = f"<h2>Phase variation</h2>{sec}"
+    for marker in ("<h2>Plots</h2>", "</div></body></html>"):
+        if marker in html:
+            html = html.replace(marker, block + marker, 1)
+            break
+    else:
+        html += block
+    a.report.write_text(html)
+    print(f"added the phase variation section to {a.report}")
+
+
+if __name__ == "__main__":
+    main()
+'''
+
+
+def stage_report(cfg: dict, layout: Layout, hold: str, smallvar: dict | None = None,
+                 phava: dict | None = None) -> str:
     """smallvar: {"polish": dir, "snv": dir, "minor": dir} for the enabled s12b/s18c/s18d
-    stages; their sections are added to report.html by _report_smallvar.py."""
+    stages; their sections are added to report.html by _report_smallvar.py.
+    phava: {"phava": dir, "minor": dir or ""} when s18e is enabled; its section is
+    added by _report_phava.py."""
     name = "s20_report"
     body = sge_header(
         name, layout.stdout_dir, cfg["sge_h_rt_cpu"], cfg["sge_h_vmem_cpu"],
@@ -4822,6 +5231,24 @@ def stage_report(cfg: dict, layout: Layout, hold: str, smallvar: dict | None = N
             """
         ).strip()
         block = "\n" + block + "\n"
+    if phava:
+        ph_py = layout.submit_dir / "_report_phava.py"
+        ph_py.write_text(REPORT_PHAVA_PY)
+        ph_py.chmod(ph_py.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+        args = f"--phava-dir {phava['phava']}" + (f" --minor-dir {phava['minor']}" if phava.get("minor") else "")
+        pblock = textwrap.dedent(
+            f"""
+            if [ $rc -eq 0 ]; then
+                if python3 {ph_py} --report {layout.reports}/report.html {args}; then
+                    log_event OK "added the phase variation section to the report"
+                else
+                    log_event WARN "could not add the phase variation section to the report"
+                    STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+                fi
+            fi
+            """
+        ).strip()
+        block = (block or "\n") + pblock + "\n"
     # Without the new stages the script is byte-identical to earlier versions.
     body = body.replace("{SMALLVAR_BLOCK}", block)
     write_script(layout.submit_dir / f"{name}.sh", body)
@@ -5176,11 +5603,15 @@ def main() -> None:
     # variants within samples. Both need the s13 mapping and the annotation.
     n18c = stage_snv(cfg, layout, samples, hold=f"{n13},{n18}")
     n18d = stage_minor(cfg, layout, samples, hold=f"{n13},{n18}")
+    # Phase variation (PhaVa) maps the filtered reads itself; it needs the
+    # consensus, the annotation (gene context) and the s13 mapping (re-count).
+    n18e = stage_phava(cfg, layout, samples, hold=f"{n13},{n18}")
     # Aggregate reads annotation features + CheckM2 quality + GTDB-Tk taxonomy.
-    n19 = stage_aggregate(cfg, layout, samples, hold=",".join([n17, n18, n18b] + [x for x in (n18c, n18d) if x]))
+    n19 = stage_aggregate(cfg, layout, samples, hold=",".join([n17, n18, n18b] + [x for x in (n18c, n18d, n18e) if x]))
     smallvar = {k: str(layout.root / d) for k, d, n in (("polish", "polish", n12b), ("snv", "snv", n18c),
                                                        ("minor", "minor", n18d)) if n}
-    n20 = stage_report(cfg, layout, hold=n19, smallvar=smallvar or None)
+    phava = {"phava": str(layout.root / "phava"), "minor": str(layout.root / "minor") if n18d else ""} if n18e else None
+    n20 = stage_report(cfg, layout, hold=n19, smallvar=smallvar or None, phava=phava)
     # MIJAMP needs both the demux BAMs (s02b) and the Bakta .fna (s16, which
     # is upstream of s20). Hold on both so SGE waits for the slower of the two.
     n21 = stage_mijamp(cfg, layout, samples, hold=f"{n20},{n02b}")
@@ -5191,7 +5622,7 @@ def main() -> None:
         [n07], [n08], [n09], [n10], [n11], [n12],
     ] + ([[n12b]] if n12b else []) + [
         [n13], [n14], [n15], [n16], [n17], [n18], [n18b],
-    ] + [[n] for n in (n18c, n18d) if n] + [
+    ] + [[n] for n in (n18c, n18d, n18e) if n] + [
         [n19], [n20], [n21],
     ]
     write_submit_all(layout, ordered)

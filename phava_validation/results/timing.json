@@ -1,0 +1,4 @@
+{"threads": 4, "cap": 1000,
+ "Cminuta01": {"depth_used": 1002.0, "reads_used": 256498, "subsample_s": 58, "phava_s": 3820, "peak_rss_kb": 2162200, "peak_disk_bytes": 11081617323, "candidates": 1380, "called": 6},
+ "Tube14_T002_conj": {"depth_used": 1002.6, "reads_used": 153413, "subsample_s": 36, "phava_s": 3437, "peak_rss_kb": 2195420, "peak_disk_bytes": 8912807542, "candidates": 1953, "called": 0},
+ "decision": "PhaVa takes about 1 h per sample at 1,000x with 4 threads (criterion: <= 3 h), so phava_max_depth stays 1000"}

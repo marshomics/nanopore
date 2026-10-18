@@ -1,0 +1,7 @@
+sample	fraction	spiked	called_spiked	within_0.05	median_abs_diff	max_abs_diff	phava_called_spiked	phava_within_0.05	phava_median_abs_diff	called_unspiked	control_called	spill_over_equal	control_clean
+Cminuta01	0.05	20	20	20	0.0004	0.0020	20	19	0.0006	3	3	yes	yes
+Cminuta01	0.2	20	20	20	0.0023	0.0300	20	19	0.0023	3	3	yes	yes
+Cminuta01	0.5	20	20	20	0.0054	0.0301	20	19	0.0046	3	3	yes	yes
+Tube14_T002_conj	0.05	20	20	20	0.0007	0.0035	20	15	0.0021	0	0	yes	yes
+Tube14_T002_conj	0.2	20	20	20	0.0035	0.0064	20	15	0.0072	0	0	yes	yes
+Tube14_T002_conj	0.5	20	20	20	0.0077	0.0190	20	15	0.0081	0	0	yes	yes

@@ -126,8 +126,12 @@ for f in pileup.pt full_alignment.pt; do curl -fsSL -o $M/$f $URL$f; done
 # are looked up in `polish_models_dir:` (default: the folder holding basecall_model);
 # fetch them with `<dorado_bin> download --model dna_r10.4.1_e8.2_400bps_polish_bacterial_methylation_v5.0.0`.
 
+# === 11. phava — phase variation (s18e_phava) ===
+# (conda-forge before bioconda, as this env was built and tested; PhaVa's own test: `phava test`)
+mamba create -n phava -c conda-forge -c bioconda --yes "phava=0.2.3"
+
 # === Verify everything is callable ===
-for env in nanopore autocycler prokka gtdbtk3 mmseqs checkm2 mijamp sv snv clair3; do
+for env in nanopore autocycler prokka gtdbtk3 mmseqs checkm2 mijamp sv snv clair3 phava; do
     if mamba env list | grep -q "^$env "; then
         echo "[OK]  env $env exists"
     else
@@ -398,6 +402,11 @@ to apply a stricter threshold to already-filtered samples, delete the
 ├── minor/                         # s18d_minor — minority variants within samples
 │   ├── summary.tsv                # one row per sample: positions assessed, depth, detection floor, counts
 │   └── <sample>/                  # sites.tsv, groups.tsv, summary.tsv, null_model.tsv
+├── phava/                         # s18e_phava — phase variation (invertons)
+│   ├── summary.tsv                # one row per sample: candidates, spanned, called by class
+│   ├── invertons_called.tsv       # called invertons of all samples, linked across samples
+│   ├── invertons_all.tsv          # every candidate of every sample
+│   └── <sample>/                  # invertons.tsv, summary.tsv, phava_ratio.tsv, phava_IRs.tsv, phava_genes.gff
 ├── mijamp/<sample>/               # s21_mijamp — MIJAMP preprocessing (mapped.bam, data.bed)
 ├── submit_scripts/                # generated SGE scripts
 ├── stdout/                        # SGE per-stage stdout
@@ -429,9 +438,10 @@ s01_basecall (GPU)
                                                       │      └─ s18_annotate (Bakta / Prokka)
                                                       │             ├─ s18b_sv (needs s13 mapping + s18 annotation)
                                                       │             ├─ s18c_snv (optional; needs s13 + s18)
-                                                      │             └─ s18d_minor (optional; needs s13 + s18)
+                                                      │             ├─ s18d_minor (optional; needs s13 + s18)
+                                                      │             └─ s18e_phava (optional; needs s13 + s18)
                                                       └─ s17_checkm2 (consensuses + bins)
-                                                                  └─ s19_aggregate (waits on s17 + s18 + s18b [+ s18c + s18d])
+                                                                  └─ s19_aggregate (waits on s17 + s18 + s18b [+ s18c + s18d + s18e])
                                                                       └─ s20_report (plots + HTML)
                                                                           └─ s21_mijamp (needs s20 done AND s02b_demux_bam done)
 
@@ -1012,6 +1022,188 @@ reported, not counted as false. Production runs subsample deeper samples to `min
 - Barcode cross-talk places 0.1–1 % of another sample's reads in each sample: a minority variant
   near that level that matches another sample of the run should be treated as possible cross-talk.
 - Repeats and contig ends are masked, so variants there are not assessed.
+
+## Phase variation (s18e_phava)
+
+`s18e_phava` finds invertible DNA segments (invertons): stretches between inverted repeats that part
+of a population carries in the opposite orientation, such as invertible promoters that switch genes
+on and off (phase variation). It measures the inverted fraction in every sample with PhaVa 0.2.3
+(Chanin, West et al. 2024, *Nature* 634: 234–242, doi:10.1038/s41586-024-07970-4) and gives each inverton the genes it lies in, cuts or
+could drive. The stage is optional (`phava_enabled`; off when the key is absent, on in the shipped
+config).
+Defaults were fixed before validation and accepted by rule R4 in both samples: at 5, 20 and 50 % inverted reads all 20 spiked invertons of each sample were called, every fraction was within 0.05 of the truth (median error at most 0.008), and the unspiked invertons called were exactly those of the control. PhaVa's own joint counts overestimated 6 of the 40 spiked invertons by 0.06–0.43, which is why every candidate with an inverted read is re-counted (step 5).
+
+### Method
+
+1. **Annotation for PhaVa.** `phava_tools.py gff` turns the sample's Bakta or Prokka GFF into the
+   GFF that PhaVa 0.2.3 reads (`phava_genes.gff`): a `region` line per consensus contig, every
+   non-pseudo CDS on its consensus contig name (contigs matched by sequence, so Bakta's renamed
+   contigs are found), `locus_tag` and `transl_table` (11 when absent) on every CDS, and no FASTA
+   section. PhaVa stops with an error on the unconverted Bakta and Prokka files.
+2. **Reads.** The filtered reads (`fastq_filtered/<sample>.fastq`) are subsampled by a keyed hash
+   of the read name to `phava_max_depth` when the sample is deeper (`subsample.json`; the method of
+   s12b, s18c and s18d). PhaVa's alignment file and run time grow with depth.
+3. **Candidates.** PhaVa runs EMBOSS einverted twice on the consensus (thresholds 51 and 75, repeat
+   arms up to 750 bp, gaps up to 100 bp) and keeps the inverted repeats with at least 30 bp between
+   them. For every candidate it builds the reference and the inverted orientation (the segment
+   between the repeats reverse-complemented) with 1 kb of flank on each side.
+4. **Counting.** minimap2 maps the reads to both orientations of all candidates. A read counts for
+   an orientation when it aligns there with MAPQ above 2 and at most 15 % mismatches in the segment
+   and in the flanks, does not also align to the other orientation, and spans the whole inverton
+   with more than 20 bp on each side. `variation_wf --reportAll` reports every candidate.
+5. **Re-count** (`phava_tools.py genotype`). PhaVa maps the reads to the references of all
+   candidates at once. Where candidates are close, their references share flank sequence: a read
+   in the reference orientation then fits two references equally well (MAPQ 0) and is not
+   counted, while a read with the inverted segment fits only one. The inverted fraction is then
+   inflated. In Cminuta01, PhaVa counted 23 of 89 reads inverted at 1:246,611 (25.8 %), against
+   24 of 808 (3.0 %) for the same reads counted at that inverton alone; the s18d minority group
+   there gives 3.0 %. Inverted reads are not lost this way, so every candidate with at least one
+   PhaVa inverted read is re-counted against its own two references only. The re-count uses
+   PhaVa's references, minimap2 command and counting rules, and the same reads, which are found
+   through the s13 mapping (`genotype.tsv`). Calls and fractions use these counts
+   (`counts_from` = `regenotyped`); PhaVa's joint counts are kept (`phava_forward_reads`,
+   `phava_reverse_reads`). Without an s13 mapping the stage keeps PhaVa's counts and logs a
+   warning.
+6. **Call.** An inverton is **called** when at least `phava_min_reverse_reads` reads carry the
+   inverted orientation and they make up at least `phava_min_reverse_fraction` of the counted reads
+   (PhaVa's recommended filter). The inverted fraction is reverse / (forward + reverse) with a
+   Wilson 95 % interval. A candidate that no read spans gets `NA` (PhaVa's own table writes 1 there).
+7. **Gene context** (`phava_tools.py annotate`; features are all GFF lines except gene, region and
+   source, labelled `locus_tag(gene):product` as in the other stages):
+   - `class`: the segment against the CDS, as PhaVa does: `intragenic` (inside one CDS; the
+     inversion recodes or truncates it), `gene_boundary` (overlaps a CDS in part), `intergenic`.
+   - `genes_in_segment` (every feature overlapping the segment) and `breakpoint_genes` (the
+     features at both ends of the segment, in the notation of s18b:
+     `start C:S in X [cut] | end C:E intergenic (left A, n bp; right B, m bp)`; `[cut]` = the
+     feature extends beyond the segment).
+   - `left_gene` and `right_gene`: the nearest gene (CDS, tRNA, rRNA, ncRNA, tmRNA) entirely
+     outside the inverton on each side, with strand and the bases between it and the inverton
+     (wrapping round circular contigs).
+   - `promoter_targets`: for an intergenic inverton, a flanking gene whose 5′ end faces the inverton
+     within 300 bp (right gene on +, left gene on −), i.e. a gene an invertible promoter in the
+     segment could switch. This is position only, not evidence of a promoter.
+8. **Across samples.** `sequence_key` identifies the segment sequence in either orientation, so
+   the same inverton is linked between samples even when one assembly is rotated or reverse
+   complemented (`in_other_samples` of `invertons_called.tsv`).
+
+### Outputs and statuses
+
+Per sample, `phava/<sample>/`:
+
+- `invertons.tsv`: one row per PhaVa candidate, in contig order.
+- `genotype.tsv`: the re-count of the candidates with PhaVa inverted reads (`reads_tested`, re-counted
+  and PhaVa forward and reverse reads).
+- `summary.tsv`: counts for the sample.
+- `phava_ratio.tsv`: PhaVa's own table.
+- `phava_IRs.tsv`: the candidates with their repeat and segment sequences.
+- `phava_genes.gff`: the GFF PhaVa used.
+- `phava_genes.json`: the conversion counts.
+- `subsample.json`: the reads used.
+- `phava.log`: PhaVa's log.
+
+Run level: `phava/summary.tsv` (all samples), `phava/invertons_called.tsv` (the called invertons of
+all samples, plus `in_other_samples`) and `phava/invertons_all.tsv` (every candidate of every sample).
+
+| column | meaning |
+|---|---|
+| `sample` | sample |
+| `inverton` | PhaVa identifier `contig:a-b-c-d` (0-based starts, 1-based ends: left repeat a+1..b, segment b+1..c, right repeat c+1..d) |
+| `contig`, `start`, `end` | the inverton, repeats included (1-based, inclusive) |
+| `left_ir`, `right_ir`, `segment` | the two inverted repeats and the invertible segment between them |
+| `segment_bp`, `ir_bp` | lengths of the segment and of the left repeat |
+| `forward_reads`, `reverse_reads`, `counted_reads` | reads PhaVa counted in the reference and the inverted orientation, and both |
+| `reverse_fraction`, `ci_low`, `ci_high` | inverted fraction and Wilson 95 % interval (`NA` without counted reads) |
+| `status` | `called`; `below_filter` (inverted reads, but fewer than the thresholds); `no_reverse_reads`; `not_spanned` (no read counted) |
+| `counts_from` | `regenotyped` (re-counted alone, step 5) or `phava` (PhaVa's joint count; candidates without a PhaVa inverted read) |
+| `phava_forward_reads`, `phava_reverse_reads` | PhaVa's own joint counts |
+| `class` | `intragenic`, `gene_boundary` or `intergenic` (segment against the CDS) |
+| `genes_in_segment`, `breakpoint_genes` | features overlapping the segment; features at its two ends |
+| `left_gene`, `left_strand`, `left_distance` | nearest gene left of the inverton, its strand and the bases in between |
+| `right_gene`, `right_strand`, `right_distance` | the same on the right |
+| `promoter_targets` | flanking genes whose 5′ end faces an intergenic inverton within 300 bp, with strand and distance |
+| `phava_gene_overlaps`, `phava_upstream`, `phava_downstream` | PhaVa's own gene columns (effect class of intragenic invertons; nearest genes by coordinate) |
+| `sequence_key`, `key_copies` | segment sequence identifier (either orientation) and the number of candidates of the sample with it |
+| `overlapping_candidates` | other candidates of the sample whose span overlaps this one (one inversion can be reported at more than one candidate) |
+| `in_other_samples` | (`invertons_called.tsv`) the same segment in the other samples: status, fraction and reads |
+
+`summary.tsv` columns: `sample`, `candidates`, `spanned` (at least one counted read),
+`with_reverse_reads`, `regenotyped` (candidates re-counted), `phava_called` (calls PhaVa's joint
+counts would give), `called`, `called_intergenic`, `called_gene_boundary`, `called_intragenic`,
+`called_with_promoter_target`, `median_counted_reads`, `reads_used`, `depth_used`, `subsampled`,
+`min_reverse_reads`, `min_reverse_fraction`, `annotation` (the GFF used or `none`),
+`phava_version` and `tools_version`.
+
+The report's **Phase variation** section has these tables:
+
+- the per-sample summary;
+- **Genes at called invertons**: one row per called inverton and gene (genes in the segment,
+  promoter targets, and for other intergenic invertons the nearest gene on each side);
+- **Called invertons**, with PhaVa's joint counts beside the re-count;
+- **Inverted reads below the call threshold**;
+- with s18d enabled, **Minority-variant groups and candidate invertons**: every s18d group with the
+  candidate holding most of its sites.
+
+Reads carrying an inverted segment differ from the consensus at many linked positions inside it, so
+an s18d group inside a candidate inverton may be that inversion rather than point mutations.
+
+### Validation
+
+Real reads of Cminuta01 and Tube14 (the production subsample at 1,000×) were analysed unmodified
+(control) and with 20 invertons per sample spiked. In 5, 20 or 50 % of the reads whose s13 alignment spans an
+inverton with 50 bp to spare, the bases aligned to the segment were reverse-complemented and their qualities
+reversed, which is the inverted orientation PhaVa tests. The spiked invertons were drawn (seed 1) from the
+control candidates with no inverted read, at least 100 counted reads and a 30–2,000 bp segment, overlapping
+no other candidate, and at least 10 kb from each other and from any candidate with inverted reads. Each read
+set was analysed like production, with PhaVa in its own directory. Rule R4 (`phava_validation/RULES.md`):
+
+- at least 19 of 20 spiked invertons are called in every condition;
+- the inverted fraction is within 0.05 of the truth for at least 90 % of them, with a median error of at
+  most 0.02;
+- the called unspiked invertons equal the control's;
+- no spiked inverton has inverted reads in the control.
+
+| sample | inverted reads spiked | called | within 0.05 | median error | largest error | PhaVa joint count within 0.05 | other invertons called (control) |
+|---|---|---|---|---|---|---|---|
+| C. minuta 01 | 5% | 20/20 | 20/20 | 0.0004 | 0.0020 | 19/20 | 3 (3) |
+| C. minuta 01 | 20% | 20/20 | 20/20 | 0.0023 | 0.0300 | 19/20 | 3 (3) |
+| C. minuta 01 | 50% | 20/20 | 20/20 | 0.0054 | 0.0301 | 19/20 | 3 (3) |
+| M. smithii Tube14 | 5% | 20/20 | 20/20 | 0.0007 | 0.0035 | 15/20 | 0 (0) |
+| M. smithii Tube14 | 20% | 20/20 | 20/20 | 0.0035 | 0.0064 | 15/20 | 0 (0) |
+| M. smithii Tube14 | 50% | 20/20 | 20/20 | 0.0077 | 0.0190 | 15/20 | 0 (0) |
+
+R4 holds in all six conditions. PhaVa's joint counts alone would have failed the accuracy criterion in
+Tube14 (15 of 20 within 0.05). At the 6 invertons it
+overestimated (1 in C. minuta 01, 5 in M. smithii Tube14), PhaVa counted only 133–662 reads, against a
+median of 908 in the re-count: reads in the reference orientation were lost in its joint mapping. At every
+re-counted inverton of the run, the re-count also agrees to within 0.0014 with an independent count of the
+same reads (mappy, one mismatch rule over the alignment). The stage takes about 1 h per sample at 1,000×
+with 4 threads (2.2 GB memory, 9–11 GB temporary alignment file per sample). Scripts, rules and tables are
+in `phava_validation/`.
+
+### Settings
+
+| key | default | meaning |
+|---|---|---|
+| `phava_enabled` | `true` | run s18e_phava (off when the key is absent) |
+| `conda_env_phava` | `phava` | conda env with phava 0.2.3 (bioconda; brings EMBOSS einverted and minimap2) |
+| `phava_max_depth` | `1000` | deeper samples are read-subsampled to this mean depth (0 = all reads) |
+| `phava_min_reverse_reads` | `3` | inverted reads needed for a call |
+| `phava_min_reverse_fraction` | `0.03` | inverted / counted reads needed for a call |
+| `phava_threads` | `4` | threads per sample |
+| `phava_parallel` | `4` | samples analysed at the same time (the stage requests threads × parallel slots) |
+| `sge_h_vmem_phava` | `4G` | memory per slot |
+
+### Limits
+
+- einverted searches the linear sequence, so an inverton across the origin of a circular contig is
+  not found, and only repeats einverted finds are candidates (arms up to 750 bp, segments of at
+  least 30 bp).
+- A read must span the whole inverton plus 20 bp on each side, so segments approaching the read
+  length get few or no counted reads (`not_spanned`).
+- An inverted fraction below `phava_min_reverse_fraction` (3 %) is not called, whatever the depth;
+  barcode cross-talk (0.1–1 % of another sample's reads) stays below it.
+- PhaVa keeps overlapping candidates (in *M. smithii* about one in eight), so one inversion can be
+  called at two candidates; `overlapping_candidates` names them.
 
 ## Assumptions
 

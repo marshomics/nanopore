@@ -269,6 +269,23 @@ minor_max_depth: 2000
 minor_parallel: 4         # samples analysed at the same time (one SGE slot each)
 sge_h_vmem_minor: "8G"    # per slot
 
+# ---------- Phase variation (s18e_phava) ----------
+# Invertible DNA segments between inverted repeats (invertons), found in each
+# consensus and quantified from the filtered reads with PhaVa 0.2.3 (Chanin et
+# al. 2024, Nature 634: 234-242); gene-annotated tables and a report section. The thresholds
+# are PhaVa's recommended filter, validated under rule R4 (README "Phase
+# variation"). The env needs phava 0.2.3 from bioconda (einverted, minimap2).
+phava_enabled: true
+conda_env_phava: phava
+# Deeper samples are read-subsampled (deterministically, by read name) to this
+# mean depth: PhaVa's alignment file and run time grow with depth. 0 = all reads.
+phava_max_depth: 1000
+phava_min_reverse_reads: 3        # reads in the inverted orientation
+phava_min_reverse_fraction: 0.03  # inverted / counted reads at the inverton
+phava_threads: 4          # per sample
+phava_parallel: 4         # samples analysed at the same time
+sge_h_vmem_phava: "4G"    # per slot
+
 # ---------- SGE ----------
 email: james.marsh@tuebingen.mpg.de
 sge_pe_parallel: 20

@@ -1,0 +1,61 @@
+{
+ "rule": "R4 (RULES.md, amendment A1)",
+ "written_utc": "2026-10-18T14:11:26Z",
+ "phava_version": "0.2.3",
+ "phava_max_depth": 1000.0,
+ "phava_min_reverse_reads": 3,
+ "phava_min_reverse_fraction": 0.03,
+ "promoter_window": 300,
+ "subsample_seed": "phava1",
+ "samples": [
+  "Cminuta01",
+  "Tube14_T002_conj"
+ ],
+ "fractions": [
+  0.05,
+  0.2,
+  0.5
+ ],
+ "n_spiked": 20,
+ "seed": 1,
+ "draw": {
+  "reverse_reads": 0,
+  "min_forward_reads": 100,
+  "segment_bp": [
+   30,
+   2000
+  ],
+  "min_gap_bp": 10000,
+  "no_overlapping_candidate": true
+ },
+ "edit": {
+  "spare_bp": 50,
+  "reads": "primary alignment of the s13 mapping spans the inverton",
+  "operation": "reverse-complement the read bases aligned to the segment, reverse their qualities"
+ },
+ "timing_at_cap": {
+  "threads": 4,
+  "cap": 1000,
+  "Cminuta01": {
+   "depth_used": 1002.0,
+   "reads_used": 256498,
+   "subsample_s": 58,
+   "phava_s": 3820,
+   "peak_rss_kb": 2162200,
+   "peak_disk_bytes": 11081617323,
+   "candidates": 1380,
+   "called": 6
+  },
+  "Tube14_T002_conj": {
+   "depth_used": 1002.6,
+   "reads_used": 153413,
+   "subsample_s": 36,
+   "phava_s": 3437,
+   "peak_rss_kb": 2195420,
+   "peak_disk_bytes": 8912807542,
+   "candidates": 1953,
+   "called": 0
+  },
+  "decision": "PhaVa takes about 1 h per sample at 1,000x with 4 threads (criterion: <= 3 h), so phava_max_depth stays 1000"
+ }
+}

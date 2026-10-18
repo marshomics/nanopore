@@ -36,7 +36,7 @@ import time
 
 import numpy as np
 
-VERSION = '1.0'
+VERSION = '1.1'
 BASES = 'ACGT'
 BIDX = {b: i for i, b in enumerate(BASES)}
 COMP = str.maketrans('ACGTNacgtn', 'TGCANtgcan')
@@ -228,6 +228,24 @@ def snv_effect(seq, feats, pos1, ref, alt):
     if x == '*':
         return locus, gene, product, 'stop_lost', hg
     return locus, gene, product, 'missense', hg
+
+
+def group_genes(lines):
+    """genes column of groups.tsv, from the annotated site rows: per group, each gene in order
+    of its first site, with the number of sites per effect class (an intergenic site counts for
+    its nearest gene)."""
+    per = {}
+    for r in lines:
+        gid = str(r[18])
+        if gid == '-':
+            continue
+        lt, gene, prod, eff = (str(x).replace('\t', ' ') for x in r[19:23])
+        cls = 'intergenic' if eff.startswith('intergenic') else (eff or 'unannotated')
+        label = f"{lt}{'(' + gene + ')' if gene else ''}:{prod}" if lt else 'unannotated'
+        cnt = per.setdefault(gid, {}).setdefault(label, {})
+        cnt[cls] = cnt.get(cls, 0) + 1
+    return {gid: ' | '.join(f"{lab} [{', '.join(f'{c} x{n}' for c, n in cls.items())}]" for lab, cls in d.items())
+            for gid, d in per.items()}
 
 
 # ------------------------------------------------------------------- counting
@@ -831,9 +849,10 @@ def cmd_call(a):
             fh.write('\t'.join(str(x).replace('\t', ' ') for x in r) + '\n')
     with open(os.path.join(a.outdir, 'groups.tsv'), 'w') as fh:
         fh.write('group\tcontig\tstart\tend\tn_sites\tn_called\treads_minor\treads_major\treads_ambiguous\t'
-                 'fraction\tci_low\tci_high\tpositions\n')
+                 'fraction\tci_low\tci_high\tpositions\tgenes\n')
+        gg = group_genes(lines)
         for r in group_rows:
-            fh.write('\t'.join(map(str, r)) + '\n')
+            fh.write('\t'.join(map(str, r)) + '\t' + gg.get(str(r[0]), '') + '\n')
     # ---- known versions
     known = known_versions(a, data, bam, flt) if a.version else []
     # ---- detection floor: smallest fraction that reaches p <= fdr / m at a site's depth and null

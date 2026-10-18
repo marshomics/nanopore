@@ -51,7 +51,7 @@ from concurrent.futures import ThreadPoolExecutor
 import mappy
 import pysam
 
-VERSION = "1.3"
+VERSION = "1.4"
 COMP = str.maketrans("ACGTNacgtn", "TGCANtgcan")
 NULL_BINS = (500, 1000, 2000, 5000, 10000, 20000, 50000)
 
@@ -1214,12 +1214,81 @@ def load_gff(path):
     return feats
 
 
+def feat_label(f):
+    """locus_tag(gene):product, the form used in every gene column."""
+    return f"{f[3]}{'(' + f[4] + ')' if f[4] else ''}:{f[5]}"
+
+
 def genes_in(feats, seqid, start1, end1):
+    """Features overlapping start1..end1 (1-based, inclusive). start1 > end1 is a segment
+    that runs across the origin of a circular contig (start1..contig end, then 1..end1)."""
     out = []
-    for s, e, t, lt, g, p in feats.get(seqid, []):
-        if e >= start1 and s <= end1:
-            out.append(f"{lt}{'(' + g + ')' if g else ''}:{p}")
+    wrap = start1 > end1
+    for f in feats.get(seqid, []):
+        s, e = f[0], f[1]
+        if (e >= start1 or s <= end1) if wrap else (e >= start1 and s <= end1):
+            out.append(feat_label(f))
     return out
+
+
+def _covers(f, pos, clen):
+    """Feature f contains 1-based pos; a feature with end > contig length crosses the origin."""
+    return f[0] <= pos <= f[1] or (f[1] > clen and pos <= f[1] - clen)
+
+
+def _cut(f, pos, clen, side):
+    """Feature f (which contains pos) extends beyond a segment that starts or ends at pos."""
+    if f[0] <= pos <= f[1]:
+        return f[0] < pos if side == "start" else f[1] > pos
+    return True if side == "start" else (f[1] - clen) > pos
+
+
+def _flanks(fl, lo, hi, clen, circular):
+    """Nearest feature ending at or before lo and nearest starting at or after hi, with the
+    number of bases between it and the site (lo..hi exclusive); wraps on circular contigs."""
+    left = [f for f in fl if f[1] <= lo]
+    right = [f for f in fl if f[0] >= hi]
+    fL = fR = None
+    if left:
+        fL = max(left, key=lambda f: (f[1], f[0], f[3]))
+        gL = lo - fL[1]
+    elif circular and fl:
+        fL = max(fl, key=lambda f: (f[1], f[0], f[3]))
+        gL = lo + (clen - fL[1])
+    if right:
+        fR = min(right, key=lambda f: (f[0], f[1], f[3]))
+        gR = fR[0] - hi
+    elif circular and fl:
+        fR = min(fl, key=lambda f: (f[0], f[1], f[3]))
+        gR = (clen - hi) + fR[0]
+    lt = f"left {feat_label(fL)}, {gL} bp" if fL is not None else "left none"
+    rt = f"right {feat_label(fR)}, {gR} bp" if fR is not None else "right none"
+    return f"{lt}; {rt}"
+
+
+def segment_genes(feats, seqid, ctg, S, E, clen, circular):
+    """Genes at both ends of a variable segment S..E present in the consensus (1-based,
+    inclusive; S > E runs across the origin). [cut]: the gene extends beyond the segment."""
+    fl = feats.get(seqid, [])
+
+    def at(pos, side):
+        inside = sorted((f for f in fl if _covers(f, pos, clen)), key=lambda f: (f[0], f[1], f[3]))
+        if inside:
+            return "in " + ", ".join(feat_label(f) + (" [cut]" if _cut(f, pos, clen, side) else "") for f in inside)
+        return "intergenic (" + _flanks(fl, pos - 1, pos + 1, clen, circular) + ")"
+    return f"start {ctg}:{S} {at(S, 'start')} | end {ctg}:{E} {at(E, 'end')}"
+
+
+def junction_genes(feats, seqid, ctg, p, q, clen, circular):
+    """Genes at a junction between consensus bases p and q (q = p + 1, or 1 after the last
+    base of a circular contig): where a sequence absent from the consensus joins it."""
+    fl = feats.get(seqid, [])
+    inside = sorted((f for f in fl if _covers(f, p, clen) and _covers(f, q, clen)), key=lambda f: (f[0], f[1], f[3]))
+    if inside:
+        ctx = "in " + ", ".join(feat_label(f) for f in inside)
+    else:
+        ctx = "intergenic (" + _flanks(fl, p, q, clen, circular) + ")"
+    return f"junction {ctg}:{p}^{q} {ctx}"
 
 
 # ------------------------------------------------- main
@@ -1563,6 +1632,29 @@ def main():
                 if aa.vlen > 0:
                     ss = loc["start"] + aa.vs if loc["strand"] == "+" else loc["end"] - aa.ve
                     genes = genes_in(feats, name_map.get(c.name, c.name), (ss % c.len) + 1, ((ss + aa.vlen - 1) % c.len) + 1)
+            # ---- where the event sits in this consensus, and the genes at its ends (annotation only)
+            seg_txt, bp_txt, seg0 = "", "", None
+            if segs and L.kind in ("DUP", "DEL") and ca == "REF":
+                vs_, ve_ = segs[0]
+                seg0 = (loc["start"] + vs_ if loc["strand"] == "+" else loc["end"] - ve_, ve_ - vs_)
+            elif ca:
+                aa_ = next((a for a in L.alleles if a.name == ca), None)
+                if aa_ is not None:
+                    seg0 = (loc["start"] + aa_.vs if loc["strand"] == "+" else loc["end"] - aa_.ve, aa_.vlen)
+            if seg0 is not None:
+                ss_, vl_ = seg0
+                fid = name_map.get(c.name, c.name)
+                if vl_ > 0:
+                    S_, E_ = (ss_ % c.len) + 1, ((ss_ + vl_ - 1) % c.len) + 1
+                    seg_txt = f"{loc['contig']}:{S_}-{E_}"
+                    if feats:
+                        bp_txt = segment_genes(feats, fid, loc["contig"], S_, E_, c.len, c.circular)
+                else:
+                    pj = ((ss_ - 1) % c.len) + 1 if c.circular else ss_
+                    qj = (pj % c.len) + 1 if c.circular else ss_ + 1
+                    seg_txt = f"{loc['contig']}:{pj}^{qj}"
+                    if feats:
+                        bp_txt = junction_genes(feats, fid, loc["contig"], pj, qj, c.len, c.circular)
             # ---- breakpoint-junction genotyping (events longer than the reads, or always on request)
             method = "spanning"
             jres = None
@@ -1584,7 +1676,7 @@ def main():
                     jcols = ["", "", "", "", "not_applicable", jres["note"]]
             rows.append([s.name, L.id, L.source, L.kind, loc["contig"], p1, p2, L.lmax, L.dlen, loc["strand"], ca, n,
                          "; ".join(parts), f"{floor:.4f}", ",".join(present), cov, status, win_note, ",".join(flags),
-                         "; ".join(genes), L.desc, method] + jcols)
+                         "; ".join(genes), L.desc, method] + jcols + [seg_txt, bp_txt])
             rdir = os.path.join(sd["outdir"], "reads")
             os.makedirs(rdir, exist_ok=True)
             if g is not None:
@@ -1598,6 +1690,7 @@ def main():
                     jsum["estimates"] = {kk: (list(vv) if isinstance(vv, tuple) else vv) for kk, vv in jres["estimates"].items()}
             sres.append({"locus": L.id, "kind": L.kind, "source": L.source, "status": status, "method": method, "n": n,
                          "alleles": alle, "floor": floor, "coverage_ratio": cov, "genes": genes, "flags": flags,
+                         "segment": seg_txt, "breakpoint_genes": bp_txt,
                          "contig": loc["contig"], "start": p1, "end": p2, "consensus_allele": ca,
                          "eligible_reads": n_el, "used_reads": len(reads), "window_bp": L.W, "junction": jsum})
         summary["samples"][s.name] = {"loci": sres, "discovery": sd["disc_note"], "merged_into": merged,
@@ -1613,7 +1706,8 @@ def main():
            "allele_length_difference_bp", "consensus_strand", "consensus_allele", "spanning_reads",
            "allele_reads_fraction_ci95", "detection_floor", "alleles_present", "coverage_ratio", "status", "window",
            "flags", "genes_in_consensus_segment", "description", "method", "junction_counts",
-           "junction_alt_fraction_ci95", "junction_estimates", "junction_floor", "junction_call", "junction_note"]
+           "junction_alt_fraction_ci95", "junction_estimates", "junction_floor", "junction_call", "junction_note",
+           "consensus_segment", "breakpoint_genes"]
     with open(os.path.join(args.outdir, "events.tsv"), "w") as fh:
         fh.write("\t".join(hdr) + "\n")
         for r in rows:

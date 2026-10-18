@@ -384,7 +384,7 @@ to apply a stricter threshold to already-filtered samples, delete the
 │   ├── plots/*.png                # s20_report — publication-ready figures
 │   └── report.html                # s20_report — final HTML report
 ├── sv/                            # s18b_sv — structural heterogeneity
-│   ├── events.tsv                 # one row per sample x locus: allele fractions, status, genes
+│   ├── events.tsv                 # one row per sample x locus: allele fractions, status, segment, genes
 │   ├── sample_summary.tsv         # per-sample counts by status + reported events
 │   ├── null_loci.tsv              # fake events used for each sample's detection floor
 │   ├── summary.json               # everything above, machine-readable
@@ -604,8 +604,21 @@ s13 read mapping, after s18 so that genes in variable segments can be listed.
 `sv/events.tsv` has one row per sample × locus: the locus and its source
 (`known` / `discovered`), its position in that sample's consensus, which allele
 the consensus carries, reads per allele with fractions and intervals, the
-floor, the status, flags, genes overlapping the variable segment (from the
-s18 GFF), and the junction-mode columns. Statuses:
+floor, the status, flags, genes overlapping the variable segment
+(`genes_in_consensus_segment`, from the s18 GFF; a segment that runs across the
+origin of a circular contig counts the genes on both sides), the junction-mode
+columns, and two columns that place the event among the genes:
+
+| column | content |
+|---|---|
+| `consensus_segment` | the event's variable sequence in this sample's consensus as `contig:start-end` (1-based, inclusive; start > end runs across the origin), or `contig:p^q` when the consensus lacks that sequence (an insertion carried by part of the population, or a consensus that is the deleted version): the junction between consensus bases p and q where the sequence joins |
+| `breakpoint_genes` | for a segment `start contig:S <context> \| end contig:E <context>`, for a junction `junction contig:p^q <context>`. Context: `in locus_tag(gene):product` for each gene containing the site, with ` [cut]` when the gene extends beyond the segment at that end (the breakpoint splits it); otherwise `intergenic (left <gene>, n bp; right <gene>, m bp)`: the nearest gene on each side and the number of bases between it and the site (wrapping around circular contigs) |
+
+Genes are the GFF features other than `gene`, `region` and `source` lines (CDS, tRNA, rRNA, …), the
+same features in all three columns. In the report, each reported event shows its segment, the complete
+list of genes in the segment (folded when longer than three) and its breakpoint genes.
+
+Statuses:
 
 | status | meaning |
 |---|---|
@@ -845,6 +858,11 @@ agreement with assembly differences, identity), `snv/calls.tsv` (all calls, colu
 `calls.tsv`, `assembly_diffs.tsv`, `aln.bam` (the subsampled reads; open in IGV with `ref.fasta`),
 `info.json` and logs.
 
+Every call carries the gene it falls in, or for an intergenic call the nearest gene and its distance
+(`locus_tag`, `gene`, `product`, `effect`, `aa_change`). The report lists every call and a
+**Genes with calls** table: one row per comparison and gene with the number of calls, their effects
+and the protein changes.
+
 ### Validation
 
 Truth came from mutated references: each sample's genome received 1,500 SNPs and 300 indels
@@ -935,8 +953,16 @@ Defaults were fixed before validation and accepted by rule R3 in all 48 spike-in
 
 `minor/<sample>/sites.tsv` (one row per site: fraction and 95 % interval, raw fraction, background
 error rate, ALT reads and depth per strand, q, context, homopolymer length, group, gene and effect),
-`groups.tsv`, `summary.tsv` (positions assessed and masked, median depth, detection floor, counts),
+`groups.tsv` (one row per group of linked sites, last column `genes`: span, sites, reads, fraction
+and interval, positions, and the genes of the group's sites as `locus_tag(gene):product [class xN, …]`
+joined by ` | `, where class is the site effect or `intergenic`, an intergenic site counting for its
+nearest gene), `summary.tsv` (positions assessed and masked, median depth, detection floor, counts),
 `null_model.tsv` (error rates per context level), and `minor/summary.tsv` for all samples.
+
+The report lists every site with its gene and effect, every group with its genes, and a
+**Genes with minority variants** table: one row per sample and gene with the number of sites (called
+and linked), their effects, the highest fraction and each protein change with its fraction
+(intergenic sites count for the nearest gene).
 
 ### Validation
 

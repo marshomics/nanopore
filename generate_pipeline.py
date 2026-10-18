@@ -4442,15 +4442,27 @@ def main():
                 def cut(v, n=160):
                     v = str(v)
                     return v if len(v) <= n else v[:n] + "…"
+                def genes_cell(v):
+                    # complete list; folded when long (the TSV has the same text)
+                    items = [x for x in str(v).split("; ") if x]
+                    if not items:
+                        return "—"
+                    full = escape("; ".join(items))
+                    if len(items) <= 3:
+                        return full
+                    return f"<details><summary>{len(items)} genes</summary>{full}</details>"
                 rows_ = []
                 for _, r in shown.iterrows():
                     rows_.append({
-                        "sample": r["sample"], "locus": r["locus"], "kind": r["kind"],
-                        "position": f"{r['contig']}:{r['start']}-{r['end']} ({r['consensus_strand']})",
-                        "status": r["status"], "method": r.get("method", "spanning"),
-                        "reads (spanning or junction)": nreads(r), "allele fractions [95% CI]": cut(frac_col(r), 260),
-                        "floor": r["detection_floor"], "flags": cut(r["flags"], 80),
-                        "genes in segment": cut(r["genes_in_consensus_segment"]),
+                        "sample": escape(r["sample"]), "locus": escape(r["locus"]), "kind": escape(r["kind"]),
+                        "window": escape(f"{r['contig']}:{r['start']}-{r['end']} ({r['consensus_strand']})"),
+                        "segment": escape(r.get("consensus_segment", "")) or "—",
+                        "status": escape(r["status"]), "method": escape(r.get("method", "spanning")),
+                        "reads (spanning or junction)": escape(nreads(r)),
+                        "allele fractions [95% CI]": escape(cut(frac_col(r), 260)),
+                        "floor": escape(r["detection_floor"]), "flags": escape(cut(r["flags"], 80)),
+                        "genes in segment": genes_cell(r["genes_in_consensus_segment"]),
+                        "breakpoint genes": "<br>".join(escape(x) for x in str(r.get("breakpoint_genes", "")).split(" | ") if x) or "—",
                     })
                 tbl = pd.DataFrame(rows_)
                 counts = ev.groupby(["sample", "status"]).size().unstack(fill_value=0).reset_index()
@@ -4460,10 +4472,14 @@ def main():
                     "(all alleles share one window length), or, for events longer than the reads, at the breakpoint "
                     "junctions. Fractions are shares of genome copies with Wilson 95% intervals; an allele is called "
                     "present when its lower bound exceeds the sample's detection floor (highest fake-allele fraction "
-                    "at size-matched null loci, at least sv_min_fraction). Full per-locus results: "
-                    f"<code>{escape(str(ev_path))}</code>.</p>"
+                    "at size-matched null loci, at least sv_min_fraction). <em>segment</em>: the event's variable "
+                    "sequence in this sample's consensus (<code>contig:p^q</code>: the junction where a sequence the "
+                    "consensus lacks joins it); <em>breakpoint genes</em>: the gene at each end of the segment "
+                    "([cut]: the gene extends beyond it) or at the junction, else the nearest gene on each side. "
+                    f"Full per-locus results: <code>{escape(str(ev_path))}</code>.</p>"
                     "<h3>Known genome versions and reported mixtures</h3>"
-                    + (table_html(tbl) if not tbl.empty else "<p>No known locus and no supported mixture.</p>")
+                    + (tbl.to_html(index=False, classes="metrics", border=0, na_rep="—", escape=False)
+                       if not tbl.empty else "<p>No known locus and no supported mixture.</p>")
                     + "<h3>All candidates by status</h3>" + table_html(counts)
                 )
         except Exception as e:
@@ -4526,6 +4542,61 @@ def table(df, max_rows=None):
 
 def read_tsv(p):
     return pd.read_csv(p, sep="\t", dtype=str, keep_default_na=False)
+
+
+def effect_class(e):
+    return "intergenic" if e.startswith("intergenic") else (e or "unannotated")
+
+
+def count_text(values):
+    c = {}
+    for v in values:
+        c[v] = c.get(v, 0) + 1
+    return ", ".join(f"{k} {n}" for k, n in sorted(c.items(), key=lambda x: (-x[1], x[0])))
+
+
+def snv_gene_table(calls):
+    """One row per comparison and gene; an intergenic call counts for its nearest gene."""
+    rows = []
+    for (cmp_, lt, g, pr), x in calls.groupby(["comparison", "locus_tag", "gene", "product"], sort=False):
+        rows.append({"comparison": cmp_, "locus_tag": lt, "gene": g, "product": pr, "calls": len(x),
+                     "effects": count_text(effect_class(e) for e in x["effect"]),
+                     "protein changes": "; ".join(v for v in x["aa_change"] if v)})
+    t = pd.DataFrame(rows)
+    order = {c: i for i, c in enumerate(dict.fromkeys(calls["comparison"]))}
+    t["_o"] = t["comparison"].map(order)
+    return t.sort_values(["_o", "calls", "locus_tag"], ascending=[True, False, True], kind="stable").drop(columns="_o")
+
+
+def minor_gene_table(x):
+    """One row per sample and gene; an intergenic site counts for its nearest gene."""
+    rows = []
+    for (smp, lt, g, pr), y in x.groupby(["sample", "locus_tag", "gene", "product"], sort=False):
+        rows.append({"sample": smp, "locus_tag": lt, "gene": g, "product": pr, "sites": len(y),
+                     "called": int((y["status"] == "called").sum()), "linked": int((y["status"] == "linked").sum()),
+                     "effects": count_text(effect_class(e) for e in y["effect"]),
+                     "max fraction (%)": f"{100 * max(float(v) for v in y['fraction']):.2f}",
+                     "protein changes": "; ".join(f"{a} ({100 * float(f):.1f}%)"
+                                                  for a, f in zip(y["aa_change"], y["fraction"]) if a)})
+    t = pd.DataFrame(rows)
+    order = {s: i for i, s in enumerate(dict.fromkeys(x["sample"]))}
+    t["_o"] = t["sample"].map(order)
+    return t.sort_values(["_o", "sites", "locus_tag"], ascending=[True, False, True], kind="stable").drop(columns="_o")
+
+
+def group_genes_from_sites(sites):
+    """genes column for groups.tsv files written before it existed (same rule as the engine)."""
+    per = {}
+    for _, r in sites.iterrows():
+        if r["group"] == "-":
+            continue
+        label = (f"{r['locus_tag']}{'(' + r['gene'] + ')' if r['gene'] else ''}:{r['product']}"
+                 if r["locus_tag"] else "unannotated")
+        cnt = per.setdefault(r["group"], {}).setdefault(label, {})
+        cls = effect_class(r["effect"])
+        cnt[cls] = cnt.get(cls, 0) + 1
+    return {gid: " | ".join(f"{lab} [{', '.join(f'{c} x{n}' for c, n in cls.items())}]" for lab, cls in d.items())
+            for gid, d in per.items()}
 
 
 def polish_section(d):
@@ -4593,7 +4664,9 @@ def snv_section(d):
     kind = dict(zip(comps["comparison"], comps["kind"]))
     calls["_k"] = calls["comparison"].map(lambda c: {"cross": 0, "self": 1, "reference": 2}.get(kind.get(c), 3))
     calls = calls.sort_values(["_k", "comparison"], kind="stable")
-    html += "<h3>Calls (cross-sample and self comparisons first)</h3>" + table(calls[cols], 400)
+    html += ("<h3>Genes with calls</h3><p class='meta'>One row per comparison and gene (an intergenic call counts "
+             "for the nearest gene, named in its effect).</p>" + table(snv_gene_table(calls), 5000))
+    html += "<h3>Calls (cross-sample and self comparisons first)</h3>" + table(calls[cols], 5000)
     return html
 
 
@@ -4625,6 +4698,8 @@ def minor_section(d):
         if g.exists():
             y = read_tsv(g)
             if not y.empty:
+                if "genes" not in y.columns:
+                    y["genes"] = y["group"].map(group_genes_from_sites(read_tsv(f)) if f.exists() else {}).fillna("")
                 y.insert(0, "sample", s)
                 groups.append(y)
     if sites:
@@ -4635,11 +4710,15 @@ def minor_section(d):
         cols = ["sample", "contig", "pos", "ref", "alt", "status", "fraction [95% CI]", "ALT reads (fwd/rev)",
                 "depth (fwd/rev)", "q", "context", "hp_len", "group", "locus_tag", "gene", "product", "effect",
                 "aa_change"]
-        html += "<h3>Minority sites</h3>" + table(x[[c for c in cols if c in x.columns]], 400)
+        html += ("<h3>Genes with minority variants</h3><p class='meta'>One row per sample and gene (an "
+                 "intergenic site counts for the nearest gene, named in its effect).</p>" + table(minor_gene_table(x), 5000))
+        html += "<h3>Minority sites</h3>" + table(x[[c for c in cols if c in x.columns]], 5000)
     else:
         html += "<p>No minority site in any sample.</p>"
     if groups:
-        html += "<h3>Linked groups</h3>" + table(pd.concat(groups, ignore_index=True), 200)
+        gt = pd.concat(groups, ignore_index=True)
+        gcols = [c for c in gt.columns if c not in ("genes", "positions")] + [c for c in ("genes", "positions") if c in gt.columns]
+        html += "<h3>Linked groups</h3>" + table(gt[gcols], 1000)
     return html
 
 

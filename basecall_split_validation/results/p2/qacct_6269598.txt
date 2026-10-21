@@ -1,0 +1,180 @@
+==============================================================
+qname        standard.q          
+hostname     node605             
+group        ebio                
+owner        jmarsh              
+project      NONE                
+department   abt3                
+jobname      bsv2_g_s01          
+jobnumber    6269598             
+taskid       3                   
+account      sge                 
+priority     0                   
+qsub_time    Wed Oct 21 06:27:24 2026
+start_time   Wed Oct 21 06:27:30 2026
+end_time     Wed Oct 21 06:27:34 2026
+granted_pe   parallel            
+slots        4                   
+failed       0    
+exit_status  0                   
+ru_wallclock 4s
+ru_utime     8.569s
+ru_stime     0.484s
+ru_maxrss    75.473KB
+ru_ixrss     0.000B
+ru_ismrss    0.000B
+ru_idrss     0.000B
+ru_isrss     0.000B
+ru_minflt    85347               
+ru_majflt    951                 
+ru_nswap     0                   
+ru_inblock   178512              
+ru_oublock   520                 
+ru_msgsnd    0                   
+ru_msgrcv    0                   
+ru_nsignals  0                   
+ru_nvcsw     10223               
+ru_nivcsw    1224                
+cpu          9.053s
+mem          0.000Bs
+io           0.000B
+iow          0.000s
+maxvmem      0.000B
+arid         undefined
+ar_sub_time  undefined
+category     -q standard.q@node601,standard.q@node602,standard.q@node603,standard.q@node604,standard.q@node605,standard.q@node606,standard.q@node607,standard.q@node608,standard.q@node609 -l arch=lx-amd64,gpu=1,gpumem=12G,h_rt=86400,h_vmem=80G -pe parallel 4
+==============================================================
+qname        standard.q          
+hostname     node609             
+group        ebio                
+owner        jmarsh              
+project      NONE                
+department   abt3                
+jobname      bsv2_g_s01          
+jobnumber    6269598             
+taskid       2                   
+account      sge                 
+priority     0                   
+qsub_time    Wed Oct 21 06:27:24 2026
+start_time   Wed Oct 21 06:27:30 2026
+end_time     Wed Oct 21 06:27:34 2026
+granted_pe   parallel            
+slots        4                   
+failed       0    
+exit_status  0                   
+ru_wallclock 4s
+ru_utime     7.161s
+ru_stime     0.535s
+ru_maxrss    77.879KB
+ru_ixrss     0.000B
+ru_ismrss    0.000B
+ru_idrss     0.000B
+ru_isrss     0.000B
+ru_minflt    84239               
+ru_majflt    574                 
+ru_nswap     0                   
+ru_inblock   107704              
+ru_oublock   520                 
+ru_msgsnd    0                   
+ru_msgrcv    0                   
+ru_nsignals  0                   
+ru_nvcsw     8988                
+ru_nivcsw    1477                
+cpu          7.695s
+mem          0.000Bs
+io           0.000B
+iow          0.000s
+maxvmem      0.000B
+arid         undefined
+ar_sub_time  undefined
+category     -q standard.q@node601,standard.q@node602,standard.q@node603,standard.q@node604,standard.q@node605,standard.q@node606,standard.q@node607,standard.q@node608,standard.q@node609 -l arch=lx-amd64,gpu=1,gpumem=12G,h_rt=86400,h_vmem=80G -pe parallel 4
+==============================================================
+qname        standard.q          
+hostname     node608             
+group        ebio                
+owner        jmarsh              
+project      NONE                
+department   abt3                
+jobname      bsv2_g_s01          
+jobnumber    6269598             
+taskid       1                   
+account      sge                 
+priority     0                   
+qsub_time    Wed Oct 21 06:27:24 2026
+start_time   Wed Oct 21 06:30:31 2026
+end_time     Wed Oct 21 06:30:34 2026
+granted_pe   parallel            
+slots        4                   
+failed       0    
+exit_status  0                   
+ru_wallclock 3s
+ru_utime     7.007s
+ru_stime     0.410s
+ru_maxrss    75.480KB
+ru_ixrss     0.000B
+ru_ismrss    0.000B
+ru_idrss     0.000B
+ru_isrss     0.000B
+ru_minflt    83332               
+ru_majflt    1                   
+ru_nswap     0                   
+ru_inblock   72                  
+ru_oublock   520                 
+ru_msgsnd    0                   
+ru_msgrcv    0                   
+ru_nsignals  0                   
+ru_nvcsw     8552                
+ru_nivcsw    934                 
+cpu          7.417s
+mem          5.297MBs
+io           29.886MB
+iow          0.000s
+maxvmem      21.344MB
+arid         undefined
+ar_sub_time  undefined
+category     -q standard.q@node601,standard.q@node602,standard.q@node603,standard.q@node604,standard.q@node605,standard.q@node606,standard.q@node607,standard.q@node608,standard.q@node609 -l arch=lx-amd64,gpu=1,gpumem=12G,h_rt=86400,h_vmem=80G -pe parallel 4
+==============================================================
+qname        standard.q          
+hostname     node604             
+group        ebio                
+owner        jmarsh              
+project      NONE                
+department   abt3                
+jobname      bsv2_g_s01          
+jobnumber    6269598             
+taskid       4                   
+account      sge                 
+priority     0                   
+qsub_time    Wed Oct 21 06:27:24 2026
+start_time   Wed Oct 21 06:28:31 2026
+end_time     Wed Oct 21 07:22:15 2026
+granted_pe   parallel            
+slots        4                   
+failed       0    
+exit_status  0                   
+ru_wallclock 3224s
+ru_utime     11775.266s
+ru_stime     1070.160s
+ru_maxrss    11.200MB
+ru_ixrss     0.000B
+ru_ismrss    0.000B
+ru_idrss     0.000B
+ru_isrss     0.000B
+ru_minflt    5678641             
+ru_majflt    15400               
+ru_nswap     0                   
+ru_inblock   5106016             
+ru_oublock   476288              
+ru_msgsnd    0                   
+ru_msgrcv    0                   
+ru_nsignals  0                   
+ru_nvcsw     1727490             
+ru_nivcsw    1655249             
+cpu          12845.426s
+mem          110.318TBs
+io           1.755GB
+iow          0.000s
+maxvmem      11.209GB
+arid         undefined
+ar_sub_time  undefined
+category     -q standard.q@node601,standard.q@node602,standard.q@node603,standard.q@node604,standard.q@node605,standard.q@node606,standard.q@node607,standard.q@node608,standard.q@node609 -l arch=lx-amd64,gpu=1,gpumem=12G,h_rt=86400,h_vmem=80G -pe parallel 4

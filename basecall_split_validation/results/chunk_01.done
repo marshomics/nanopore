@@ -1,0 +1,9 @@
+chunk=01
+chunk_key=bb44991a2bda630f5bd77bbbd06e899ce8c65dc9d0525734efb8672a72364e46
+pod5_files=1
+pod5_bytes=2268924568
+bam_bytes=202800688
+host=node606
+gpus=NVIDIA TITAN Xp, 12288 MiB;NVIDIA TITAN Xp, 12288 MiB;NVIDIA TITAN Xp, 12288 MiB;NVIDIA TITAN Xp, 12288 MiB
+start_epoch=1792559315
+seconds=2824

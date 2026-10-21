@@ -1,0 +1,15 @@
+file=RULES.md
+sha256=368ae31b6a0c23eed0e488737d886c3ec9346c6cccd8d5738119f051486fb5a9
+recorded_utc=2026-10-21T04:31:49Z
+mtime_utc=2026-10-21T04:31:44Z
+jobs_in_queue_named_bsv=0
+file=RULES.md (with amendment A1)
+sha256=3af1cfec9cf05a77786a8aea4c6219bb2eb759c684beb1b106b3afa5f4dbca77
+recorded_utc=2026-10-21T04:49:14Z
+mtime_utc=2026-10-21T04:49:08Z
+jobs_in_queue_named_bsv=0
+file=RULES.md (with amendments A1 and A2)
+sha256=094d453970956ac3b4e1462dd2d6b380be79a11bae308dff9d6c94da2b84f66a
+recorded_utc=2026-10-21T05:07:22Z
+mtime_utc=2026-10-21T05:07:16Z
+jobs_in_queue_named_bsv=0

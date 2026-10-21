@@ -1,0 +1,10 @@
+/ebio/abt3/jmarsh/.bash_profile: line 12: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+/ebio/abt3/jmarsh/.bash_profile: line 13: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+running on: node607 slots=4 jobid=6268904
+ulimit -v (kB): 335544320
+Field "compute_cap" is not a valid field to query.;
+dorado rc=0 seconds=477 bytes=33268859
+[2026-10-21 04:56:52.635] [warning] cuda:3 maximum safe estimated batch size at chunk size 12288 is only 0. Required minimum is 32, GPU may run out of memory.
+[2026-10-21 04:56:52.646] [warning] cuda:1 maximum safe estimated batch size at chunk size 12288 is only 0. Required minimum is 32, GPU may run out of memory.
+[2026-10-21 04:56:52.656] [warning] cuda:0 maximum safe estimated batch size at chunk size 12288 is only 0. Required minimum is 32, GPU may run out of memory.
+records=3007

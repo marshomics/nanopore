@@ -1,0 +1,19 @@
+/ebio/abt3_scratch/jmarsh/software/science/split_build/val/S3inc/basecalled:
+total 813260
+drwxrwsr-x  3 jmarsh abt3        53 Oct 21 07:22 .
+drwxrwsr-x 20 jmarsh abt3      4096 Oct 21 06:26 ..
+-rw-rw-r--  1 jmarsh abt3 832768896 Oct 21 07:22 basecalls.bam
+drwxrwsr-x  2 jmarsh abt3       214 Oct 21 07:22 chunks
+
+/ebio/abt3_scratch/jmarsh/software/science/split_build/val/S3inc/basecalled/chunks:
+total 48
+drwxrwsr-x 2 jmarsh abt3   214 Oct 21 07:22 .
+drwxrwsr-x 3 jmarsh abt3    53 Oct 21 07:22 ..
+-rw-rw-r-- 1 jmarsh abt3   301 Oct 21 06:26 chunk_01.done
+-rw-rw-r-- 1 jmarsh abt3   301 Oct 21 06:26 chunk_02.done
+-rw-rw-r-- 1 jmarsh abt3   301 Oct 21 06:26 chunk_03.done
+-rw-rw-r-- 1 jmarsh abt3   301 Oct 21 07:22 chunk_04.done
+-rw-rw-r-- 1 jmarsh abt3 16901 Oct 21 07:22 merged_header.sam
+-rw-rw-r-- 1 jmarsh abt3   175 Oct 21 07:22 pod5_now.txt
+-rw-rw-r-- 1 jmarsh abt3   175 Oct 21 07:22 pod5_planned.txt
+-rw-rw-r-- 1 jmarsh abt3   705 Oct 21 07:22 summary.tsv

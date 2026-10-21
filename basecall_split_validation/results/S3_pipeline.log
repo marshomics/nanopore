@@ -1,0 +1,29 @@
+2026-10-21T05:08:34Z [START] s01_basecall.2 
+2026-10-21T05:08:34Z [START] s01_basecall.3 
+2026-10-21T05:08:34Z [START] s01_basecall.1 
+2026-10-21T05:08:35Z [OK] s01_basecall.3 chunk 03: dorado basecaller on 2 pod5 files (2492587432 bytes) on node604, GPUs: NVIDIA TITAN Xp, 12288 MiB;NVIDIA TITAN Xp, 12288 MiB;NVIDIA TITAN Xp, 12288 MiB;NVIDIA TITAN Xp, 12288 MiB
+2026-10-21T05:08:35Z [OK] s01_basecall.2 chunk 02: dorado basecaller on 1 pod5 files (1704310544 bytes) on node602, GPUs: NVIDIA TITAN Xp, 12288 MiB;NVIDIA TITAN Xp, 12288 MiB;NVIDIA TITAN Xp, 12288 MiB;NVIDIA TITAN Xp, 12288 MiB
+2026-10-21T05:08:35Z [OK] s01_basecall.1 chunk 01: dorado basecaller on 1 pod5 files (2268924568 bytes) on node606, GPUs: NVIDIA TITAN Xp, 12288 MiB;NVIDIA TITAN Xp, 12288 MiB;NVIDIA TITAN Xp, 12288 MiB;NVIDIA TITAN Xp, 12288 MiB
+2026-10-21T05:43:27Z [OK] s01_basecall.2 chunk 02 basecalled in 2092 s (157010629 bytes)
+2026-10-21T05:43:27Z [DONE] s01_basecall.2 stage finished successfully
+2026-10-21T05:55:39Z [OK] s01_basecall.1 chunk 01 basecalled in 2824 s (202800688 bytes)
+2026-10-21T05:55:39Z [DONE] s01_basecall.1 stage finished successfully
+2026-10-21T06:00:09Z [OK] s01_basecall.3 chunk 03 basecalled in 3094 s (229848616 bytes)
+2026-10-21T06:00:09Z [DONE] s01_basecall.3 stage finished successfully
+2026-10-21T06:26:34Z [START] s01b_merge_bam 
+2026-10-21T06:26:34Z [OK] s01b_merge_bam samtools 1.20
+2026-10-21T06:26:35Z [OK] s01b_merge_bam concatenating 3 chunk BAMs (36960 reads)
+2026-10-21T06:26:37Z [OK] s01b_merge_bam basecalls.bam written: 36960 reads from 3 chunks (589657792 bytes); per-chunk times in /ebio/abt3_scratch/jmarsh/software/science/split_build/val/S3/basecalled/chunks/summary.tsv
+2026-10-21T06:26:37Z [OK] s01b_merge_bam kept the chunk BAMs in /ebio/abt3_scratch/jmarsh/software/science/split_build/val/S3/basecalled/chunks (basecall_split_keep_chunks: true)
+2026-10-21T06:26:37Z [DONE] s01b_merge_bam stage finished successfully
+2026-10-21T06:27:35Z [START] s02b_demux_bam 
+2026-10-21T06:27:35Z [OK] s02b_demux_bam samtools 1.20
+2026-10-21T06:27:35Z [OK] s02b_demux_bam starting dorado demux (BAM, preserves MM/ML, --no-classify)
+2026-10-21T06:28:32Z [OK] s02b_demux_bam flattening nested BAM output
+2026-10-21T06:28:48Z [OK] s02b_demux_bam demux (BAM) produced 6 files (sorted+indexed: 6, failed: 0)
+2026-10-21T06:28:48Z [DONE] s02b_demux_bam stage finished successfully
+2026-10-21T06:34:33Z [START] s02_demux 
+2026-10-21T06:34:33Z [OK] s02_demux starting dorado demux (--no-classify)
+2026-10-21T06:34:47Z [OK] s02_demux flattening nested demux output
+2026-10-21T06:34:47Z [OK] s02_demux demux complete
+2026-10-21T06:34:48Z [DONE] s02_demux stage finished successfully

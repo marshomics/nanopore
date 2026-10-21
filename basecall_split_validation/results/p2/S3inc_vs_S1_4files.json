@@ -1,0 +1,107 @@
+{
+ "a": {
+  "co_first": "s01_basecall ran as 4 GPU jobs over the pod5 files in /ebio/abt3_scratch/jmarsh/software/science/split_build/val/pod5_inc (chunk plan /ebio/abt3_scratch/jmarsh/software/science/split_build/val/S3inc/s",
+  "co_lines": 5,
+  "duplicates": 0,
+  "parents": 36395,
+  "path": "/ebio/abt3_scratch/jmarsh/software/science/split_build/val/S3inc/basecalled/basecalls.bam",
+  "per_fn": {
+   "PBM28996_eebc9374_9cc5eed7_77.pod5": 15697,
+   "PBM28996_eebc9374_9cc5eed7_80.pod5": 7541,
+   "PBM28996_eebc9374_9cc5eed7_81.pod5": 9644,
+   "PBM28996_eebc9374_9cc5eed7_82.pod5": 4078
+  },
+  "pg_ids": [
+   "basecaller",
+   "samtools",
+   "samtools.1"
+  ],
+  "pg_ids_unique": true,
+  "records": 36960,
+  "records_scanned": 50214,
+  "rg_declared": 25,
+  "rg_used": 6,
+  "rg_used_undeclared": [],
+  "unique_reads": 36960,
+  "with_mm_ml": 36960
+ },
+ "b": {
+  "co_first": "",
+  "co_lines": 0,
+  "duplicates": 0,
+  "parents": 36395,
+  "path": "/ebio/abt3_scratch/jmarsh/software/science/split_build/val/S1/basecalled/basecalls.bam",
+  "per_fn": {
+   "PBM28996_eebc9374_9cc5eed7_77.pod5": 15697,
+   "PBM28996_eebc9374_9cc5eed7_80.pod5": 7541,
+   "PBM28996_eebc9374_9cc5eed7_81.pod5": 9644,
+   "PBM28996_eebc9374_9cc5eed7_82.pod5": 4078
+  },
+  "pg_ids": [
+   "basecaller"
+  ],
+  "pg_ids_unique": true,
+  "records": 36960,
+  "records_scanned": 36960,
+  "rg_declared": 25,
+  "rg_used": 6,
+  "rg_used_undeclared": [],
+  "unique_reads": 36960,
+  "with_mm_ml": 36960
+ },
+ "common_parents": 36395,
+ "common_reads": 36960,
+ "difference_examples": [
+  {
+   "fields": [
+    "tag:ML",
+    "tag:MM"
+   ],
+   "read": "0bb1b1b1-d0bb-40de-94df-702c561c6454"
+  },
+  {
+   "fields": [
+    "tag:ML"
+   ],
+   "read": "100da637-811b-41ce-9ba0-c07b8302d995"
+  },
+  {
+   "fields": [
+    "tag:ML"
+   ],
+   "read": "11ec65cb-d517-4d84-a611-a7e36dd9e27e"
+  },
+  {
+   "fields": [
+    "tag:ML"
+   ],
+   "read": "1beaee49-1543-45c0-999d-fe0ecb3cc2b1"
+  },
+  {
+   "fields": [
+    "tag:ML"
+   ],
+   "read": "2352785a-63f9-4634-890f-2e55a90267f3"
+  }
+ ],
+ "field_differences": {
+  "tag:ML": 44,
+  "tag:MM": 2
+ },
+ "fn_filter": [
+  "PBM28996_eebc9374_9cc5eed7_77.pod5",
+  "PBM28996_eebc9374_9cc5eed7_80.pod5",
+  "PBM28996_eebc9374_9cc5eed7_81.pod5",
+  "PBM28996_eebc9374_9cc5eed7_82.pod5"
+ ],
+ "parents_only_a": 0,
+ "parents_only_b": 0,
+ "pysam": "0.24.1",
+ "reads_differing": 44,
+ "reads_identical": 36916,
+ "reads_only_a": 0,
+ "reads_only_a_examples": [],
+ "reads_only_b": 0,
+ "reads_only_b_examples": [],
+ "tag_present_in_one_only": {}
+}

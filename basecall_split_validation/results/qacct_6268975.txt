@@ -1,0 +1,45 @@
+==============================================================
+qname        standard.q          
+hostname     node607             
+group        ebio                
+owner        jmarsh              
+project      NONE                
+department   abt3                
+jobname      bsv2_S1_s01         
+jobnumber    6268975             
+taskid       undefined
+account      sge                 
+priority     0                   
+qsub_time    Wed Oct 21 05:07:58 2026
+start_time   Wed Oct 21 05:08:30 2026
+end_time     Wed Oct 21 07:21:49 2026
+granted_pe   parallel            
+slots        4                   
+failed       0    
+exit_status  0                   
+ru_wallclock 7999s
+ru_utime     29159.111s
+ru_stime     2783.155s
+ru_maxrss    9.661MB
+ru_ixrss     0.000B
+ru_ismrss    0.000B
+ru_idrss     0.000B
+ru_isrss     0.000B
+ru_minflt    14776153            
+ru_majflt    38151               
+ru_nswap     0                   
+ru_inblock   11938184            
+ru_oublock   1154480             
+ru_msgsnd    0                   
+ru_msgrcv    0                   
+ru_nsignals  0                   
+ru_nvcsw     4250848             
+ru_nivcsw    3168263             
+cpu          31942.266s
+mem          234.564TBs
+io           2.078GB
+iow          0.000s
+maxvmem      9.640GB
+arid         undefined
+ar_sub_time  undefined
+category     -q standard.q@node601,standard.q@node602,standard.q@node603,standard.q@node604,standard.q@node605,standard.q@node606,standard.q@node607,standard.q@node608,standard.q@node609 -l arch=lx-amd64,gpu=1,gpumem=12G,h_rt=86400,h_vmem=80G -pe parallel 4

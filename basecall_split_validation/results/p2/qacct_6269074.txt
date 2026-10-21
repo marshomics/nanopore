@@ -1,0 +1,45 @@
+==============================================================
+qname        standard.q          
+hostname     node527             
+group        ebio                
+owner        jmarsh              
+project      NONE                
+department   abt3                
+jobname      bsv2_neg            
+jobnumber    6269074             
+taskid       undefined
+account      sge                 
+priority     0                   
+qsub_time    Wed Oct 21 05:28:48 2026
+start_time   Wed Oct 21 06:00:30 2026
+end_time     Wed Oct 21 06:09:45 2026
+granted_pe   parallel            
+slots        4                   
+failed       100 : assumedly after job
+exit_status  137                  (Killed)
+ru_wallclock 555s
+ru_utime     2.443s
+ru_stime     0.548s
+ru_maxrss    60.926KB
+ru_ixrss     0.000B
+ru_ismrss    0.000B
+ru_idrss     0.000B
+ru_isrss     0.000B
+ru_minflt    67450               
+ru_majflt    369                 
+ru_nswap     0                   
+ru_inblock   1218800             
+ru_oublock   1152144             
+ru_msgsnd    0                   
+ru_msgrcv    0                   
+ru_nsignals  0                   
+ru_nvcsw     10132               
+ru_nivcsw    40                  
+cpu          541.710s
+mem          27.400GBs
+io           1.127GB
+iow          0.000s
+maxvmem      62.000MB
+arid         undefined
+ar_sub_time  undefined
+category     -l arch=lx-amd64,h_rt=14400,h_vmem=4G -pe parallel 4

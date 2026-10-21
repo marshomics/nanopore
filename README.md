@@ -29,6 +29,8 @@ genomes in validation.
   "Minority variants within samples")
 - `snv_validation/` — scripts, pre-specified decision rules and result tables of
   the validations that set the defaults of these three stages
+- `basecall_split_validation/` — scripts, the pre-specified rule and result tables
+  of the validation of split basecalling (see "Split basecalling across GPU nodes")
 
 ## One-shot install (all environments)
 
@@ -295,6 +297,8 @@ What each stage looks at to decide whether to skip:
 | stage             | skip condition                                                                  |
 |-------------------|---------------------------------------------------------------------------------|
 | `s01_basecall`    | `basecalls.bam` exists and is non-empty                                         |
+| `s01_basecall` (split, task i) | `basecalls.bam` exists, or `basecalled/chunks/chunk_<i>.bam` with a `.done` record for the same chunk files and basecalling settings |
+| `s01b_merge_bam`  | `basecalls.bam` exists and is non-empty (written only after every chunk has been checked) |
 | `s02_demux`       | any `*.fastq` / `*.fastq.gz` in `fastq_raw/`                                    |
 | `s03_rename`      | `fastq/<sample>.fastq` exists                                                   |
 | `s04_filter`      | `fastq_filtered/<sample>.fastq` exists                                          |
@@ -361,7 +365,9 @@ to apply a stricter threshold to already-filtered samples, delete the
 <output-dir>/
 ├── pipeline.log                   # unified event log
 ├── pipeline_summary.txt           # s20_report — latest attempt of each stage
-├── basecalled/basecalls.bam       # s01_basecall
+├── basecalled/basecalls.bam       # s01_basecall (split basecalling: s01b_merge_bam)
+├── basecalled/chunks/             # split basecalling: chunk_<i>.done, summary.tsv, merged_header.sam
+│                                  #   (chunk_<i>.bam until s01b_merge_bam has merged them)
 ├── fastq_raw/                     # s02_demux
 ├── bams/                          # s02b_demux_bam — per-barcode BAMs (keep MM/ML tags)
 ├── fastq/<sample>.fastq           # s03_rename
@@ -417,7 +423,8 @@ to apply a stricter threshold to already-filtered samples, delete the
 ## Stage order and hold dependencies
 
 ```
-s01_basecall (GPU)
+s01_basecall (GPU; basecall_split_jobs > 1: an array, one GPU job per chunk of pod5 files)
+  └─ [s01b_merge_bam]  (split only: checks the chunks and concatenates them; s02 and s02b then wait on it)
   └─ s02_demux (GPU)
       └─ s03_rename
           └─ s04_filter (chopper)
@@ -431,7 +438,7 @@ s01_basecall (GPU)
                                           └─ s12_collect
                                               └─ [s12b_polish]  (optional, polish_enabled; s13 then waits on it)
                                               └─ s13_map_reads (minimap2 → consensus)
-                                          # (s02b_demux_bam runs in parallel off s01, feeds s21_mijamp)
+                                          # (s02b_demux_bam runs in parallel off s01 or s01b, feeds s21_mijamp)
                                               └─ s14_meta_assemble (Flye --meta on unmapped)
                                                   └─ s15_bin (MetaBAT2)
                                                       ├─ s16_classify (GTDB-Tk, consensuses + bins)
@@ -449,6 +456,104 @@ GTDB-Tk and CheckM2 both take the raw assemblies and neither needs the other,
 so they run in parallel. Annotation genuinely depends on classification —
 GTDB-Tk's call decides both which annotator runs and which reference proteome
 is passed to `--proteins`.
+
+## Split basecalling across GPU nodes (s01_basecall + s01b_merge_bam)
+
+dorado runs on one node, so a single `s01_basecall` job works through the whole run on whatever card
+it gets. With `basecall_split_jobs: N` (N > 1), `generate_pipeline.py` divides the pod5 files into N
+chunks of similar size, `s01_basecall` becomes an SGE array with one GPU job per chunk, and a new
+CPU stage, `s01b_merge_bam`, concatenates the chunk BAMs into `basecalled/basecalls.bam`. Demux and
+everything after it are unchanged. The `gpu` complex is 1 per host here, so each job runs on its own
+node; as many run at once as there are free GPU nodes, and the rest queue.
+
+1. **Plan, at generate time.** The `*.pod5` files directly inside `--pod5-dir` (the files dorado
+   reads; it does not recurse) go largest first to the chunk with the fewest bytes so far, so chunk
+   sizes differ by at most one file. The plan is written to `submit_scripts/s01_basecall_chunks.tsv`
+   (chunk, file, bytes) and printed; for 20261012_cm_conjugation:
+   `s01_basecall: 32 GPU jobs over 83 pod5 files (455.8 GB); chunks of 11.7-17.5 GB`.
+2. **Chunk jobs (`s01_basecall`, array task i).** Task i links chunk i's files into
+   `basecalled/chunks/pod5_<i>/` and stops if one is missing or has changed size. It runs the
+   single job's dorado command (same model, modification models and kit) on that folder into
+   `chunk_<i>.bam.partial`, which becomes `chunk_<i>.bam` only when dorado exits 0. Then
+   `chunk_<i>.done` records the files, bytes, host, GPUs, run time and a key of the chunk's files and
+   the basecalling settings. Each task logs to `pipeline.log` as `s01_basecall.<i>`, so
+   `pipeline_status.sh` lists the chunks still running; its SGE log is `stdout/s01_basecall.<i>.log`.
+3. **Merge (`s01b_merge_bam`, CPU, holds on `s01_basecall`).** It checks that the pod5 folder holds
+   exactly the planned files and that every chunk finished under the current plan and settings and
+   passes `samtools quickcheck -u`. It builds the header from chunk 1's `@HD` and `@PG`, the `@RG`
+   lines of all chunks (an id must carry the same line in every chunk) and `@CO` lines that record the
+   split. It concatenates the chunks in order with `samtools cat`, checks that the record count
+   equals the chunks' total, and only then moves the result to `basecalls.bam`. Per-chunk reads, times
+   and hosts go to `basecalled/chunks/summary.tsv`. The chunk BAMs duplicate `basecalls.bam` and are
+   then deleted, unless `basecall_split_keep_chunks: true`.
+
+| key | shipped | when absent | meaning |
+|---|---|---|---|
+| `basecall_split_jobs` | `32` | `1` | number of GPU jobs; `1` = one job over the whole folder and no `s01b` |
+| `basecall_split_gpumem` | `"12G"` | `sge_gpumem` | `gpumem` request of each job; 12G admits the 12 GB cards as well as the 24 and 80 GB ones |
+| `basecall_split_h_rt` | `"24:0:0"` | `sge_h_rt_gpu` | run-time limit of each job; up to 24 h admits standard.q as well as long.q |
+| `basecall_split_slots` | `4` | `sge_pe_parallel` | slots of each job; dorado keeps ~4.5 cores busy, and the 12 GB nodes rarely have more free |
+| `basecall_split_h_vmem` | `"80G"` | `sge_h_vmem_gpu` | per slot; must stay large (below) |
+| `basecall_split_keep_chunks` | `false` | `false` | keep `basecalled/chunks/chunk_*.bam` after the merge |
+| `sge_h_vmem_merge_bam` | `"4G"` | `"4G"` | per slot of `s01b_merge_bam` (4 slots) |
+
+### GPU nodes and run time
+
+| nodes | queue | cards per node | pod5 per hour (sup v5.2 + 4mC_5mC + 6mA) | one 14.2 GB chunk |
+|---|---|---|---|---|
+| node514–519 | long.q | 2 × 24 GB | 20.5 GB/h (run 20261012 on 2 × RTX A5000: 455.8 GB in 22.2 h) | 0.7 h |
+| node520–523, node701–705 | long.q | 3–4 × 11–12 GB | 6.8 GB/h (run 20261020 on node703, 3 × RTX 2080 Ti: 77.3 GB in 11.4 h) | 2.1 h |
+| node601–609 | standard.q (≤ 24 h) | 4 × TITAN Xp 12 GB | 2.9 GB/h (measured in the validation) | 4.9 h |
+| node527, node528 | standard.q (≤ 24 h) | 1–2 × 80 GB | not measured | |
+
+- For this run's 455.8 GB, `basecall_split_jobs: 32` makes chunks of 11.7–17.5 GB (2–3 pod5
+  files each). With enough free GPU nodes the basecalling ends when the slowest chunk does: the largest
+  chunk takes about 0.9 h on a 24 GB node, 2.6 h on an 11–12 GB long.q node and 6.0 h on a
+  TITAN Xp node. The production run's single job took 22.2 h on a 24 GB node; on an RTX 2080 Ti node
+  one job would take about 67 h.
+- On the validation data (6.47 GB, one TITAN Xp node class), one job took 2 h 13 min
+  (2.9 GB/h), three jobs 52 min (chunks of 1.7–2.5 GB), and the merge 3 s.
+- More chunks than free nodes is fine: the remaining jobs start as nodes free up, and smaller chunks
+  keep a chunk on a slow card from holding up the run. The generator warns when the largest chunk
+  could take longer than `basecall_split_h_rt` at the slowest measured speed (2.8 GB/h).
+- `h_vmem` is enforced as each job's address-space limit, and dorado's CUDA start-up needs far more
+  address space than the at most ~26 GB it then uses. At 4 × 10G (40 GB), dorado stopped within
+  seconds with "CUDA out of memory" on a TITAN Xp node and on an 11 GB-card node; at 4 × 80G it ran.
+  The per-host `h_vmem` pools hold terabytes, so the large request does not delay scheduling.
+- To keep fewer GPU nodes busy at once, cap the running tasks with `qalter -tc 8 <job id of s01_basecall>`.
+
+### Resume and failures
+
+| situation | what happens |
+|---|---|
+| a job is killed (h_rt, node failure, qdel) | it leaves only `chunk_<i>.bam.partial`; the next `submit_all.sh` basecalls that chunk again from the start |
+| a pod5 file is missing or has changed size | its job stops before dorado starts (WARN and FAIL in `pipeline.log`) |
+| a chunk did not finish | `s01b_merge_bam` names it and stops; `basecalls.bam` is not written |
+| a chunk BAM is truncated or corrupt | the merge moves it to `chunk_<i>.bam.bad`, removes its `.done` and stops; the next `submit_all.sh` basecalls it again |
+| the pod5 folder has files the plan lacks (for example, the sequencing run was still writing them) | the merge stops, since their reads would be missing. Re-run `generate_pipeline.py` with the same arguments: it keeps the finished chunks and plans only the new files into extra chunks, so the next `submit_all.sh` basecalls just those |
+| `submit_all.sh` after a finished run | every job and the merge skip, since `basecalls.bam` exists |
+
+To start over, delete `basecalled/` and `submit_scripts/s01_basecall_chunks.tsv`. While the plan's
+files are unchanged, re-generating keeps the plan.
+
+### Validation
+
+Rule R5 (`basecall_split_validation/RULES.md`) was fixed before the runs, with two dated amendments:
+A1 sets the shipped resources, A2 raises `h_vmem` after the first submission failed as described
+above. It was tested on the four smallest pod5 files of 20261012_cm_conjugation (6.47 GB). Arm
+S3 (3 chunks + merge), arm S1 (the single job) and, because some records differed, a second
+single-job arm S1′ ran on the same node class (TITAN Xp).
+
+| check | result |
+|---|---|
+| reads | the same 36960 reads in S3 and S1, each once (0 only in either) |
+| records (FLAG, SEQ, QUAL, every tag incl. MM/ML, RG, barcode) | 36916 of 36960 identical; the other 44 differ only in the modification tags: ML in 44 reads (in 42 of them 1–7 per-base probabilities changed, by at most 7 of 255) and MM in 2. The single job run again (S1′) differs from S1 in the same 44 reads and from S3 in none: all 36960 S3 records equal S1′'s. These differences are run-to-run variation of the single job, not the split; R5 criterion 2 (at most 63.9) is met |
+| merged file | `samtools quickcheck -u` passes; 36960 records = the 3 chunks' total = S1; all 6 read groups used are declared (the same 25 `@RG` lines as S1); `@PG` ids unique; 4 `@CO` lines |
+| demux on the merged BAM | `s02_demux`: 6 FASTQ files with 36960 reads, and `s02b_demux_bam`: 6 BAMs with 36960 reads; the same read ids per file as from S1 |
+| failure handling | a missing chunk, a truncated chunk and a pod5 file outside the plan each stopped the merge (FAIL, no `basecalls.bam`); a changed file size stopped its job before dorado; after the truncated chunk, re-submitting re-basecalled only that chunk and restored S1's 36960 reads; after a fifth file was added, re-generating kept chunks 01–03 and re-submitting basecalled only chunk 04, giving S1's 36960 reads plus the fifth file's 13254 (the same parent reads as production); re-submitting the finished run skipped every job and the merge |
+| against the production single-job BAM (other hardware) | R5 asks for the same parent reads, and this is not met: 1 parent read is only in S3 (35 bases, mean Q 3.98) and 1 only in production (177 bases, Q 7.45). S1 differs from production in exactly the same reads, parent reads and fields, so the GPU hardware causes this, not the split. Across hardware none of the 36833 shared reads has an identical record (SEQ differs in 35020, QUAL in 36830) |
+
+Scripts, the rule and the result tables are in `basecall_split_validation/`.
 
 ## Annotation: Bakta, Prokka, and --proteins
 

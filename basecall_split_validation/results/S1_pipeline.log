@@ -1,0 +1,15 @@
+2026-10-21T05:08:34Z [START] s01_basecall 
+2026-10-21T05:08:34Z [OK] s01_basecall starting dorado basecaller
+2026-10-21T07:21:49Z [OK] s01_basecall basecalls.bam written
+2026-10-21T07:21:49Z [DONE] s01_basecall stage finished successfully
+2026-10-21T07:22:53Z [START] s02b_demux_bam 
+2026-10-21T07:22:54Z [OK] s02b_demux_bam samtools 1.20
+2026-10-21T07:22:54Z [OK] s02b_demux_bam starting dorado demux (BAM, preserves MM/ML, --no-classify)
+2026-10-21T07:25:34Z [START] s02_demux 
+2026-10-21T07:25:34Z [OK] s02_demux starting dorado demux (--no-classify)
+2026-10-21T07:25:47Z [OK] s02b_demux_bam flattening nested BAM output
+2026-10-21T07:25:48Z [OK] s02_demux flattening nested demux output
+2026-10-21T07:25:48Z [OK] s02_demux demux complete
+2026-10-21T07:25:48Z [DONE] s02_demux stage finished successfully
+2026-10-21T07:26:54Z [OK] s02b_demux_bam demux (BAM) produced 6 files (sorted+indexed: 6, failed: 0)
+2026-10-21T07:26:54Z [DONE] s02b_demux_bam stage finished successfully

@@ -1,0 +1,10 @@
+/ebio/abt3/jmarsh/.bash_profile: line 12: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+/ebio/abt3/jmarsh/.bash_profile: line 13: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+running on: node527 slots=1 jobid=6269342
+bashrc                       rc=0 0.1 s
+bashrc+mamba_activate        rc=0 0.4 s
+conda_hook                   rc=0 0.2 s
+ls_env                       rc=0 0.0 s
+flock_pipeline_log           rc=0 0.0 s
+df                           rc=0 0.0 s
+done

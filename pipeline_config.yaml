@@ -286,6 +286,33 @@ phava_threads: 4          # per sample
 phava_parallel: 4         # samples analysed at the same time
 sge_h_vmem_phava: "4G"    # per slot
 
+# ---------- Split basecalling across GPU nodes (s01_basecall + s01b_merge_bam) ----------
+# dorado cannot spread one job across nodes. With basecall_split_jobs > 1 the pod5
+# files are divided into that many chunks of similar size when the pipeline is
+# generated (plan: submit_scripts/s01_basecall_chunks.tsv), s01_basecall becomes an
+# SGE array with one GPU job per chunk (the gpu complex is 1 per host here, so each
+# job runs on its own node), and s01b_merge_bam concatenates the chunk BAMs into
+# basecalled/basecalls.bam before demux. 1 = one job over the whole folder, which is
+# also what an older config without this key gets. If pod5 files appear after the
+# pipeline was generated, s01b stops rather than merge without them; re-running
+# generate_pipeline.py keeps the finished chunks and adds chunks for the new files.
+# 32 chunks of a ~450 GB run (12-18 GB each) take up to ~6 h on the slowest cards here
+# (TITAN Xp) and under 1 h on the 24 GB ones; more chunks than free GPU nodes is fine, they queue.
+basecall_split_jobs: 32
+# Resources of each split job; they replace sge_gpumem, sge_h_rt_gpu, sge_pe_parallel
+# and sge_h_vmem_gpu for these jobs only (an empty value falls back to those keys).
+# 12G admits the 12 GB cards as well as the 24 GB and 80 GB ones, h_rt <= 24 h admits
+# standard.q as well as long.q, and 4 slots fit the 12 GB nodes, which rarely have more
+# free (dorado keeps ~4.5 cores busy). h_vmem must stay large: SGE enforces it as an
+# address-space limit, and dorado's CUDA start-up fails at 4 x 10G although the job then
+# uses at most ~26 GB (README, "Split basecalling").
+basecall_split_gpumem: "12G"
+basecall_split_h_rt: "24:0:0"
+basecall_split_slots: 4
+basecall_split_h_vmem: "80G"         # per slot
+basecall_split_keep_chunks: false    # true keeps basecalled/chunks/chunk_*.bam after the merge
+sge_h_vmem_merge_bam: "4G"           # per slot (s01b_merge_bam uses 4 slots)
+
 # ---------- SGE ----------
 email: james.marsh@tuebingen.mpg.de
 sge_pe_parallel: 20

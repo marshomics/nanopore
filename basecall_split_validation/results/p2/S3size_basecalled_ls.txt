@@ -1,0 +1,10 @@
+/ebio/abt3_scratch/jmarsh/software/science/split_build/val/S3size/basecalled:
+total 4
+drwxrwsr-x  3 jmarsh abt3   28 Oct 21 05:29 .
+drwxrwsr-x 20 jmarsh abt3 4096 Oct 21 05:29 ..
+drwxrwsr-x  2 jmarsh abt3   10 Oct 21 05:29 chunks
+
+/ebio/abt3_scratch/jmarsh/software/science/split_build/val/S3size/basecalled/chunks:
+total 0
+drwxrwsr-x 2 jmarsh abt3 10 Oct 21 05:29 .
+drwxrwsr-x 3 jmarsh abt3 28 Oct 21 05:29 ..

@@ -1,0 +1,45 @@
+==============================================================
+qname        long.q              
+hostname     node517             
+group        ebio                
+owner        jmarsh              
+project      NONE                
+department   abt3                
+jobname      bsv2_e_s01b         
+jobnumber    6269077             
+taskid       undefined
+account      sge                 
+priority     0                   
+qsub_time    Wed Oct 21 05:28:48 2026
+start_time   Wed Oct 21 07:15:30 2026
+end_time     Wed Oct 21 07:30:54 2026
+granted_pe   parallel            
+slots        4                   
+failed       100 : assumedly after job
+exit_status  137                  (Killed)
+ru_wallclock 924s
+ru_utime     3.387s
+ru_stime     0.435s
+ru_maxrss    69.906KB
+ru_ixrss     0.000B
+ru_ismrss    0.000B
+ru_idrss     0.000B
+ru_isrss     0.000B
+ru_minflt    52516               
+ru_majflt    7                   
+ru_nswap     0                   
+ru_inblock   416                 
+ru_oublock   416                 
+ru_msgsnd    0                   
+ru_msgrcv    0                   
+ru_nsignals  0                   
+ru_nvcsw     7064                
+ru_nivcsw    153                 
+cpu          1461.590s
+mem          75.918GBs
+io           31.455MB
+iow          0.000s
+maxvmem      60.090MB
+arid         undefined
+ar_sub_time  undefined
+category     -l arch=lx-amd64,h_rt=720000,h_vmem=4G -pe parallel 4

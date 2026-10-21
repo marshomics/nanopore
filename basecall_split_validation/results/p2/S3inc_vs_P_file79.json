@@ -1,0 +1,156 @@
+{
+ "a": {
+  "co_first": "s01_basecall ran as 4 GPU jobs over the pod5 files in /ebio/abt3_scratch/jmarsh/software/science/split_build/val/pod5_inc (chunk plan /ebio/abt3_scratch/jmarsh/software/science/split_build/val/S3inc/s",
+  "co_lines": 5,
+  "duplicates": 0,
+  "parents": 13010,
+  "path": "/ebio/abt3_scratch/jmarsh/software/science/split_build/val/S3inc/basecalled/basecalls.bam",
+  "per_fn": {
+   "PBM28996_eebc9374_9cc5eed7_79.pod5": 13254
+  },
+  "pg_ids": [
+   "basecaller",
+   "samtools",
+   "samtools.1"
+  ],
+  "pg_ids_unique": true,
+  "records": 13254,
+  "records_scanned": 50214,
+  "rg_declared": 25,
+  "rg_used": 8,
+  "rg_used_undeclared": [],
+  "unique_reads": 13254,
+  "with_mm_ml": 13254
+ },
+ "b": {
+  "co_first": "",
+  "co_lines": 0,
+  "duplicates": 0,
+  "parents": 13010,
+  "path": "/ebio/abt3_scratch/jmarsh/software/science/split_build/val/P/P.bam",
+  "per_fn": {
+   "PBM28996_eebc9374_9cc5eed7_79.pod5": 13236
+  },
+  "pg_ids": [
+   "basecaller",
+   "samtools"
+  ],
+  "pg_ids_unique": true,
+  "records": 13236,
+  "records_scanned": 50170,
+  "rg_declared": 25,
+  "rg_used": 8,
+  "rg_used_undeclared": [],
+  "unique_reads": 13236,
+  "with_mm_ml": 13236
+ },
+ "common_parents": 13010,
+ "common_reads": 13178,
+ "difference_examples": [
+  {
+   "fields": [
+    "seq",
+    "qual",
+    "tag:qs",
+    "tag:MM",
+    "tag:MN",
+    "tag:ML"
+   ],
+   "read": "000fce5c-bf26-46f4-9816-60f252ade2fb"
+  },
+  {
+   "fields": [
+    "seq",
+    "qual",
+    "tag:qs",
+    "tag:MM",
+    "tag:MN",
+    "tag:ML"
+   ],
+   "read": "0012bf73-7556-4fc2-8800-d1e0ae25b23a"
+  },
+  {
+   "fields": [
+    "seq",
+    "qual",
+    "tag:du",
+    "tag:qs",
+    "tag:MM",
+    "tag:MN",
+    "tag:ML",
+    "tag:ns",
+    "tag:bi"
+   ],
+   "read": "0019f8f0-04a2-443d-bb2b-e29ef68591c0"
+  },
+  {
+   "fields": [
+    "seq",
+    "qual",
+    "tag:qs",
+    "tag:MM",
+    "tag:ML"
+   ],
+   "read": "0020d11f-3f1c-4b98-a334-8cc96d25f961"
+  },
+  {
+   "fields": [
+    "seq",
+    "qual",
+    "tag:qs",
+    "tag:MM",
+    "tag:MN",
+    "tag:ML"
+   ],
+   "read": "00282aa8-207f-4f96-b8ae-c0735570bd4e"
+  }
+ ],
+ "field_differences": {
+  "qual": 13177,
+  "seq": 12586,
+  "tag:BC": 299,
+  "tag:ML": 13011,
+  "tag:MM": 12918,
+  "tag:MN": 11839,
+  "tag:RG": 299,
+  "tag:bi": 7549,
+  "tag:bv": 412,
+  "tag:du": 5401,
+  "tag:er": 23,
+  "tag:me": 194,
+  "tag:ns": 5401,
+  "tag:qs": 13156,
+  "tag:sp": 174,
+  "tag:st": 174,
+  "tag:ts": 798
+ },
+ "fn_filter": [
+  "PBM28996_eebc9374_9cc5eed7_79.pod5"
+ ],
+ "parents_only_a": 0,
+ "parents_only_b": 0,
+ "pysam": "0.24.1",
+ "reads_differing": 13177,
+ "reads_identical": 1,
+ "reads_only_a": 76,
+ "reads_only_a_examples": [
+  "0193b702-4fbc-4840-9289-450150122b85",
+  "01d420a7-d42e-4a7f-be0d-d3ea3b4b1468",
+  "04d172a6-c669-43ce-92f5-988cbdd11a6d",
+  "07fa2562-7834-4c0b-97e4-db44fed27876",
+  "0bab4782-5765-40a3-82c6-8418af7feb11"
+ ],
+ "reads_only_b": 58,
+ "reads_only_b_examples": [
+  "04acc373-5d3d-4dd9-b2ba-73db03271f6d",
+  "08db3d06-79fe-41ab-b078-c060beaaa0fd",
+  "09e24971-bf7f-4a13-921a-c7b676e78563",
+  "116690ef-4b6f-4656-868e-34f87f309f5d",
+  "1f959d3a-ca6a-446a-b054-5a3fd5e2179f"
+ ],
+ "tag_present_in_one_only": {
+  "BC": 293,
+  "bi": 293,
+  "bv": 293
+ }
+}

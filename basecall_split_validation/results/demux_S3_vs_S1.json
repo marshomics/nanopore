@@ -1,0 +1,122 @@
+{
+ "run_a": "/ebio/abt3_scratch/jmarsh/software/science/split_build/val/S3",
+ "run_b": "/ebio/abt3_scratch/jmarsh/software/science/split_build/val/S1",
+ "s02_fastq": {
+  "files_a": 6,
+  "files_b": 6,
+  "files_only_a": [],
+  "files_only_b": [],
+  "identical": true,
+  "per_file": {
+   "PBM28996_pass_barcode02_eebc9374_00000000_0.fastq": {
+    "dup_a": 0,
+    "dup_b": 0,
+    "only_a": 0,
+    "only_b": 0,
+    "reads_a": 5,
+    "reads_b": 5
+   },
+   "PBM28996_pass_barcode16_eebc9374_00000000_0.fastq": {
+    "dup_a": 0,
+    "dup_b": 0,
+    "only_a": 0,
+    "only_b": 0,
+    "reads_a": 5228,
+    "reads_b": 5228
+   },
+   "PBM28996_pass_barcode17_eebc9374_00000000_0.fastq": {
+    "dup_a": 0,
+    "dup_b": 0,
+    "only_a": 0,
+    "only_b": 0,
+    "reads_a": 6769,
+    "reads_b": 6769
+   },
+   "PBM28996_pass_barcode18_eebc9374_00000000_0.fastq": {
+    "dup_a": 0,
+    "dup_b": 0,
+    "only_a": 0,
+    "only_b": 0,
+    "reads_a": 4229,
+    "reads_b": 4229
+   },
+   "PBM28996_pass_barcode19_eebc9374_00000000_0.fastq": {
+    "dup_a": 0,
+    "dup_b": 0,
+    "only_a": 0,
+    "only_b": 0,
+    "reads_a": 7371,
+    "reads_b": 7371
+   },
+   "PBM28996_pass_unclassified_eebc9374_00000000_0.fastq": {
+    "dup_a": 0,
+    "dup_b": 0,
+    "only_a": 0,
+    "only_b": 0,
+    "reads_a": 13358,
+    "reads_b": 13358
+   }
+  },
+  "reads_a": 36960,
+  "reads_b": 36960
+ },
+ "s02b_bam": {
+  "files_a": 6,
+  "files_b": 6,
+  "files_only_a": [],
+  "files_only_b": [],
+  "identical": true,
+  "per_file": {
+   "PBM28996_pass_barcode02_eebc9374_00000000_0.bam": {
+    "dup_a": 0,
+    "dup_b": 0,
+    "only_a": 0,
+    "only_b": 0,
+    "reads_a": 5,
+    "reads_b": 5
+   },
+   "PBM28996_pass_barcode16_eebc9374_00000000_0.bam": {
+    "dup_a": 0,
+    "dup_b": 0,
+    "only_a": 0,
+    "only_b": 0,
+    "reads_a": 5228,
+    "reads_b": 5228
+   },
+   "PBM28996_pass_barcode17_eebc9374_00000000_0.bam": {
+    "dup_a": 0,
+    "dup_b": 0,
+    "only_a": 0,
+    "only_b": 0,
+    "reads_a": 6769,
+    "reads_b": 6769
+   },
+   "PBM28996_pass_barcode18_eebc9374_00000000_0.bam": {
+    "dup_a": 0,
+    "dup_b": 0,
+    "only_a": 0,
+    "only_b": 0,
+    "reads_a": 4229,
+    "reads_b": 4229
+   },
+   "PBM28996_pass_barcode19_eebc9374_00000000_0.bam": {
+    "dup_a": 0,
+    "dup_b": 0,
+    "only_a": 0,
+    "only_b": 0,
+    "reads_a": 7371,
+    "reads_b": 7371
+   },
+   "PBM28996_pass_unclassified_eebc9374_00000000_0.bam": {
+    "dup_a": 0,
+    "dup_b": 0,
+    "only_a": 0,
+    "only_b": 0,
+    "reads_a": 13358,
+    "reads_b": 13358
+   }
+  },
+  "reads_a": 36960,
+  "reads_b": 36960
+ }
+}

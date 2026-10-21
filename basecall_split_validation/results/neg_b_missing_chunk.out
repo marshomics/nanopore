@@ -1,0 +1,5 @@
+2026-10-21T06:26:33Z [START] s01b_merge_bam 
+2026-10-21T06:26:34Z [OK] s01b_merge_bam samtools 1.20
+2026-10-21T06:26:34Z [WARN] s01b_merge_bam chunk 02 is not finished (see /ebio/abt3_scratch/jmarsh/software/science/split_build/val/S3neg/stdout/s01_basecall.2.log)
+2026-10-21T06:26:35Z [WARN] s01b_merge_bam basecalls.bam not written: 1 problem(s) above
+2026-10-21T06:26:35Z [FAIL] s01b_merge_bam stage exited with code 1

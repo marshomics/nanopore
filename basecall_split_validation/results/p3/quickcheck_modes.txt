@@ -1,0 +1,7 @@
+# samtools 1.20; 2026-10-21T07:53:34Z
+/ebio/abt3_scratch/jmarsh/software/science/split_build/val/S1/basecalled/basecalls.bam had no targets in header.
+S1 basecalls.bam (intact, unaligned)	quickcheck	rc=8
+S1 basecalls.bam (intact, unaligned)	quickcheck -u	rc=0
+S3 chunk_01.bam (intact)	quickcheck -u	rc=0
+/tmp/_cs_qc.KFgV/chunk_01.truncated.bam was missing EOF block when one should be present.
+S3 chunk_01.bam truncated to 50,000,000 bytes	quickcheck -u	rc=16

@@ -1,0 +1,7 @@
+/ebio/abt3/jmarsh/.bash_profile: line 12: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+/ebio/abt3/jmarsh/.bash_profile: line 13: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+running on: node705 slots=4 jobid=6268905
+ulimit -v (kB): 41943040
+Field "compute_cap" is not a valid field to query.;
+dorado rc=1 seconds=9 bytes=0
+[2026-10-21 04:56:42.096] [error] CUDA out of memory. Tried to allocate 2.67 GiB. GPU 2 has a total capacity of 10.75 GiB of which 6.99 GiB is free. Including non-PyTorch memory, this process has 3.75 GiB memory in use. Of the allocated memory 3.48 GiB is allocated by PyTorch, and 43.28 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)

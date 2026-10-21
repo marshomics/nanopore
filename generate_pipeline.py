@@ -15,7 +15,11 @@ Inputs
 
 Stages (each emits one SGE script unless noted)
 -----------------------------------------------
-  s01_basecall       dorado basecaller (POD5 -> basecalls.bam)
+  s01_basecall       dorado basecaller (POD5 -> basecalls.bam); with
+                     basecall_split_jobs > 1 an SGE array, one GPU job per chunk
+                     of pod5 files (each on its own GPU node)
+  s01b_merge_bam     (basecall_split_jobs > 1) check the chunk BAMs and
+                     concatenate them into basecalls.bam before demux
   s02_demux          dorado demux --emit-fastq (per-barcode FASTQs)
   s03_rename         flatten demux output to fastq/<sample>.fastq
   s04_filter         chopper -q -l on each fastq
@@ -73,6 +77,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import os
 import shutil
 import stat
@@ -257,11 +262,14 @@ def sge_header(
     gpu: bool = False,
     gpumem: str = "20G",
     hold_jid: str | None = None,
+    array_tasks: int | None = None,
 ) -> str:
+    # An array job writes one log per task; SGE substitutes $TASK_ID in -o.
+    log_name = f"{job_name}.$TASK_ID" if array_tasks else job_name
     lines = [
         "#!/bin/bash",
         f"#$ -N {job_name}",
-        f"#$ -o {stdout_dir}/{job_name}.log",
+        f"#$ -o {stdout_dir}/{log_name}.log",
         "#$ -j y",
         "#$ -cwd",
         f"#$ -l h_rt={h_rt}",
@@ -270,6 +278,8 @@ def sge_header(
         "#$ -m a",
         f"#$ -M {email}",
     ]
+    if array_tasks:
+        lines.append(f"#$ -t 1-{array_tasks}")
     if gpu:
         lines += [f"#$ -l gpumem={gpumem}", "#$ -l gpu=1"]
     if hold_jid:
@@ -523,6 +533,415 @@ def stage_basecall(cfg: dict, layout: Layout) -> str:
                 exit $rc
             fi
             log_event OK "basecalls.bam written"
+        fi
+
+        log_warn_errors_from "$STAGE_LOG"
+        """
+    ).strip() + "\n"
+    write_script(layout.submit_dir / f"{name}.sh", body)
+    return name
+
+
+# ---- s01 basecall split across GPU nodes + s01b merge ---------------------
+#
+# dorado cannot spread one job across nodes, so with basecall_split_jobs > 1 the
+# pod5 files are divided into that many chunks at generate time and s01_basecall
+# becomes an SGE array: task i basecalls chunk i on its own GPU node (the gpu
+# complex is 1 per host here) into basecalled/chunks/chunk_<i>.bam. s01b_merge_bam
+# then checks every chunk and concatenates them into basecalled/basecalls.bam, so
+# s02_demux, s02b_demux_bam and everything after them are unchanged.
+
+# Slowest card class measured on this cluster for sup v5.2 + 4mC_5mC + 6mA: 2.89-2.93
+# GB of pod5 per hour on 4x TITAN Xp nodes (basecall_split_validation/), rounded down.
+# Used only to warn when a chunk might not finish inside basecall_split_h_rt.
+BASECALL_SLOWEST_GB_PER_HOUR = 2.8
+
+
+def basecall_split_jobs(cfg: dict) -> int:
+    """Number of GPU jobs s01_basecall is split into (1 = one job, the default)."""
+    v = cfg.get("basecall_split_jobs", 1)
+    if isinstance(v, bool) or not str(v).strip().isdigit() or int(v) < 1:
+        raise SystemExit(f"basecall_split_jobs must be a whole number >= 1, got {v!r}")
+    return int(v)
+
+
+def _balance(files: List[tuple], n_jobs: int) -> List[List[tuple]]:
+    """Largest file first, each onto the chunk with the fewest bytes so far (ties:
+    lowest chunk number), so chunk sizes differ by at most one file."""
+    n = min(n_jobs, len(files))
+    chunks: List[List[tuple]] = [[] for _ in range(n)]
+    load = [0] * n
+    for name, size in sorted(files, key=lambda f: (-f[1], f[0])):
+        i = min(range(n), key=lambda k: (load[k], k))
+        chunks[i].append((name, size))
+        load[i] += size
+    for ch in chunks:
+        ch.sort()
+    return chunks
+
+
+def _chunk_width(n: int) -> int:
+    return max(2, len(str(n)))
+
+
+def plan_basecall_chunks(pod5_dir: Path, n_jobs: int, previous: Path) -> tuple:
+    """Assign the pod5 files dorado would read to chunks; returns (chunks, n_kept).
+
+    dorado reads the *.pod5 files directly inside the folder (no --recursive), so
+    those are the files assigned, to at most n_jobs balanced chunks. The plan is
+    written to submit_scripts/s01_basecall_chunks.tsv, and s01b_merge_bam refuses
+    to merge if the folder no longer matches it.
+
+    Re-generating into the same output folder (for example after the sequencing run
+    wrote more pod5 files) keeps the previous plan's chunks unchanged when all their
+    files are still there at the same size, so finished chunks are not basecalled
+    again; only the files the plan lacks are assigned, to up to n_jobs new chunks
+    after the old ones. Delete the plan file to plan from scratch.
+    """
+    files = {p.name: p.stat().st_size for p in pod5_dir.iterdir()
+             if p.name.endswith(".pod5") and p.is_file()}
+    if not files:
+        raise SystemExit("basecall_split_jobs > 1 plans the chunks from the pod5 files, "
+                         f"but there are none directly inside {pod5_dir}")
+    old: dict = {}
+    if previous.is_file():
+        with previous.open() as fh:
+            next(fh, None)
+            for line in fh:
+                ch, name, size = line.rstrip("\n").split("\t")
+                old.setdefault(ch, []).append((name, int(size)))
+    if old:
+        ids = sorted(old)
+        planned = {name for ch in old.values() for name, _ in ch}
+        new = sorted((name, size) for name, size in files.items() if name not in planned)
+        extra = _balance(new, n_jobs) if new else []
+        total = len(ids) + len(extra)
+        if (ids == [f"{i:0{len(ids[0])}d}" for i in range(1, len(ids) + 1)]
+                and len(ids[0]) == _chunk_width(total)
+                and all(files.get(name) == size for ch in old.values() for name, size in ch)):
+            return [sorted(old[i]) for i in ids] + extra, len(ids)
+        print(f"{previous.name}: the previous chunk plan no longer matches {pod5_dir}; "
+              "planning afresh, so finished chunks will be basecalled again")
+    return _balance(sorted(files.items()), n_jobs), 0
+
+
+def basecall_settings_key(cfg: dict) -> str:
+    """Digest of the settings that change what dorado writes for a chunk; a chunk
+    finished under other settings is basecalled again."""
+    parts = (cfg["dorado_binary"], cfg["basecall_model"], ",".join(cfg["mod_models"]), cfg["kit_name"])
+    return hashlib.sha256("\n".join(str(p) for p in parts).encode()).hexdigest()[:16]
+
+
+def _h_rt_hours(h_rt: str):
+    try:
+        if ":" in h_rt:
+            h, m, sec = (h_rt.split(":") + ["0", "0"])[:3]
+            return int(h) + int(m) / 60 + int(sec) / 3600
+        return int(h_rt) / 3600
+    except ValueError:
+        return None
+
+
+def report_basecall_plan(cfg: dict, chunks: List[List[tuple]], requested: int, n_kept: int) -> None:
+    sizes = [sum(size for _, size in ch) for ch in chunks]
+    n_files = sum(len(ch) for ch in chunks)
+    print(f"s01_basecall: {len(chunks)} GPU jobs over {n_files} pod5 files "
+          f"({sum(sizes) / 1e9:.1f} GB); chunks of {min(sizes) / 1e9:.1f}-{max(sizes) / 1e9:.1f} GB")
+    if n_kept == len(chunks):
+        print("  same chunk plan as before (no pod5 files added)")
+    elif n_kept:
+        print(f"  kept chunks 1-{n_kept} of the previous plan; {len(chunks) - n_kept} new chunk(s) "
+              "for pod5 files added since")
+    elif len(chunks) < requested:
+        print(f"  basecall_split_jobs is {requested}, but there are only {n_files} pod5 files")
+    h_rt = str(cfg.get("basecall_split_h_rt") or cfg["sge_h_rt_gpu"])
+    hours = _h_rt_hours(h_rt)
+    worst = max(sizes) / 1e9 / BASECALL_SLOWEST_GB_PER_HOUR
+    if hours is not None and worst > hours:
+        print(f"WARNING: the largest chunk ({max(sizes) / 1e9:.1f} GB) can take {worst:.1f} h on the "
+              f"slowest GPU class measured here ({BASECALL_SLOWEST_GB_PER_HOUR:g} GB/h), more than "
+              f"basecall_split_h_rt ({h_rt}). Raise basecall_split_jobs or basecall_split_h_rt.",
+              file=sys.stderr)
+
+
+def stage_basecall_split(cfg: dict, layout: Layout, chunks: List[List[tuple]]) -> str:
+    name = "s01_basecall"
+    n = len(chunks)
+    width = _chunk_width(n)
+    manifest = layout.submit_dir / "s01_basecall_chunks.tsv"
+    with manifest.open("w") as fh:
+        fh.write("chunk\tpod5_file\tbytes\n")
+        for i, ch in enumerate(chunks, 1):
+            for fname, size in ch:
+                fh.write(f"{i:0{width}d}\t{fname}\t{size}\n")
+    mod_models = ",".join(cfg["mod_models"])
+    chunk_dir = layout.basecalled / "chunks"
+    body = sge_header(
+        name, layout.stdout_dir,
+        str(cfg.get("basecall_split_h_rt") or cfg["sge_h_rt_gpu"]),
+        str(cfg.get("basecall_split_h_vmem") or cfg["sge_h_vmem_gpu"]),
+        int(cfg.get("basecall_split_slots") or cfg["sge_pe_parallel"]),
+        cfg["email"], gpu=True,
+        gpumem=str(cfg.get("basecall_split_gpumem") or cfg["sge_gpumem"]),
+        array_tasks=n,
+    )
+    body += conda_block(cfg["conda_env_basecall"]) + "\n"
+    body += cuda_block(cfg) + "\n\n"
+    # Each task logs under its own stage name (s01_basecall.<task>), so
+    # pipeline_status.sh lists the chunks that are still running.
+    body += log_setup(name + ".${SGE_TASK_ID}", layout) + "\n\n"
+    body += textwrap.dedent(
+        f"""
+        TASK="${{SGE_TASK_ID:-}}"
+        case "$TASK" in
+            ''|*[!0-9]*)
+                log_event WARN "s01_basecall.sh is an SGE array job; submit it with qsub (SGE_TASK_ID='$TASK')"
+                exit 1 ;;
+        esac
+        CH=$(printf '%0{width}d' "$TASK")
+        MANIFEST={manifest}
+        CHUNK_DIR={chunk_dir}
+        CHUNK_BAM="$CHUNK_DIR/chunk_$CH.bam"
+        CHUNK_DONE="$CHUNK_DIR/chunk_$CH.done"
+        LINKS="$CHUNK_DIR/pod5_$CH"
+        # A finished chunk counts only for the same files and basecalling settings.
+        SETTINGS_KEY={basecall_settings_key(cfg)}
+        CH_LINES=$(awk -F'\\t' -v c="$CH" 'NR > 1 && $1 == c' "$MANIFEST")
+        CHUNK_KEY=$(printf '%s\\n%s\\n' "$CH_LINES" "$SETTINGS_KEY" | sha256sum | cut -c1-64)
+        mkdir -p "$CHUNK_DIR"
+
+        if [ -z "$CH_LINES" ]; then
+            log_event WARN "chunk $CH has no pod5 files in $MANIFEST"
+            exit 1
+        elif [ -s {layout.bam_path} ]; then
+            log_event SKIP "basecalls.bam already exists ($(stat -c %s {layout.bam_path}) bytes); chunk $CH not needed"
+        elif [ -s "$CHUNK_BAM" ] && [ -s "$CHUNK_DONE" ] && grep -qx "chunk_key=$CHUNK_KEY" "$CHUNK_DONE"; then
+            log_event SKIP "chunk $CH already basecalled ($(stat -c %s "$CHUNK_BAM") bytes)"
+        else
+            rm -f "$CHUNK_DONE" "$CHUNK_BAM" "$CHUNK_BAM.partial"
+            rm -rf "$LINKS"
+            mkdir -p "$LINKS"
+            n_files=0; n_bytes=0; n_bad=0
+            while IFS=$'\\t' read -r c f sz; do
+                src="{layout.pod5_dir}/$f"
+                if [ ! -f "$src" ]; then
+                    log_event WARN "chunk $CH: $f is no longer in {layout.pod5_dir}"
+                    n_bad=$((n_bad+1)); continue
+                fi
+                now=$(stat -L -c %s "$src")
+                if [ "$now" != "$sz" ]; then
+                    log_event WARN "chunk $CH: $f is $now bytes but was $sz when the pipeline was generated"
+                    n_bad=$((n_bad+1)); continue
+                fi
+                ln -s "$src" "$LINKS/$f"
+                n_files=$((n_files+1)); n_bytes=$((n_bytes+sz))
+            done <<< "$CH_LINES"
+            if [ "$n_bad" -gt 0 ]; then
+                log_event WARN "chunk $CH not basecalled: $n_bad pod5 file(s) missing or changed; re-run generate_pipeline.py, then submit_all.sh"
+                rm -rf "$LINKS"
+                exit 1
+            fi
+            gpus=""
+            if command -v nvidia-smi >/dev/null 2>&1; then
+                gpus=$(nvidia-smi --query-gpu=name,memory.total --format=csv,noheader 2>/dev/null | paste -sd ';' -)
+            fi
+            log_event OK "chunk $CH: dorado basecaller on $n_files pod5 files ($n_bytes bytes) on $(hostname), GPUs: ${{gpus:-not reported}}"
+            t0=$(date +%s)
+            {cfg['dorado_binary']} basecaller \\
+                {cfg['basecall_model']} \\
+                "$LINKS" \\
+                --modified-bases-models {mod_models} \\
+                --kit-name {cfg['kit_name']} \\
+                > "$CHUNK_BAM.partial"
+            rc=$?
+            t1=$(date +%s)
+            if [ $rc -ne 0 ] || [ ! -s "$CHUNK_BAM.partial" ]; then
+                log_event WARN "dorado basecaller exited with code $rc on chunk $CH"
+                rm -f "$CHUNK_BAM.partial"
+                rm -rf "$LINKS"
+                exit $(( rc == 0 ? 1 : rc ))
+            fi
+            mv -f "$CHUNK_BAM.partial" "$CHUNK_BAM"
+            {{
+                echo "chunk=$CH"
+                echo "chunk_key=$CHUNK_KEY"
+                echo "pod5_files=$n_files"
+                echo "pod5_bytes=$n_bytes"
+                echo "bam_bytes=$(stat -c %s "$CHUNK_BAM")"
+                echo "host=$(hostname)"
+                echo "gpus=$gpus"
+                echo "start_epoch=$t0"
+                echo "seconds=$((t1 - t0))"
+            }} > "$CHUNK_DONE.tmp" && mv -f "$CHUNK_DONE.tmp" "$CHUNK_DONE"
+            rm -rf "$LINKS"
+            log_event OK "chunk $CH basecalled in $((t1 - t0)) s ($(stat -c %s "$CHUNK_BAM") bytes)"
+        fi
+
+        log_warn_errors_from "$STAGE_LOG"
+        """
+    ).strip() + "\n"
+    write_script(layout.submit_dir / f"{name}.sh", body)
+    return name
+
+
+def stage_merge_basecalls(cfg: dict, layout: Layout, chunks: List[List[tuple]], hold: str) -> str:
+    name = "s01b_merge_bam"
+    n = len(chunks)
+    width = _chunk_width(n)
+    threads = 4
+    manifest = layout.submit_dir / "s01_basecall_chunks.tsv"
+    chunk_dir = layout.basecalled / "chunks"
+    keep = 1 if cfg.get("basecall_split_keep_chunks", False) else 0
+    body = sge_header(
+        name, layout.stdout_dir, cfg["sge_h_rt_cpu"],
+        cfg.get("sge_h_vmem_merge_bam", "4G"), threads, cfg["email"], hold_jid=hold,
+    )
+    # Activating the nanopore env runs `R CMD javareconf`, and R's threaded OpenBLAS reserves
+    # address space for every core of the node: under this stage's small h_vmem on a 128-core
+    # node the activation then spins instead of finishing (>300 s, against 2 s with one thread).
+    body += "export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1\n"
+    body += conda_block(cfg["conda_env_demux"]) + "\n\n"
+    body += log_setup(name, layout) + "\n\n"
+    body += textwrap.dedent(
+        f"""
+        if ! check_samtools "{cfg['conda_env_demux']}"; then
+            log_event WARN "aborting s01b - samtools >= 1.10 is required to merge the chunk BAMs"
+            exit 1
+        fi
+        # quickcheck -u: dorado's BAMs are unaligned, and without -u quickcheck rejects
+        # any BAM whose header lists no reference sequences.
+        MANIFEST={manifest}
+        CHUNK_DIR={chunk_dir}
+        OUT={layout.bam_path}
+        N={n}
+        SETTINGS_KEY={basecall_settings_key(cfg)}
+        KEEP_CHUNKS={keep}
+        mkdir -p "$CHUNK_DIR"
+
+        if [ -s "$OUT" ]; then
+            log_event SKIP "basecalls.bam already exists ($(stat -c %s "$OUT") bytes)"
+        else
+            n_bad=0
+            # 1. The pod5 folder still holds exactly the files the chunks were planned from.
+            find -L {layout.pod5_dir} -maxdepth 1 -name '*.pod5' -type f -printf '%f\\n' | LC_ALL=C sort > "$CHUNK_DIR/pod5_now.txt"
+            awk -F'\\t' 'NR > 1 {{ print $2 }}' "$MANIFEST" | LC_ALL=C sort > "$CHUNK_DIR/pod5_planned.txt"
+            n_new=$(LC_ALL=C comm -23 "$CHUNK_DIR/pod5_now.txt" "$CHUNK_DIR/pod5_planned.txt" | wc -l)
+            n_gone=$(LC_ALL=C comm -13 "$CHUNK_DIR/pod5_now.txt" "$CHUNK_DIR/pod5_planned.txt" | wc -l)
+            if [ "$n_new" -gt 0 ]; then
+                first_new=$(LC_ALL=C comm -23 "$CHUNK_DIR/pod5_now.txt" "$CHUNK_DIR/pod5_planned.txt" | head -1)
+                running=""
+                ls {layout.pod5_dir}/../final_summary_*.txt >/dev/null 2>&1 || running=" (no final_summary_*.txt next to the pod5 folder: the sequencing run may still be writing files)"
+                log_event WARN "$n_new pod5 file(s) in {layout.pod5_dir} are not in the chunk plan, e.g. $first_new$running; their reads would be missing. Re-run generate_pipeline.py with the same arguments (it keeps the finished chunks and adds chunks for the new files), then submit_all.sh"
+                n_bad=$((n_bad+1))
+            fi
+            if [ "$n_gone" -gt 0 ]; then
+                log_event WARN "$n_gone pod5 file(s) of the chunk plan are no longer in {layout.pod5_dir}"
+                n_bad=$((n_bad+1))
+            fi
+
+            # 2. Every chunk finished with the current plan and settings, and its BAM is intact.
+            printf 'chunk\\tpod5_files\\tpod5_bytes\\treads\\tbam_bytes\\thost\\tgpus\\tseconds\\tgb_per_hour\\n' > "$CHUNK_DIR/summary.tsv.tmp"
+            done_field() {{ awk -v k="$1" 'index($0, k "=") == 1 {{ print substr($0, length(k) + 2); exit }}' "$2"; }}
+            total=0
+            inputs=()
+            for i in $(seq 1 "$N"); do
+                CH=$(printf '%0{width}d' "$i")
+                bam="$CHUNK_DIR/chunk_$CH.bam"
+                done_f="$CHUNK_DIR/chunk_$CH.done"
+                ch_lines=$(awk -F'\\t' -v c="$CH" 'NR > 1 && $1 == c' "$MANIFEST")
+                key=$(printf '%s\\n%s\\n' "$ch_lines" "$SETTINGS_KEY" | sha256sum | cut -c1-64)
+                if [ ! -s "$bam" ] || [ ! -s "$done_f" ]; then
+                    log_event WARN "chunk $CH is not finished (see {layout.stdout_dir}/s01_basecall.$i.log)"
+                    n_bad=$((n_bad+1)); continue
+                fi
+                if ! grep -qx "chunk_key=$key" "$done_f"; then
+                    log_event WARN "chunk $CH was basecalled for another chunk plan or other basecalling settings; re-run submit_all.sh to redo it"
+                    rm -f "$done_f"
+                    n_bad=$((n_bad+1)); continue
+                fi
+                if ! samtools quickcheck -u "$bam"; then
+                    log_event WARN "chunk $CH BAM is truncated or corrupt; moved to chunk_$CH.bam.bad, re-run submit_all.sh to basecall it again"
+                    mv -f "$bam" "$bam.bad"
+                    rm -f "$done_f"
+                    n_bad=$((n_bad+1)); continue
+                fi
+                reads=$(samtools view -c -@ {threads} "$bam")
+                if ! [ "$reads" -ge 0 ] 2>/dev/null; then
+                    log_event WARN "could not count the reads of chunk $CH"
+                    n_bad=$((n_bad+1)); continue
+                fi
+                # Empty fields become NA: tab is whitespace to `read`, so an empty
+                # field would shift the ones after it when the summary is read back.
+                secs=$(done_field seconds "$done_f"); secs=${{secs:-NA}}
+                pbytes=$(done_field pod5_bytes "$done_f"); pbytes=${{pbytes:-NA}}
+                nfiles=$(done_field pod5_files "$done_f"); nfiles=${{nfiles:-NA}}
+                host=$(done_field host "$done_f"); host=${{host:-NA}}
+                gpus=$(done_field gpus "$done_f"); gpus=${{gpus:-NA}}
+                gbh=$(awk -v b="$pbytes" -v s="$secs" 'BEGIN {{ if (s + 0 > 0 && b + 0 > 0) printf "%.2f", b / 1e9 / (s / 3600); else print "NA" }}')
+                printf '%s\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\n' "$CH" "$nfiles" "$pbytes" "$reads" \\
+                    "$(stat -c %s "$bam")" "$host" "$gpus" "$secs" "$gbh" >> "$CHUNK_DIR/summary.tsv.tmp"
+                total=$((total + reads))
+                inputs+=("$bam")
+            done
+            if [ "$n_bad" -gt 0 ]; then
+                log_event WARN "basecalls.bam not written: $n_bad problem(s) above"
+                exit 1
+            fi
+
+            # 3. Header: @HD and @PG of chunk 1, the read groups of every chunk (an id must
+            #    carry the same line in all of them), and @CO lines recording the split.
+            HDR="$CHUNK_DIR/merged_header.sam"
+            samtools view -H "${{inputs[0]}}" | awk '/^@HD/' > "$HDR.tmp"
+            for b in "${{inputs[@]}}"; do samtools view -H "$b"; done | awk -F'\\t' '
+                /^@RG/ {{
+                    id = ""
+                    for (k = 2; k <= NF; k++) if ($k ~ /^ID:/) id = $k
+                    if (id in seen) {{ if (seen[id] != $0) bad = 1; next }}
+                    seen[id] = $0
+                    print
+                }}
+                END {{ exit bad }}' >> "$HDR.tmp"
+            rg_rc=$?
+            if [ "$rg_rc" -ne 0 ]; then
+                log_event WARN "chunks disagree on the header line of a read group; basecalls.bam not written"
+                rm -f "$HDR.tmp"
+                exit 1
+            fi
+            samtools view -H "${{inputs[0]}}" | awk '/^@PG/' >> "$HDR.tmp"
+            printf '@CO\\ts01_basecall ran as %s GPU jobs over the pod5 files in %s (chunk plan %s); the basecaller @PG line is that of chunk 1, every chunk ran the same command on links to its own pod5 files\\n' \\
+                "$N" "{layout.pod5_dir}" "$MANIFEST" >> "$HDR.tmp"
+            tail -n +2 "$CHUNK_DIR/summary.tsv.tmp" | while IFS=$'\\t' read -r ch nf pb rd bb host gpus secs gbh; do
+                printf '@CO\\ts01_basecall chunk %s: %s pod5 files, %s bytes, %s reads, basecalled in %s s on %s (%s)\\n' \\
+                    "$ch" "$nf" "$pb" "$rd" "$secs" "$host" "$gpus"
+            done >> "$HDR.tmp"
+            mv -f "$HDR.tmp" "$HDR"
+
+            # 4. Concatenate in chunk order and check the result before it is put in place.
+            log_event OK "concatenating $N chunk BAMs ($total reads)"
+            samtools cat -h "$HDR" -o "$OUT.partial" "${{inputs[@]}}"
+            rc=$?
+            if [ "$rc" -ne 0 ] || ! samtools quickcheck -u "$OUT.partial"; then
+                log_event WARN "samtools cat failed (rc=$rc); basecalls.bam not written"
+                rm -f "$OUT.partial"
+                exit 1
+            fi
+            n_out=$(samtools view -c -@ {threads} "$OUT.partial")
+            if [ "$n_out" != "$total" ]; then
+                log_event WARN "the merged BAM has $n_out records but the chunks have $total; basecalls.bam not written"
+                rm -f "$OUT.partial"
+                exit 1
+            fi
+            mv -f "$OUT.partial" "$OUT"
+            mv -f "$CHUNK_DIR/summary.tsv.tmp" "$CHUNK_DIR/summary.tsv"
+            log_event OK "basecalls.bam written: $total reads from $N chunks ($(stat -c %s "$OUT") bytes); per-chunk times in $CHUNK_DIR/summary.tsv"
+            if [ "$KEEP_CHUNKS" = 1 ]; then
+                log_event OK "kept the chunk BAMs in $CHUNK_DIR (basecall_split_keep_chunks: true)"
+            else
+                # The chunk BAMs duplicate basecalls.bam. Their .done records stay, and
+                # the tasks skip on a re-run because basecalls.bam exists.
+                rm -f "${{inputs[@]}}"
+                log_event OK "removed the $N chunk BAMs (basecall_split_keep_chunks: false)"
+            fi
         fi
 
         log_warn_errors_from "$STAGE_LOG"
@@ -5563,12 +5982,24 @@ def main() -> None:
         for s in samples:
             fh.write(f"{s.sample}\t{s.genus}\t{s.species}\t{s.strain}\t{s.kingdom}\n")
 
-    n01 = stage_basecall(cfg, layout)
-    n02 = stage_demux(cfg, layout, hold=n01)
+    split_jobs = basecall_split_jobs(cfg)
+    if split_jobs > 1:
+        # Split basecalling: one GPU array task per chunk of pod5 files, then a
+        # CPU job checks the chunk BAMs and concatenates them into basecalls.bam.
+        chunks, n_kept = plan_basecall_chunks(
+            layout.pod5_dir, split_jobs, layout.submit_dir / "s01_basecall_chunks.tsv")
+        n01 = stage_basecall_split(cfg, layout, chunks)
+        n01b = stage_merge_basecalls(cfg, layout, chunks, hold=n01)
+        report_basecall_plan(cfg, chunks, split_jobs, n_kept)
+    else:
+        n01 = stage_basecall(cfg, layout)
+        n01b = None
+    n_bam = n01b or n01
+    n02 = stage_demux(cfg, layout, hold=n_bam)
     # Parallel branch: dorado demux to BAM (preserves MM/ML methylation tags).
-    # Runs in parallel with s02_demux off the same s01_basecall output, then
+    # Runs in parallel with s02_demux off the same basecalls.bam, then
     # feeds s21_mijamp at the end.
-    n02b = stage_demux_bam(cfg, layout, hold=n01)
+    n02b = stage_demux_bam(cfg, layout, hold=n_bam)
     n03 = stage_rename(cfg, layout, samples, hold=n02)
     n04 = stage_filter(cfg, layout, samples, hold=n03)
     n05 = stage_subsample(cfg, layout, samples, hold=n04)
@@ -5617,7 +6048,9 @@ def main() -> None:
     n21 = stage_mijamp(cfg, layout, samples, hold=f"{n20},{n02b}")
 
     ordered = [
-        [n01], [n02], [n02b], [n03], [n04], [n05],
+        [n01],
+    ] + ([[n01b]] if n01b else []) + [
+        [n02], [n02b], [n03], [n04], [n05],
         n06_list,
         [n07], [n08], [n09], [n10], [n11], [n12],
     ] + ([[n12b]] if n12b else []) + [

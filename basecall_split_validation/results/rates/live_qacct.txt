@@ -1,0 +1,6 @@
+hostname     node703             
+jobname      s01_basecall        
+start_time   Tue Oct 20 19:48:31 2026
+end_time     Wed Oct 21 07:13:26 2026
+exit_status  0                   
+ru_wallclock 41095s

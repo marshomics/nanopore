@@ -1,0 +1,12 @@
+total 476840
+drwxrwsr-x 2 jmarsh abt3       215 Oct 21 06:26 .
+drwxrwsr-x 3 jmarsh abt3        28 Oct 21 06:00 ..
+-rw-rw-r-- 1 jmarsh abt3 101400344 Oct 21 06:26 chunk_01.bam.bad
+-rw-rw-r-- 1 jmarsh abt3 157010629 Oct 21 06:26 chunk_02.bam
+-rw-rw-r-- 1 jmarsh abt3       301 Oct 21 06:26 chunk_02.done
+-rw-rw-r-- 1 jmarsh abt3 229848616 Oct 21 06:26 chunk_03.bam
+-rw-rw-r-- 1 jmarsh abt3       301 Oct 21 06:26 chunk_03.done
+-rw-rw-r-- 1 jmarsh abt3       140 Oct 21 06:26 pod5_now.txt
+-rw-rw-r-- 1 jmarsh abt3       140 Oct 21 06:26 pod5_planned.txt
+-rw-rw-r-- 1 jmarsh abt3       389 Oct 21 06:26 summary.tsv.tmp
+d_bad_moved_done_removed=yes

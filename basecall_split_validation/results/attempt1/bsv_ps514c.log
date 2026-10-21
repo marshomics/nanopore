@@ -1,0 +1,18 @@
+/ebio/abt3/jmarsh/.bash_profile: line 12: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+/ebio/abt3/jmarsh/.bash_profile: line 13: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+running on: node514
+138: 14392  14121 Ss         06:00 00:00:00 -bash /var/spool/gridengine/execd/node514/job_scripts/6269360
+ 86931  86926 S          01:22 00:00:00                  \_ sh -c hmmscan --domtblout /tmp/jm121_metabolic_6229529_97/jm121_met0544_6229529_97_z79d00yq/s0544_b07/out/intermediate_files/dbCAN2_Files/an
+ 86935  86931 Sl         01:22 00:01:16                      \_ hmmscan --domtblout /tmp/jm121_metabolic_6229529_97/jm121_met0544_6229529_97_z79d00yq/s0544_b07/out/intermediate_files/dbCAN2_Files/anim
+ 14392  14121 Ss         06:00 00:00:00 -bash /var/spool/gridengine/execd/node514/job_scripts/6269360
+ 14555  14392 S          05:59 00:00:00  \_ /bin/sh /tmp/global2/jmarsh/code/conda_envs/nanopore/lib/R/bin/javareconf
+ 15061  14555 S          05:57 00:00:00      \_ /bin/sh /tmp/global2/jmarsh/code/conda_envs/nanopore/lib/R/bin/javareconf
+ 15063  15061 Sl         05:57 00:06:00          \_ /tmp/global2/jmarsh/code/conda_envs/nanopore/lib/R/bin/exec/R --vanilla --no-echo
+  7919   7604 Ss      03:19:00 00:00:00 -bash /var/spool/gridengine/execd/node514/job_scripts/6217938
+  8039   7919 S       03:18:59 00:00:00  \_ bash /ebio/abt3_scratch/jmarsh/software/science/gunc_gtdb214/jobs/run_gunc_batch_main.sh /ebio/abt3_scratch/jmarsh/software/science/gunc_gtdb214/batches/bat
+  8110   8039 S       03:18:59 00:00:02      \_ bash /ebio/abt3_scratch/jmarsh/software/science/gunc_gtdb214/jobs/run_gunc_batch_main.sh /ebio/abt3_scratch/jmarsh/software/science/gunc_gtdb214/batches
+ 99245   8110 S          00:39 00:00:00      |   \_ sleep 60
+  8112   8039 S       03:18:59 00:00:05      \_ /ebio/abt3/jmarsh/envs/gunc111/bin/python3.14 /ebio/abt3/jmarsh/envs/gunc111/bin/gunc run --input_file /ebio/abt3_scratch/jmarsh/software/science/gunc_g
+  8773   8112 S       03:18:57 00:00:00          \_ /ebio/abt3/jmarsh/envs/gunc111/bin/python3.14 -c from multiprocessing.resource_tracker import main;main(5)
+  8776   8112 S       03:18:57 00:00:01          \_ /ebio/abt3/jmarsh/envs/gunc111/bin/python3.14 -c import sys; from multiprocessing.forkserver import main; main(10, 11, ['__main__'], sys_argv=sys.ar
+ 28521   8112 Sl      02:44:36 21:19:29          \_ diamond blastp --query /tmp/jmarsh_gunc/gunc_6217938_815_8039/out/gene_calls/genecalls.merged.faa --threads 8 --max-target-seqs 1 --masking 0 --eval

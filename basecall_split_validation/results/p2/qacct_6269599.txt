@@ -1,0 +1,45 @@
+==============================================================
+qname        long.q              
+hostname     node515             
+group        ebio                
+owner        jmarsh              
+project      NONE                
+department   abt3                
+jobname      bsv2_g_s01b         
+jobnumber    6269599             
+taskid       undefined
+account      sge                 
+priority     0                   
+qsub_time    Wed Oct 21 06:27:24 2026
+start_time   Wed Oct 21 07:22:31 2026
+end_time     Wed Oct 21 07:22:50 2026
+granted_pe   parallel            
+slots        4                   
+failed       0    
+exit_status  0                   
+ru_wallclock 19s
+ru_utime     26.467s
+ru_stime     2.368s
+ru_maxrss    73.594KB
+ru_ixrss     0.000B
+ru_ismrss    0.000B
+ru_idrss     0.000B
+ru_isrss     0.000B
+ru_minflt    118834              
+ru_majflt    1020                
+ru_nswap     0                   
+ru_inblock   3449352             
+ru_oublock   1627200             
+ru_msgsnd    0                   
+ru_msgrcv    0                   
+ru_nsignals  0                   
+ru_nvcsw     85912               
+ru_nivcsw    17139               
+cpu          28.835s
+mem          18.508MBs
+io           2.641GB
+iow          0.000s
+maxvmem      61.793MB
+arid         undefined
+ar_sub_time  undefined
+category     -l arch=lx-amd64,h_rt=720000,h_vmem=4G -pe parallel 4

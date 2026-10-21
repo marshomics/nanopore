@@ -1,0 +1,10 @@
+# Excerpt of /ebio/abt3_scratch/jmarsh/nanopore/20261012_cm_conjugation/no_sample_id/output/stdout/s01_basecall.log
+# as read on the cluster on 2026-10-14 (session archive message 45); the file was replaced on 2026-10-14
+# by a skipped re-submission, so this record is the only copy.
+2026-10-13T06:16:42Z [OK] s01_basecall starting dorado basecaller
+[2026-10-13 06:17:01.280] [info] Calculating optimized batch size for GPU "NVIDIA RTX A5000" and model dna_r10.4.1_e8.2_400bps_sup@v5.2.0. Full benchmarking will run for this device, which may take some time. Consider using --run-batchsize-benchmarks to save these benchmarks to disk, as they can be used in future runs with --batchsize-benchmarks-file.
+[2026-10-13 06:17:01.281] [info] Calculating optimized batch size for GPU "NVIDIA RTX A5000" and model dna_r10.4.1_e8.2_400bps_sup@v5.2.0. Full benchmarking will run for this device, which may take some time. Consider using --run-batchsize-benchmarks to save these benchmarks to disk, as they can be used in future runs with --batchsize-benchmarks-file.
+[2026-10-14 04:29:48.975] [info] > Finished in (ms): 79966255
+[2026-10-14 04:29:48.977] [info] > Simplex reads basecalled: 3677033
+[2026-10-14 04:29:48.977] [info] > Basecalled @ Samples/s: 6.611923e+06
+2026-10-14T04:29:54Z [OK] s01_basecall basecalls.bam written

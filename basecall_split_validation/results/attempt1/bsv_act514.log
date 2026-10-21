@@ -1,0 +1,6 @@
+/ebio/abt3/jmarsh/.bash_profile: line 12: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+/ebio/abt3/jmarsh/.bash_profile: line 13: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+running on: node514 slots=4 jobid=6269478 ulimit_v=16777216 nproc=128
+ok
+pinned: rc=0 2 s
+unpinned: rc=124 300 s

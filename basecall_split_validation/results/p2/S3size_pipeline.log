@@ -1,0 +1,4 @@
+2026-10-21T05:29:34Z [START] s01_basecall.1 
+2026-10-21T05:29:34Z [WARN] s01_basecall.1 chunk 01: PBM28996_eebc9374_9cc5eed7_77.pod5 is 2268924568 bytes but was 2268924569 when the pipeline was generated
+2026-10-21T05:29:34Z [WARN] s01_basecall.1 chunk 01 not basecalled: 1 pod5 file(s) missing or changed; re-run generate_pipeline.py, then submit_all.sh
+2026-10-21T05:29:34Z [FAIL] s01_basecall.1 stage exited with code 1

@@ -1,0 +1,24 @@
+2026-10-21T06:26:44Z [START] s01b_merge_bam 
+2026-10-21T06:26:44Z [OK] s01b_merge_bam samtools 1.20
+2026-10-21T06:26:44Z [WARN] s01b_merge_bam 1 pod5 file(s) in /ebio/abt3_scratch/jmarsh/software/science/split_build/val/pod5_inc are not in the chunk plan, e.g. PBM28996_eebc9374_9cc5eed7_79.pod5 (no final_summary_*.txt next to the pod5 folder: the sequencing run may still be writing files); their reads would be missing. Re-run generate_pipeline.py with the same arguments (it keeps the finished chunks and adds chunks for the new files), then submit_all.sh
+2026-10-21T06:26:45Z [WARN] s01b_merge_bam basecalls.bam not written: 1 problem(s) above
+2026-10-21T06:26:45Z [FAIL] s01b_merge_bam stage exited with code 1
+2026-10-21T06:27:34Z [START] s01_basecall.2 
+2026-10-21T06:27:34Z [SKIP] s01_basecall.2 chunk 02 already basecalled (157010629 bytes)
+2026-10-21T06:27:34Z [DONE] s01_basecall.2 stage finished successfully
+2026-10-21T06:27:34Z [START] s01_basecall.3 
+2026-10-21T06:27:34Z [SKIP] s01_basecall.3 chunk 03 already basecalled (229848616 bytes)
+2026-10-21T06:27:34Z [DONE] s01_basecall.3 stage finished successfully
+2026-10-21T06:28:34Z [START] s01_basecall.4 
+2026-10-21T06:28:35Z [OK] s01_basecall.4 chunk 04: dorado basecaller on 1 pod5 files (2614256744 bytes) on node604, GPUs: NVIDIA TITAN Xp, 12288 MiB;NVIDIA TITAN Xp, 12288 MiB;NVIDIA TITAN Xp, 12288 MiB;NVIDIA TITAN Xp, 12288 MiB
+2026-10-21T06:30:34Z [START] s01_basecall.1 
+2026-10-21T06:30:34Z [SKIP] s01_basecall.1 chunk 01 already basecalled (202800688 bytes)
+2026-10-21T06:30:34Z [DONE] s01_basecall.1 stage finished successfully
+2026-10-21T07:22:15Z [OK] s01_basecall.4 chunk 04 basecalled in 3219 s (243112325 bytes)
+2026-10-21T07:22:15Z [DONE] s01_basecall.4 stage finished successfully
+2026-10-21T07:22:35Z [START] s01b_merge_bam 
+2026-10-21T07:22:35Z [OK] s01b_merge_bam samtools 1.20
+2026-10-21T07:22:40Z [OK] s01b_merge_bam concatenating 4 chunk BAMs (50214 reads)
+2026-10-21T07:22:50Z [OK] s01b_merge_bam basecalls.bam written: 50214 reads from 4 chunks (832768896 bytes); per-chunk times in /ebio/abt3_scratch/jmarsh/software/science/split_build/val/S3inc/basecalled/chunks/summary.tsv
+2026-10-21T07:22:50Z [OK] s01b_merge_bam removed the 4 chunk BAMs (basecall_split_keep_chunks: false)
+2026-10-21T07:22:50Z [DONE] s01b_merge_bam stage finished successfully

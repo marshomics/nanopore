@@ -1,0 +1,12 @@
+Generated pipeline at: /ebio/abt3_scratch/jmarsh/software/science/split_build/val/S1
+  - submit_scripts/   (58 scripts)
+  - submit_all.sh     (driver)
+  - pipeline_status.sh (status check)
+  - pipeline.log      (live, one line per event)
+  - 4 sample(s): ['Cminuta01', 'Cminuta02', 'Tube14_T002_conj', 'Tube15_T002_conj']
+
+Run with:
+  bash /ebio/abt3_scratch/jmarsh/software/science/split_build/val/S1/submit_all.sh
+
+Watch progress with:
+  tail -f /ebio/abt3_scratch/jmarsh/software/science/split_build/val/S1/pipeline.log

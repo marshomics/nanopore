@@ -1,0 +1,4 @@
+total 575868
+drwxrwsr-x  2 jmarsh abt3        35 Oct 21 07:32 .
+drwxrwsr-x 20 jmarsh abt3      4096 Oct 21 07:32 ..
+-rw-rw-r--  1 jmarsh abt3 589676791 Oct 21 09:41 basecalls.bam

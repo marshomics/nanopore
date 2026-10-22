@@ -1,0 +1,630 @@
+==============================================================
+qname        long.q              
+hostname     node517             
+group        ebio                
+owner        jmarsh              
+project      NONE                
+department   abt3                
+jobname      s02b_demux_bam      
+jobnumber    5966098             
+taskid       undefined
+account      sge                 
+priority     0                   
+qsub_time    Thu Sep  3 09:18:01 2026
+start_time   Mon Sep  7 15:48:57 2026
+end_time     Mon Sep  7 19:08:21 2026
+granted_pe   parallel            
+slots        20                  
+failed       100 : assumedly after job
+exit_status  137                  (Killed)
+ru_wallclock 11964s
+ru_utime     23.767s
+ru_stime     0.563s
+ru_maxrss    69.121KB
+ru_ixrss     0.000B
+ru_ismrss    0.000B
+ru_idrss     0.000B
+ru_isrss     0.000B
+ru_minflt    90723               
+ru_majflt    1002                
+ru_nswap     0                   
+ru_inblock   197840              
+ru_oublock   504                 
+ru_msgsnd    0                   
+ru_msgrcv    0                   
+ru_nsignals  0                   
+ru_nvcsw     10943               
+ru_nivcsw    2337                
+cpu          25369.110s
+mem          25.308TBs
+io           322.977GB
+iow          0.000s
+maxvmem      1.847GB
+arid         undefined
+ar_sub_time  undefined
+category     -l arch=lx-amd64,h_rt=720000,h_vmem=20G -pe parallel 20
+==============================================================
+qname        long.q              
+hostname     node526             
+group        ebio                
+owner        jmarsh              
+project      NONE                
+department   abt3                
+jobname      s02b_demux_bam      
+jobnumber    5978332             
+taskid       undefined
+account      sge                 
+priority     0                   
+qsub_time    Mon Sep  7 19:11:42 2026
+start_time   Mon Sep  7 19:13:05 2026
+end_time     Mon Sep  7 19:13:11 2026
+granted_pe   parallel            
+slots        20                  
+failed       0    
+exit_status  1                   
+ru_wallclock 6s
+ru_utime     21.391s
+ru_stime     0.642s
+ru_maxrss    446.895KB
+ru_ixrss     0.000B
+ru_ismrss    0.000B
+ru_idrss     0.000B
+ru_isrss     0.000B
+ru_minflt    96772               
+ru_majflt    9806                
+ru_nswap     0                   
+ru_inblock   986192              
+ru_oublock   544                 
+ru_msgsnd    0                   
+ru_msgrcv    0                   
+ru_nsignals  0                   
+ru_nvcsw     19383               
+ru_nivcsw    311                 
+cpu          22.033s
+mem          89.413MBs
+io           35.843MB
+iow          0.000s
+maxvmem      392.152MB
+arid         undefined
+ar_sub_time  undefined
+category     -l arch=lx-amd64,h_rt=720000,h_vmem=100G -pe parallel 20
+==============================================================
+qname        long.q              
+hostname     node526             
+group        ebio                
+owner        jmarsh              
+project      NONE                
+department   abt3                
+jobname      s02b_demux_bam      
+jobnumber    5978483             
+taskid       undefined
+account      sge                 
+priority     0                   
+qsub_time    Tue Sep  8 04:11:35 2026
+start_time   Tue Sep  8 04:12:44 2026
+end_time     Tue Sep  8 05:37:10 2026
+granted_pe   parallel            
+slots        20                  
+failed       0    
+exit_status  0                   
+ru_wallclock 5066s
+ru_utime     54350.056s
+ru_stime     729.791s
+ru_maxrss    15.121MB
+ru_ixrss     0.000B
+ru_ismrss    0.000B
+ru_idrss     0.000B
+ru_isrss     0.000B
+ru_minflt    31750935            
+ru_majflt    3515                
+ru_nswap     0                   
+ru_inblock   1268105200          
+ru_oublock   955775072           
+ru_msgsnd    0                   
+ru_msgrcv    0                   
+ru_nsignals  0                   
+ru_nvcsw     97294804            
+ru_nivcsw    282299              
+cpu          55079.847s
+mem          216.460TBs
+io           2.045TB
+iow          0.000s
+maxvmem      15.170GB
+arid         undefined
+ar_sub_time  undefined
+category     -l arch=lx-amd64,h_rt=720000,h_vmem=100G -pe parallel 20
+==============================================================
+qname        long.q              
+hostname     node524             
+group        ebio                
+owner        jmarsh              
+project      NONE                
+department   abt3                
+jobname      s02b_demux_bam      
+jobnumber    5978646             
+taskid       undefined
+account      sge                 
+priority     0                   
+qsub_time    Tue Sep  8 09:24:55 2026
+start_time   Tue Sep  8 09:26:43 2026
+end_time     Tue Sep  8 10:47:33 2026
+granted_pe   parallel            
+slots        20                  
+failed       0    
+exit_status  0                   
+ru_wallclock 4850s
+ru_utime     51607.486s
+ru_stime     655.341s
+ru_maxrss    15.133MB
+ru_ixrss     0.000B
+ru_ismrss    0.000B
+ru_idrss     0.000B
+ru_isrss     0.000B
+ru_minflt    7140357             
+ru_majflt    9970                
+ru_nswap     0                   
+ru_inblock   1268798400          
+ru_oublock   955770736           
+ru_msgsnd    0                   
+ru_msgrcv    0                   
+ru_nsignals  0                   
+ru_nvcsw     99425911            
+ru_nivcsw    118632              
+cpu          52262.827s
+mem          208.174TBs
+io           2.041TB
+iow          0.000s
+maxvmem      15.173GB
+arid         undefined
+ar_sub_time  undefined
+category     -l arch=lx-amd64,h_rt=720000,h_vmem=100G -pe parallel 20
+==============================================================
+qname        long.q              
+hostname     node705             
+group        ebio                
+owner        jmarsh              
+project      NONE                
+department   abt3                
+jobname      s02b_demux_bam      
+jobnumber    5978747             
+taskid       undefined
+account      sge                 
+priority     0                   
+qsub_time    Tue Sep  8 10:50:05 2026
+start_time   Tue Sep  8 11:00:27 2026
+end_time     Tue Sep  8 11:00:29 2026
+granted_pe   parallel            
+slots        20                  
+failed       0    
+exit_status  0                   
+ru_wallclock 2s
+ru_utime     19.114s
+ru_stime     0.474s
+ru_maxrss    77.723KB
+ru_ixrss     0.000B
+ru_ismrss    0.000B
+ru_idrss     0.000B
+ru_isrss     0.000B
+ru_minflt    85056               
+ru_majflt    1076                
+ru_nswap     0                   
+ru_inblock   221648              
+ru_oublock   552                 
+ru_msgsnd    0                   
+ru_msgrcv    0                   
+ru_nsignals  0                   
+ru_nvcsw     10692               
+ru_nivcsw    832                 
+cpu          19.588s
+mem          0.000Bs
+io           0.000B
+iow          0.000s
+maxvmem      0.000B
+arid         undefined
+ar_sub_time  undefined
+category     -l arch=lx-amd64,h_rt=720000,h_vmem=100G -pe parallel 20
+==============================================================
+qname        long.q              
+hostname     node524             
+group        ebio                
+owner        jmarsh              
+project      NONE                
+department   abt3                
+jobname      s02b_demux_bam      
+jobnumber    5979081             
+taskid       undefined
+account      sge                 
+priority     0                   
+qsub_time    Tue Sep  8 14:30:34 2026
+start_time   Tue Sep  8 14:32:27 2026
+end_time     Tue Sep  8 14:32:29 2026
+granted_pe   parallel            
+slots        20                  
+failed       0    
+exit_status  0                   
+ru_wallclock 2s
+ru_utime     32.215s
+ru_stime     0.352s
+ru_maxrss    70.539KB
+ru_ixrss     0.000B
+ru_ismrss    0.000B
+ru_idrss     0.000B
+ru_isrss     0.000B
+ru_minflt    89434               
+ru_majflt    158                 
+ru_nswap     0                   
+ru_inblock   36472               
+ru_oublock   536                 
+ru_msgsnd    0                   
+ru_msgrcv    0                   
+ru_nsignals  0                   
+ru_nvcsw     9796                
+ru_nivcsw    153                 
+cpu          32.566s
+mem          0.000Bs
+io           0.000B
+iow          0.000s
+maxvmem      0.000B
+arid         undefined
+ar_sub_time  undefined
+category     -l arch=lx-amd64,h_rt=720000,h_vmem=100G -pe parallel 20
+==============================================================
+qname        long.q              
+hostname     node517             
+group        ebio                
+owner        jmarsh              
+project      NONE                
+department   abt3                
+jobname      s02b_demux_bam      
+jobnumber    5980008             
+taskid       undefined
+account      sge                 
+priority     0                   
+qsub_time    Wed Sep  9 04:13:02 2026
+start_time   Wed Sep  9 04:14:36 2026
+end_time     Wed Sep  9 04:14:39 2026
+granted_pe   parallel            
+slots        20                  
+failed       0    
+exit_status  0                   
+ru_wallclock 3s
+ru_utime     22.258s
+ru_stime     0.485s
+ru_maxrss    72.816KB
+ru_ixrss     0.000B
+ru_ismrss    0.000B
+ru_idrss     0.000B
+ru_isrss     0.000B
+ru_minflt    87446               
+ru_majflt    721                 
+ru_nswap     0                   
+ru_inblock   149432              
+ru_oublock   536                 
+ru_msgsnd    0                   
+ru_msgrcv    0                   
+ru_nsignals  0                   
+ru_nvcsw     10927               
+ru_nivcsw    578                 
+cpu          22.742s
+mem          0.000Bs
+io           0.000B
+iow          0.000s
+maxvmem      0.000B
+arid         undefined
+ar_sub_time  undefined
+category     -l arch=lx-amd64,h_rt=720000,h_vmem=100G -pe parallel 20
+==============================================================
+qname        long.q              
+hostname     node517             
+group        ebio                
+owner        jmarsh              
+project      NONE                
+department   abt3                
+jobname      s02b_demux_bam      
+jobnumber    5980094             
+taskid       undefined
+account      sge                 
+priority     0                   
+qsub_time    Wed Sep  9 05:25:03 2026
+start_time   Wed Sep  9 05:26:36 2026
+end_time     Wed Sep  9 05:26:39 2026
+granted_pe   parallel            
+slots        20                  
+failed       0    
+exit_status  0                   
+ru_wallclock 3s
+ru_utime     32.345s
+ru_stime     0.476s
+ru_maxrss    74.508KB
+ru_ixrss     0.000B
+ru_ismrss    0.000B
+ru_idrss     0.000B
+ru_isrss     0.000B
+ru_minflt    89395               
+ru_majflt    0                   
+ru_nswap     0                   
+ru_inblock   40                  
+ru_oublock   536                 
+ru_msgsnd    0                   
+ru_msgrcv    0                   
+ru_nsignals  0                   
+ru_nvcsw     8869                
+ru_nivcsw    684                 
+cpu          32.821s
+mem          0.000Bs
+io           0.000B
+iow          0.000s
+maxvmem      0.000B
+arid         undefined
+ar_sub_time  undefined
+category     -l arch=lx-amd64,h_rt=720000,h_vmem=100G -pe parallel 20
+==============================================================
+qname        long.q              
+hostname     node520             
+group        ebio                
+owner        jmarsh              
+project      NONE                
+department   abt3                
+jobname      s02b_demux_bam      
+jobnumber    5987860             
+taskid       undefined
+account      sge                 
+priority     0                   
+qsub_time    Thu Sep 10 17:21:29 2026
+start_time   Fri Sep 11 09:05:22 2026
+end_time     Fri Sep 11 09:34:28 2026
+granted_pe   parallel            
+slots        20                  
+failed       0    
+exit_status  0                   
+ru_wallclock 1746s
+ru_utime     8103.674s
+ru_stime     91.971s
+ru_maxrss    15.091MB
+ru_ixrss     0.000B
+ru_ismrss    0.000B
+ru_idrss     0.000B
+ru_isrss     0.000B
+ru_minflt    4808969             
+ru_majflt    9819                
+ru_nswap     0                   
+ru_inblock   173958624           
+ru_oublock   127768496           
+ru_msgsnd    0                   
+ru_msgrcv    0                   
+ru_nsignals  0                   
+ru_nvcsw     8932305             
+ru_nivcsw    8740                
+cpu          8195.645s
+mem          38.244TBs
+io           263.919GB
+iow          0.000s
+maxvmem      15.107GB
+arid         undefined
+ar_sub_time  undefined
+category     -l arch=lx-amd64,h_rt=720000,h_vmem=100G -pe parallel 20
+==============================================================
+qname        long.q              
+hostname     node518             
+group        ebio                
+owner        jmarsh              
+project      NONE                
+department   abt3                
+jobname      s02b_demux_bam      
+jobnumber    6224867             
+taskid       undefined
+account      sge                 
+priority     0                   
+qsub_time    Tue Oct 13 08:12:05 2026
+start_time   Wed Oct 14 06:30:12 2026
+end_time     Wed Oct 14 07:30:22 2026
+granted_pe   parallel            
+slots        20                  
+failed       0    
+exit_status  0                   
+ru_wallclock 3610s
+ru_utime     22571.522s
+ru_stime     396.260s
+ru_maxrss    15.071MB
+ru_ixrss     0.000B
+ru_ismrss    0.000B
+ru_idrss     0.000B
+ru_isrss     0.000B
+ru_minflt    7890953             
+ru_majflt    1474                
+ru_nswap     0                   
+ru_inblock   286378120           
+ru_oublock   214275960           
+ru_msgsnd    0                   
+ru_msgrcv    0                   
+ru_nsignals  0                   
+ru_nvcsw     18285374            
+ru_nivcsw    289558              
+cpu          22967.782s
+mem          114.729TBs
+io           441.977GB
+iow          0.000s
+maxvmem      15.116GB
+arid         undefined
+ar_sub_time  undefined
+category     -l arch=lx-amd64,h_rt=720000,h_vmem=100G -pe parallel 20
+==============================================================
+qname        long.q              
+hostname     node526             
+group        ebio                
+owner        jmarsh              
+project      NONE                
+department   abt3                
+jobname      s02b_demux_bam      
+jobnumber    6227983             
+taskid       undefined
+account      sge                 
+priority     0                   
+qsub_time    Wed Oct 14 08:02:02 2026
+start_time   Wed Oct 14 08:03:13 2026
+end_time     Wed Oct 14 08:26:11 2026
+granted_pe   parallel            
+slots        20                  
+failed       0    
+exit_status  0                   
+ru_wallclock 1378s
+ru_utime     9993.153s
+ru_stime     124.343s
+ru_maxrss    15.038MB
+ru_ixrss     0.000B
+ru_ismrss    0.000B
+ru_idrss     0.000B
+ru_isrss     0.000B
+ru_minflt    2250114             
+ru_majflt    9953                
+ru_nswap     0                   
+ru_inblock   271782496           
+ru_oublock   198968168           
+ru_msgsnd    0                   
+ru_msgrcv    0                   
+ru_nsignals  0                   
+ru_nvcsw     5915585             
+ru_nivcsw    115236              
+cpu          10117.496s
+mem          50.153TBs
+io           437.972GB
+iow          0.000s
+maxvmem      15.079GB
+arid         undefined
+ar_sub_time  undefined
+category     -l arch=lx-amd64,h_rt=720000,h_vmem=100G -pe parallel 20
+==============================================================
+qname        long.q              
+hostname     node521             
+group        ebio                
+owner        jmarsh              
+project      NONE                
+department   abt3                
+jobname      s02b_demux_bam      
+jobnumber    6246940             
+taskid       undefined
+account      sge                 
+priority     0                   
+qsub_time    Sat Oct 17 14:07:21 2026
+start_time   Sun Oct 18 06:17:26 2026
+end_time     Sun Oct 18 06:39:28 2026
+granted_pe   parallel            
+slots        20                  
+failed       0    
+exit_status  0                   
+ru_wallclock 1322s
+ru_utime     7092.163s
+ru_stime     73.115s
+ru_maxrss    12.188MB
+ru_ixrss     0.000B
+ru_ismrss    0.000B
+ru_idrss     0.000B
+ru_isrss     0.000B
+ru_minflt    1755390             
+ru_majflt    9927                
+ru_nswap     0                   
+ru_inblock   140932968           
+ru_oublock   94691400            
+ru_msgsnd    0                   
+ru_msgrcv    0                   
+ru_nsignals  0                   
+ru_nvcsw     2930079             
+ru_nivcsw    607283              
+cpu          7165.278s
+mem          21.988TBs
+io           213.041GB
+iow          0.000s
+maxvmem      12.198GB
+arid         undefined
+ar_sub_time  undefined
+category     -l arch=lx-amd64,h_rt=720000,h_vmem=100G -pe parallel 20
+==============================================================
+qname        long.q              
+hostname     node517             
+group        ebio                
+owner        jmarsh              
+project      NONE                
+department   abt3                
+jobname      s02b_demux_bam      
+jobnumber    6263071             
+taskid       undefined
+account      sge                 
+priority     0                   
+qsub_time    Tue Oct 20 17:21:35 2026
+start_time   Wed Oct 21 07:18:30 2026
+end_time     Wed Oct 21 07:25:43 2026
+granted_pe   parallel            
+slots        20                  
+failed       0    
+exit_status  0                   
+ru_wallclock 433s
+ru_utime     1995.683s
+ru_stime     31.127s
+ru_maxrss    3.853MB
+ru_ixrss     0.000B
+ru_ismrss    0.000B
+ru_idrss     0.000B
+ru_isrss     0.000B
+ru_minflt    1071560             
+ru_majflt    9902                
+ru_nswap     0                   
+ru_inblock   36545120            
+ru_oublock   24887376            
+ru_msgsnd    0                   
+ru_msgrcv    0                   
+ru_nsignals  0                   
+ru_nvcsw     709847              
+ru_nivcsw    94795               
+cpu          2026.809s
+mem          1.322TBs
+io           52.756GB
+iow          0.000s
+maxvmem      3.872GB
+arid         undefined
+ar_sub_time  undefined
+category     -l arch=lx-amd64,h_rt=720000,h_vmem=100G -pe parallel 20
+==============================================================
+qname        long.q              
+hostname     node521             
+group        ebio                
+owner        jmarsh              
+project      NONE                
+department   abt3                
+jobname      s02b_demux_bam      
+jobnumber    6280726             
+taskid       undefined
+account      sge                 
+priority     0                   
+qsub_time    Thu Oct 22 07:24:10 2026
+start_time   Thu Oct 22 16:47:44 2026
+end_time     Thu Oct 22 17:28:11 2026
+granted_pe   parallel            
+slots        6                   
+failed       0    
+exit_status  0                   
+ru_wallclock 2427s
+ru_utime     12694.617s
+ru_stime     191.561s
+ru_maxrss    15.112MB
+ru_ixrss     0.000B
+ru_ismrss    0.000B
+ru_idrss     0.000B
+ru_isrss     0.000B
+ru_minflt    11292843            
+ru_majflt    9323                
+ru_nswap     0                   
+ru_inblock   290843520           
+ru_oublock   216819336           
+ru_msgsnd    0                   
+ru_msgrcv    0                   
+ru_nsignals  0                   
+ru_nvcsw     5802837             
+ru_nivcsw    1451343             
+cpu          12886.178s
+mem          68.882TBs
+io           475.311GB
+iow          0.000s
+maxvmem      15.130GB
+arid         undefined
+ar_sub_time  undefined
+category     -l arch=lx-amd64,h_rt=86400,h_vmem=4G -pe parallel 6

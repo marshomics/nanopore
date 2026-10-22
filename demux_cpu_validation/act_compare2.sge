@@ -1,0 +1,23 @@
+#!/bin/bash
+#$ -N dfx_act2
+#$ -j y
+#$ -o /ebio/abt3_scratch/jmarsh/software/science/demux_fix/val/act_compare2.log
+#$ -l h_rt=0:15:0,h_vmem=2G
+#$ -pe parallel 6
+# Rule R6 test A, repeated after amendment A1: the thread variables are unset as in a stage job, except
+# for the restoration run of the new line.
+GEN=/ebio/abt3_scratch/jmarsh/software/science/demux_fix/gen/new_shipped/submit_scripts/s02_demux.sh
+NEWLINE=$(grep -E '^OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 mamba activate ' $GEN)
+echo "running on: $(hostname) slots=$NSLOTS jobid=$JOB_ID ulimit_v=$(ulimit -v) nproc=$(nproc)"
+echo "new line: $NEWLINE"
+unset OPENBLAS_NUM_THREADS OMP_NUM_THREADS MKL_NUM_THREADS GOTO_NUM_THREADS
+SHOW='echo "vars: OPENBLAS=${OPENBLAS_NUM_THREADS-unset} OMP=${OMP_NUM_THREADS-unset} MKL=${MKL_NUM_THREADS-unset} GOTO=${GOTO_NUM_THREADS-unset}"'
+s=$(date +%s)
+timeout 60 bash -c ". ~/.bashrc >/dev/null 2>&1; $SHOW | sed 's/^/before_unset: /'; $NEWLINE >/dev/null 2>&1 && echo activated; $SHOW | sed 's/^/after_unset: /'"
+echo "new_unset: rc=$? $(( $(date +%s) - s )) s"
+s=$(date +%s)
+OMP_NUM_THREADS=3 timeout 60 bash -c ". ~/.bashrc >/dev/null 2>&1; $SHOW | sed 's/^/before_prior: /'; $NEWLINE >/dev/null 2>&1 && echo activated; $SHOW | sed 's/^/after_prior: /'"
+echo "new_prior: rc=$? $(( $(date +%s) - s )) s"
+s=$(date +%s)
+timeout 120 bash -c ". ~/.bashrc >/dev/null 2>&1; $SHOW | sed 's/^/before_old: /'; mamba activate nanopore >/dev/null 2>&1 && echo activated"
+echo "old: rc=$? $(( $(date +%s) - s )) s"

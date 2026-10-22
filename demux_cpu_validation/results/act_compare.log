@@ -1,0 +1,10 @@
+/ebio/abt3/jmarsh/.bash_profile: line 12: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+/ebio/abt3/jmarsh/.bash_profile: line 13: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+running on: node514 slots=6 jobid=6284853 ulimit_v=12582912 nproc=128
+new line: OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 mamba activate nanopore
+before: OPENBLAS=unset OMP=3 MKL=unset
+activated: /tmp/global2/jmarsh/code/conda_envs/nanopore
+after: OPENBLAS=unset OMP=3 MKL=unset
+new: rc=0 8 s
+activated: /tmp/global2/jmarsh/code/conda_envs/nanopore
+old: rc=0 6 s

@@ -322,10 +322,16 @@ sge_h_rt_assembly: "400:0:0"
 sge_h_vmem_gpu: "80G"
 sge_h_vmem_cpu: "20G"
 sge_h_vmem_gtdbtk: "100G"     # GTDB-Tk database is memory-hungry
-# dorado demux --sort-bam holds records in memory while sorting; a full
-# PromethION run (30M+ reads) will OOM at 20G. Bump if s02b_demux_bam dies
-# silently partway through (SGE hard-kills leave no message in the log).
-sge_h_vmem_demux_bam: "100G"
+# Demux (s02_demux FASTQ, s02b_demux_bam BAM) runs on the CPU: dorado demux only splits
+# basecalls.bam by the barcode tags written during basecalling, so neither stage requests a
+# GPU. Earlier runs here took at most 75 and 84 min and peaked at 1.6 and 15.2 GB (s02b's
+# samtools sort, ~768M per thread at 20 threads); 24 h admits standard.q as well as long.q.
+# The slot count is also the thread count of dorado demux and samtools sort (README,
+# "Demux resources and conda activation").
+sge_h_rt_demux: "24:0:0"
+sge_pe_demux: 6
+sge_h_vmem_demux: "4G"               # per slot, both demux stages
+# sge_h_vmem_demux_bam: "4G"         # per slot; overrides sge_h_vmem_demux for s02b_demux_bam
 # minimap2 index + samtools sort (default ~768M per thread x 20 threads)
 # will not fit in 20G for multi-million-read samples.
 sge_h_vmem_mapping: "100G"

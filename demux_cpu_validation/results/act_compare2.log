@@ -1,0 +1,15 @@
+/ebio/abt3/jmarsh/.bash_profile: line 12: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+/ebio/abt3/jmarsh/.bash_profile: line 13: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+running on: node519 slots=6 jobid=6284923 ulimit_v=12582912 nproc=128
+new line: OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 mamba activate nanopore
+before_unset: vars: OPENBLAS=unset OMP=unset MKL=unset GOTO=unset
+activated
+after_unset: vars: OPENBLAS=unset OMP=unset MKL=unset GOTO=unset
+new_unset: rc=0 2 s
+before_prior: vars: OPENBLAS=unset OMP=3 MKL=unset GOTO=unset
+activated
+after_prior: vars: OPENBLAS=unset OMP=3 MKL=unset GOTO=unset
+new_prior: rc=0 2 s
+before_old: vars: OPENBLAS=unset OMP=unset MKL=unset GOTO=unset
+activated
+old: rc=0 2 s

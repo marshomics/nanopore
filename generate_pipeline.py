@@ -311,11 +311,36 @@ def demux_classify_flag(cfg: dict) -> str:
     return "--no-classify"
 
 
+# Demux (s02_demux, s02b_demux_bam) runs on the CPU: dorado demux only splits basecalls.bam by the
+# barcode tags written during basecalling (demux_reclassify re-classifies, also on the CPU), so
+# neither stage requests a GPU. Values used when the config does not set them.
+DEMUX_DEFAULTS = {"sge_h_rt_demux": "24:0:0", "sge_pe_demux": 6, "sge_h_vmem_demux": "4G"}
+
+
+def demux_resources(cfg: dict, bam: bool = False) -> tuple:
+    """(h_rt, h_vmem per slot, slots) of s02_demux, or of s02b_demux_bam with bam=True, for which
+    sge_h_vmem_demux_bam, when set, overrides sge_h_vmem_demux. The slot count is also the thread
+    count of dorado demux and samtools sort."""
+    h_rt = cfg.get("sge_h_rt_demux") or DEMUX_DEFAULTS["sge_h_rt_demux"]
+    slots = int(cfg.get("sge_pe_demux") or DEMUX_DEFAULTS["sge_pe_demux"])
+    h_vmem = cfg.get("sge_h_vmem_demux") or DEMUX_DEFAULTS["sge_h_vmem_demux"]
+    if bam and cfg.get("sge_h_vmem_demux_bam"):
+        h_vmem = cfg["sge_h_vmem_demux_bam"]
+    return h_rt, h_vmem, slots
+
+
 def conda_block(env: str) -> str:
+    # Activating an environment runs its activate.d hooks. In environments with R (nanopore),
+    # activate-r-base.sh runs `R CMD javareconf`, which starts R; with a small h_vmem on a
+    # many-core node, R's multi-threaded OpenBLAS can then spin for hours before the stage logs
+    # anything (an s02_demux at 6 x 2G on a 128-core node, 2026-10-22). The prefix gives the
+    # activation one BLAS thread; bash restores the previous values when `mamba activate`
+    # returns, so the stage's own tools keep their threading.
     return textwrap.dedent(
         f"""
         . ~/.bashrc
-        mamba activate {env}
+        # one BLAS thread while activating (R CMD javareconf); README "Demux resources and conda activation"
+        OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 mamba activate {env}
         """
     ).strip()
 
@@ -955,13 +980,9 @@ def stage_merge_basecalls(cfg: dict, layout: Layout, chunks: List[List[tuple]], 
 
 def stage_demux(cfg: dict, layout: Layout, hold: str) -> str:
     name = "s02_demux"
-    body = sge_header(
-        name, layout.stdout_dir, cfg["sge_h_rt_gpu"], cfg["sge_h_vmem_gpu"],
-        cfg["sge_pe_parallel"], cfg["email"], gpu=True, gpumem=cfg["sge_gpumem"],
-        hold_jid=hold,
-    )
-    body += conda_block(cfg["conda_env_demux"]) + "\n"
-    body += cuda_block(cfg) + "\n\n"
+    h_rt, h_vmem, slots = demux_resources(cfg)
+    body = sge_header(name, layout.stdout_dir, h_rt, h_vmem, slots, cfg["email"], hold_jid=hold)
+    body += conda_block(cfg["conda_env_demux"]) + "\n\n"
     body += log_setup(name, layout) + "\n\n"
     body += textwrap.dedent(
         f"""
@@ -977,7 +998,7 @@ def stage_demux(cfg: dict, layout: Layout, hold: str) -> str:
                 --output-dir {layout.fastq_raw} \\
                 {demux_classify_flag(cfg)} \\
                 --emit-fastq \\
-                --threads {cfg['sge_pe_parallel']} \\
+                --threads {slots} \\
                 --emit-summary \\
                 {layout.bam_path}
             rc=$?
@@ -1015,11 +1036,10 @@ def stage_demux_bam(cfg: dict, layout: Layout, hold: str) -> str:
     methylation tags from basecalling) into <output>/bams/. Runs in parallel
     with s02_demux off the same s01_basecall output."""
     name = "s02b_demux_bam"
-    body = sge_header(
-        name, layout.stdout_dir, cfg["sge_h_rt_cpu"],
-        cfg.get("sge_h_vmem_demux_bam", "100G"),
-        cfg["sge_pe_parallel"], cfg["email"], hold_jid=hold,
-    )
+    h_rt, h_vmem, slots = demux_resources(cfg, bam=True)
+    if cfg.get("sge_h_vmem_demux_bam"):
+        print(f"s02b_demux_bam: sge_h_vmem_demux_bam ({h_vmem} per slot x {slots} slots) overrides sge_h_vmem_demux")
+    body = sge_header(name, layout.stdout_dir, h_rt, h_vmem, slots, cfg["email"], hold_jid=hold)
     body += conda_block(cfg["conda_env_demux"]) + "\n\n"
     body += log_setup(name, layout) + "\n\n"
     body += textwrap.dedent(
@@ -1049,7 +1069,7 @@ def stage_demux_bam(cfg: dict, layout: Layout, hold: str) -> str:
             {cfg['dorado_binary']} demux \\
                 --output-dir {layout.bams} \\
                 {demux_classify_flag(cfg)} \\
-                --threads {cfg['sge_pe_parallel']} \\
+                --threads {slots} \\
                 --emit-summary \\
                 {layout.bam_path}
             rc=$?
@@ -1082,7 +1102,7 @@ def stage_demux_bam(cfg: dict, layout: Layout, hold: str) -> str:
                     continue   # already sorted+indexed by an earlier run
                 fi
                 set +e
-                samtools sort -@ {cfg['sge_pe_parallel']} -o "${{b}}.sorting" "$b" \\
+                samtools sort -@ {slots} -o "${{b}}.sorting" "$b" \\
                     && mv -f "${{b}}.sorting" "$b" \\
                     && samtools index "$b"
                 src=$?

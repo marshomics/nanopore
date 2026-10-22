@@ -1,0 +1,45 @@
+==============================================================
+qname        long.q              
+hostname     node519             
+group        ebio                
+owner        jmarsh              
+project      NONE                
+department   abt3                
+jobname      dfx_act2            
+jobnumber    6284923             
+taskid       undefined
+account      sge                 
+priority     0                   
+qsub_time    Thu Oct 22 18:10:31 2026
+start_time   Thu Oct 22 18:10:46 2026
+end_time     Thu Oct 22 18:10:53 2026
+granted_pe   parallel            
+slots        6                   
+failed       0    
+exit_status  0                   
+ru_wallclock 7s
+ru_utime     12.653s
+ru_stime     1.361s
+ru_maxrss    65.020KB
+ru_ixrss     0.000B
+ru_ismrss    0.000B
+ru_idrss     0.000B
+ru_isrss     0.000B
+ru_minflt    228041              
+ru_majflt    2                   
+ru_nswap     0                   
+ru_inblock   280                 
+ru_oublock   1440                
+ru_msgsnd    0                   
+ru_msgrcv    0                   
+ru_nsignals  0                   
+ru_nvcsw     23790               
+ru_nivcsw    1274                
+cpu          14.013s
+mem          0.000Bs
+io           0.000B
+iow          0.000s
+maxvmem      0.000B
+arid         undefined
+ar_sub_time  undefined
+category     -q long.q@node514,long.q@node515,long.q@node516,long.q@node517,long.q@node518,long.q@node519 -l arch=lx-amd64,h_rt=900,h_vmem=2G -pe parallel 6

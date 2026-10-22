@@ -1,0 +1,10 @@
+file=RULES.md
+sha256=9b0dcca854d1cb4ffc04ac9af3906851a983de53fb2f6987ed1cddeb59b59118
+recorded_utc=2026-10-22T16:06:04Z
+mtime_utc=2026-10-22T16:05:22Z
+jobs_in_queue_named_dfx=0
+file=RULES.md (with amendment A1)
+sha256=1d8e1575f67c32732c978d95843a175cb4bcc2f5f55dd53ed85ccfb6a14aac8e
+recorded_utc=2026-10-22T16:10:31Z
+mtime_utc=2026-10-22T16:10:19Z
+jobs_in_queue_named_dfx_act2=0

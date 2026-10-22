@@ -1,0 +1,22 @@
+#!/bin/bash
+#$ -N dfx_act
+#$ -j y
+#$ -o /ebio/abt3_scratch/jmarsh/software/science/demux_fix/val/act_compare.log
+#$ -l h_rt=0:15:0,h_vmem=2G
+#$ -pe parallel 6
+# Rule R6 test A: the generated activation line against the old one, at the h_vmem of the stalled job.
+GEN=/ebio/abt3_scratch/jmarsh/software/science/demux_fix/gen/new_shipped/submit_scripts/s02_demux.sh
+NEWLINE=$(grep -E '^OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 mamba activate ' $GEN)
+echo "running on: $(hostname) slots=$NSLOTS jobid=$JOB_ID ulimit_v=$(ulimit -v) nproc=$(nproc)"
+echo "new line: $NEWLINE"
+export OMP_NUM_THREADS=3     # a value set before the activation, which must survive it
+unset OPENBLAS_NUM_THREADS MKL_NUM_THREADS
+s=$(date +%s)
+timeout 60 bash -c ". ~/.bashrc >/dev/null 2>&1
+echo \"before: OPENBLAS=\${OPENBLAS_NUM_THREADS-unset} OMP=\${OMP_NUM_THREADS-unset} MKL=\${MKL_NUM_THREADS-unset}\"
+$NEWLINE >/dev/null 2>&1 && echo \"activated: \$CONDA_DEFAULT_ENV\"
+echo \"after: OPENBLAS=\${OPENBLAS_NUM_THREADS-unset} OMP=\${OMP_NUM_THREADS-unset} MKL=\${MKL_NUM_THREADS-unset}\""
+echo "new: rc=$? $(( $(date +%s) - s )) s"
+s=$(date +%s)
+timeout 120 bash -c '. ~/.bashrc >/dev/null 2>&1; mamba activate nanopore >/dev/null 2>&1 && echo "activated: $CONDA_DEFAULT_ENV"'
+echo "old: rc=$? $(( $(date +%s) - s )) s"

@@ -1,0 +1,18 @@
+#!/bin/bash
+#$ -N dfx_compare
+#$ -j y
+#$ -o /ebio/abt3_scratch/jmarsh/software/science/demux_fix/val/compare_cpu.log
+#$ -l h_rt=1:0:0,h_vmem=8G
+#$ -pe parallel 1
+# Rule R6 test B: the CPU-node demux outputs against S1's (GPU node), plus accounting of the test jobs.
+V=/ebio/abt3_scratch/jmarsh/software/science/demux_fix/val
+VS=/ebio/abt3_scratch/jmarsh/software/science/split_build/val
+R=$V/results; mkdir -p $R
+/tmp/global2/jmarsh/code/conda_envs/sv/bin/python /ebio/abt3_scratch/jmarsh/software/nanopore/nanopore/basecall_split_validation/demux_compare.py $V/cpu1 $VS/S1 > $R/cpu1_vs_S1.json
+echo "compare rc=$?"
+cp $V/cpu1/pipeline.log $R/cpu1_pipeline.log
+for id in $(awk -F'\t' '$1 ~ /^dfx_s02/ {print $2}' $V/jobs.tsv); do qacct -j $id > $R/qacct_$id.txt 2>&1; done
+qhost -F ngpu > $R/qhost_ngpu.txt 2>&1
+cp $V/act_compare.log $R/ 2>/dev/null; cp $V/jobs.tsv $R/
+ls -la $V/cpu1/fastq_raw $V/cpu1/bams > $R/cpu1_outputs_ls.txt 2>&1
+echo "done $(date -u +%FT%TZ)"

@@ -1,0 +1,29 @@
+/ebio/abt3_scratch/jmarsh/software/science/demux_fix/val/cpu1/bams:
+total 564000
+drwxrwsr-x  2 jmarsh abt3      4096 Oct 22 16:08 .
+drwxrwsr-x 20 jmarsh abt3      4096 Oct 22 16:06 ..
+-rw-rw-r--  1 jmarsh abt3      3393 Oct 22 16:08 PBM28996_pass_barcode02_eebc9374_00000000_0.bam
+-rw-rw-r--  1 jmarsh abt3        16 Oct 22 16:08 PBM28996_pass_barcode02_eebc9374_00000000_0.bam.bai
+-rw-rw-r--  1 jmarsh abt3  65942089 Oct 22 16:08 PBM28996_pass_barcode16_eebc9374_00000000_0.bam
+-rw-rw-r--  1 jmarsh abt3        16 Oct 22 16:08 PBM28996_pass_barcode16_eebc9374_00000000_0.bam.bai
+-rw-rw-r--  1 jmarsh abt3  79151137 Oct 22 16:08 PBM28996_pass_barcode17_eebc9374_00000000_0.bam
+-rw-rw-r--  1 jmarsh abt3        16 Oct 22 16:08 PBM28996_pass_barcode17_eebc9374_00000000_0.bam.bai
+-rw-rw-r--  1 jmarsh abt3  45485977 Oct 22 16:08 PBM28996_pass_barcode18_eebc9374_00000000_0.bam
+-rw-rw-r--  1 jmarsh abt3        16 Oct 22 16:08 PBM28996_pass_barcode18_eebc9374_00000000_0.bam.bai
+-rw-rw-r--  1 jmarsh abt3  76049585 Oct 22 16:08 PBM28996_pass_barcode19_eebc9374_00000000_0.bam
+-rw-rw-r--  1 jmarsh abt3        16 Oct 22 16:08 PBM28996_pass_barcode19_eebc9374_00000000_0.bam.bai
+-rw-rw-r--  1 jmarsh abt3 296702990 Oct 22 16:08 PBM28996_pass_unclassified_eebc9374_00000000_0.bam
+-rw-rw-r--  1 jmarsh abt3        16 Oct 22 16:08 PBM28996_pass_unclassified_eebc9374_00000000_0.bam.bai
+-rw-rw-r--  1 jmarsh abt3  14155079 Oct 22 16:08 sequencing_summary.txt
+
+/ebio/abt3_scratch/jmarsh/software/science/demux_fix/val/cpu1/fastq_raw:
+total 1049256
+drwxrwsr-x  2 jmarsh abt3      4096 Oct 22 16:07 .
+drwxrwsr-x 20 jmarsh abt3      4096 Oct 22 16:06 ..
+-rw-rw-r--  1 jmarsh abt3      4145 Oct 22 16:06 PBM28996_pass_barcode02_eebc9374_00000000_0.fastq
+-rw-rw-r--  1 jmarsh abt3 127160933 Oct 22 16:06 PBM28996_pass_barcode16_eebc9374_00000000_0.fastq
+-rw-rw-r--  1 jmarsh abt3 151825474 Oct 22 16:06 PBM28996_pass_barcode17_eebc9374_00000000_0.fastq
+-rw-rw-r--  1 jmarsh abt3 100093059 Oct 22 16:06 PBM28996_pass_barcode18_eebc9374_00000000_0.fastq
+-rw-rw-r--  1 jmarsh abt3 165895306 Oct 22 16:06 PBM28996_pass_barcode19_eebc9374_00000000_0.fastq
+-rw-rw-r--  1 jmarsh abt3 515279505 Oct 22 16:06 PBM28996_pass_unclassified_eebc9374_00000000_0.fastq
+-rw-rw-r--  1 jmarsh abt3  14155079 Oct 22 16:06 sequencing_summary.txt

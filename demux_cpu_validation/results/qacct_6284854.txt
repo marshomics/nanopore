@@ -1,0 +1,45 @@
+==============================================================
+qname        long.q              
+hostname     node524             
+group        ebio                
+owner        jmarsh              
+project      NONE                
+department   abt3                
+jobname      dfx_s02_demux       
+jobnumber    6284854             
+taskid       undefined
+account      sge                 
+priority     0                   
+qsub_time    Thu Oct 22 16:06:04 2026
+start_time   Thu Oct 22 16:06:45 2026
+end_time     Thu Oct 22 16:07:01 2026
+granted_pe   parallel            
+slots        6                   
+failed       0    
+exit_status  0                   
+ru_wallclock 16s
+ru_utime     16.248s
+ru_stime     1.571s
+ru_maxrss    463.711KB
+ru_ixrss     0.000B
+ru_ismrss    0.000B
+ru_idrss     0.000B
+ru_isrss     0.000B
+ru_minflt    117418              
+ru_majflt    9840                
+ru_nswap     0                   
+ru_inblock   2137040             
+ru_oublock   2099048             
+ru_msgsnd    0                   
+ru_msgrcv    0                   
+ru_nsignals  0                   
+ru_nvcsw     34835               
+ru_nivcsw    1066                
+cpu          17.819s
+mem          2.063GBs
+io           1.159GB
+iow          0.000s
+maxvmem      409.094MB
+arid         undefined
+ar_sub_time  undefined
+category     -q long.q@node524,long.q@node525,long.q@node526,long.q@node610,standard.q@node526,standard.q@node529 -l arch=lx-amd64,h_rt=86400,h_vmem=4G -pe parallel 6

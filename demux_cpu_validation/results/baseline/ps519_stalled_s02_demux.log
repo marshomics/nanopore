@@ -1,0 +1,18 @@
+/ebio/abt3/jmarsh/.bash_profile: line 12: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+/ebio/abt3/jmarsh/.bash_profile: line 13: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+on node519 at 2026-10-22T15:30:46Z
+ 56329  56194       00:00 00:00:00    1  1904   3508  \_ grep -A12 -E job_scripts/6280725
+ 56330  56194       00:00 00:00:00    1  1584   2596  \_ cut -c1-220
+ 43492  42789       44:01 00:00:00    1  3472   4292 -bash /var/spool/gridengine/execd/node519/job_scripts/6280725
+ 44107  43492       44:00 00:00:00    1  2292   2788  \_ /bin/sh /tmp/global2/jmarsh/code/conda_envs/nanopore/lib/R/bin/javareconf
+ 45448  44107       43:58 00:00:00    1   940   2788      \_ /bin/sh /tmp/global2/jmarsh/code/conda_envs/nanopore/lib/R/bin/javareconf
+ 45450  45448       43:58 04:23:54   34 55672 12566588          \_ /tmp/global2/jmarsh/code/conda_envs/nanopore/lib/R/bin/exec/R --vanilla --no-echo
+ 37676  37327    09:23:01 00:00:00    1  2064   4688 -bash /var/spool/gridengine/execd/node519/job_scripts/6227975
+ 37934  37676    09:23:01 00:00:06    9 94372 714200  \_ python3 /ebio/abt3_scratch/jmarsh/tract_score3/gapfill/bacant/_runner/screens_runner.py run --tool bacant --unit 0349 --workers 4
+ 50064  37934       04:03 00:00:00    1  3280   7444      \_ bash -c export PATH=/ebio/abt3_scratch/jmarsh/software/science/env/annot_bacant/bin:$PATH; rm -rf /tmp/scr123_6227975_1640_bacant_shard_0349/stage/GUT253187/ru
+ 50072  50064       04:03 00:02:12    2 104764 278924      |   \_ /ebio/abt3_scratch/jmarsh/software/science/env/annot_bacant/bin/python3.9 /ebio/abt3_scratch/jmarsh/software/science/env/annot_bacant/bin/bacant --genbank
+ 72910  37934       03:17 00:00:00    1  3284   7444      \_ bash -c export PATH=/ebio/abt3_scratch/jmarsh/software/science/env/annot_bacant/bin:$PATH; rm -rf /tmp/scr123_6227975_1640_bacant_shard_0349/stage/GUT253188/ru
+ 72937  72910       03:17 00:01:14    2 107756 278752      |   \_ /ebio/abt3_scratch/jmarsh/software/science/env/annot_bacant/bin/python3.9 /ebio/abt3_scratch/jmarsh/software/science/env/annot_bacant/bin/bacant --genbank
+ 56315  72937       00:00 00:00:00    1 100076 110572      |       \_ /ebio/abt3_scratch/jmarsh/software/science/env/annot_bacant/bin/../BacAnt/Integron_Finder/software/prodigal -p meta -i /tmp/scr123_6227975_1640_bacant
+120305  37934       02:34 00:00:00    1  3264   7444      \_ bash -c export PATH=/ebio/abt3_scratch/jmarsh/software/science/env/annot_bacant/bin:$PATH; rm -rf /tmp/scr123_6227975_1640_bacant_shard_0349/stage/GUT253189/ru
+120316 120305       02:34 00:01:01    2 107404 278668      |   \_ /ebio/abt3_scratch/jmarsh/software/science/env/annot_bacant/bin/python3.9 /ebio/abt3_scratch/jmarsh/software/science/env/annot_bacant/bin/bacant --genbank

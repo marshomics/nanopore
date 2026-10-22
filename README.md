@@ -31,6 +31,8 @@ genomes in validation.
   the validations that set the defaults of these three stages
 - `basecall_split_validation/` — scripts, the pre-specified rule and result tables
   of the validation of split basecalling (see "Split basecalling across GPU nodes")
+- `demux_cpu_validation/` — scripts, rule and results of the validation of demux on the
+  CPU and of the activation prefix (see "Demux resources and conda activation")
 
 ## One-shot install (all environments)
 
@@ -425,7 +427,7 @@ to apply a stricter threshold to already-filtered samples, delete the
 ```
 s01_basecall (GPU; basecall_split_jobs > 1: an array, one GPU job per chunk of pod5 files)
   └─ [s01b_merge_bam]  (split only: checks the chunks and concatenates them; s02 and s02b then wait on it)
-  └─ s02_demux (GPU)
+  └─ s02_demux (CPU)
       └─ s03_rename
           └─ s04_filter (chopper)
               └─ s05_subsample
@@ -456,6 +458,45 @@ GTDB-Tk and CheckM2 both take the raw assemblies and neither needs the other,
 so they run in parallel. Annotation genuinely depends on classification —
 GTDB-Tk's call decides both which annotator runs and which reference proteome
 is passed to `--proteins`.
+
+## Demux resources and conda activation
+
+`s02_demux` (FASTQ) and `s02b_demux_bam` (BAM) run on the CPU. With `--no-classify`, dorado demux only
+splits `basecalled/basecalls.bam` by the barcode tags written during basecalling (with
+`demux_reclassify: true` it re-classifies the reads, also on the CPU), so demux needs no GPU and
+neither stage requests one or sets CUDA paths. Three keys set their resources; the slot count is also
+the thread count of `dorado demux` and of `samtools sort` in `s02b_demux_bam`.
+
+| key | shipped | when absent | meaning |
+|---|---|---|---|
+| `sge_h_rt_demux` | `"24:0:0"` | `"24:0:0"` | run-time limit; up to 24 h admits standard.q as well as long.q |
+| `sge_pe_demux` | `6` | `6` | slots, and threads of dorado demux and samtools sort |
+| `sge_h_vmem_demux` | `"4G"` | `"4G"` | per slot, both stages |
+| `sge_h_vmem_demux_bam` | not set | `sge_h_vmem_demux` | per slot, `s02b_demux_bam` only; the generator prints a note when it is set |
+
+Before this change `s02_demux` asked for a 20 GB GPU, 20 slots × 80G and 200 h, and `s02b_demux_bam`
+for 20 slots × 100G and 200 h, so both could start only on a long.q node with 20 free slots, and
+`s02_demux` only where a 24 GB card was free as well. The scheduler's records of the earlier runs
+here show what they use: `s02_demux` 8 runs, at most 1 h 14 min and 1.6 GB; `s02b_demux_bam` 8 runs, at most 1 h 24 min and 15.2 GB (its `samtools sort` at 20 threads, ~768M each). Configs from before this change still set
+`sge_h_vmem_demux_bam: "100G"`, which at 6 slots requests 600G; delete that line to use
+`sge_h_vmem_demux`.
+
+Every stage activates its conda environment with
+`OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 mamba activate <env>`. Activation runs the
+environment's `activate.d` hooks, and in environments with R (`nanopore`) one of them runs
+`R CMD javareconf`, which starts R. With a small `h_vmem` on a many-core node, R's multi-threaded
+OpenBLAS sometimes spins indefinitely before the stage logs anything. On 2026-10-22 an `s02_demux`
+at 6 × 2G on node519 (128 cores) spent 43 min 58 s in that step, with 4 h 23 min of CPU on 34 threads and 12.0 GiB reserved, at its 12 GiB address-space limit; in an earlier test on node514, activation
+without the prefix did not finish within 300 s and with it took 2 s, in the same job. The
+prefix applies to the activation only: bash restores the three variables when `mamba activate`
+returns, so each stage's own tools keep their threading.
+
+Rule R6 (`demux_cpu_validation/RULES.md`, fixed before the runs, with one dated amendment) tested both:
+
+| test | result |
+|---|---|
+| activation on a 128-core node at 6 × 2G | on node519 the generated line activated in 2 s with the thread variables unset and in 2 s with `OMP_NUM_THREADS=3`, and left them as they were. The line without the prefix also finished, in 2 s: the stall is intermittent and did not recur on demand, so this test shows that the prefix is harmless, not that it prevents the stall |
+| `s02_demux` and `s02b_demux_bam` on a node without GPUs, on rule R5's S1 basecalls | `s02_demux` ran on node524 (no GPU) in 16 s, peak 0.4 GB; `s02b_demux_bam` ran on node524 (no GPU) in 1 min, peak 1.0 GB; both exited 0 and gave the same 6 FASTQ files (36960 reads) and 6 BAMs (36960 reads), with the same read ids per file, as S1's runs on GPU nodes |
 
 ## Split basecalling across GPU nodes (s01_basecall + s01b_merge_bam)
 

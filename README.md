@@ -68,9 +68,30 @@ rm "dorado-${DORADO_VER}-linux-x64.tar.gz"
 mamba create -n nanopore $CHANNELS --yes \
     chopper flye minimap2 samtools
 
-# === 2. autocycler — autocycler + 8 assemblers ===
-mamba create -n autocycler $CHANNELS --yes \
-    autocycler canu flye metamdbg miniasm necat nextdenovo plassembler raven
+# === 2. autocycler — Autocycler 0.8.1 and the 8 assemblers of s06 ===
+# `autocycler helper <assembler>` stops with "required program '...' not found in $PATH"
+# unless every program it calls is installed: miniasm needs minipolish, minimap2 and racon;
+# nextdenovo needs nextpolish; plassembler needs dnaapler (not a dependency of the
+# plassembler package), chopper, fastp, mash, raven, samtools and unicycler, and its
+# database (below). Install the Raven assembler as `raven-assembler`: the conda package
+# `raven` is an unrelated Python package whose `raven` command replaces the assembler's.
+# Autocycler 0.8.1 (2026-11-12) is the latest release; the other minimum versions are those
+# of Autocycler's own environment file for 0.8.1.
+mamba create -n autocycler --override-channels -c conda-forge -c bioconda --yes \
+    "autocycler>=0.8.1" "canu>=2.3" "flye>=2.9.6" "metamdbg>=1.4" "miniasm>=0.3" \
+    "minimap2>=2.31" "minipolish>=0.2.1" "racon>=1.5.0" "necat>=0.0.1_update20200803" \
+    "nextdenovo>=2.5.2" "nextpolish>=1.4.1" "plassembler>=1.8.3" dnaapler \
+    "raven-assembler>=1.8.3"
+
+# Plassembler's database goes in $CONDA_PREFIX/plassembler_db, where the helper looks for it
+# (or set PLASSEMBLER_DB to its folder):
+mamba activate autocycler
+plassembler download -d "$CONDA_PREFIX/plassembler_db"
+# On 2026-12-01 Zenodo refused this download from the institute network (HTTP 403,
+# "unusual traffic from your network"). If it does, copy the two database files (461 MB):
+#   mkdir -p "$CONDA_PREFIX/plassembler_db"
+#   cp /ebio/abt3_scratch/jmarsh/dbs/plassembler_db/plsdb_2023_11_03_v2.* "$CONDA_PREFIX/plassembler_db/"
+mamba deactivate
 
 # === 3. prokka — Bakta annotation ===
 # Env name is 'prokka' for back-compat; the actual tool installed is Bakta.
@@ -144,6 +165,24 @@ for env in nanopore autocycler prokka gtdbtk3 mmseqs checkm2 mijamp sv snv clair
         echo "[ERR] env $env not created"
     fi
 done
+
+# autocycler env: every program the eight `autocycler helper` assemblers check for, the Raven
+# assembler (not the Python package `raven`), and the Plassembler database
+mamba run -n autocycler bash -c '
+    for p in autocycler canu flye metaMDBG miniasm minipolish minimap2 racon necat nextDenovo \
+             nextPolish plassembler chopper dnaapler fastp mash raven samtools unicycler; do
+        command -v "$p" > /dev/null && echo "[OK]  autocycler: $p" || echo "[ERR] autocycler: $p not found"
+    done
+    if raven --help 2>&1 | grep -q -- --graphical-fragment-assembly; then
+        echo "[OK]  autocycler: raven is the Raven assembler"
+    else
+        echo "[ERR] autocycler: raven is not the Raven assembler (mamba remove -n autocycler raven; mamba install -n autocycler raven-assembler)"
+    fi
+    if ls "$CONDA_PREFIX"/plassembler_db/*.msh > /dev/null 2>&1; then
+        echo "[OK]  autocycler: Plassembler database in $CONDA_PREFIX/plassembler_db"
+    else
+        echo "[ERR] autocycler: no Plassembler database in $CONDA_PREFIX/plassembler_db"
+    fi'
 ```
 
 Notes / caveats:
@@ -155,9 +194,10 @@ Notes / caveats:
   `<dorado_bin> download --model dna_r10.4.1_e8.2_400bps_sup@v5.2.0`.
   The pipeline's `basecall_model` and `mod_models` paths must point to
   wherever you put them.
-- `nextdenovo`, `plassembler`, and `metamdbg` are occasionally flaky on
-  bioconda — if `mamba create` fails for the `autocycler` env, install the
-  difficult tool into its own env or use the upstream install instructions.
+- If `mamba create` fails for the `autocycler` env, compare with Autocycler's own
+  environment file (`pipelines/Conda_environment_file_by_Ryan_Wick/environment.yml` in
+  its repository). Keep every program in the one env: the helpers look for them on the
+  PATH of the `autocycler` env, and the check above lists any that are missing.
 - The default `gtdbtk` db is huge. If your `/scratch` quota is tight, use
   the lite db (`download-db.sh --lite`) at the cost of less-precise species
   assignments.
@@ -307,7 +347,7 @@ What each stage looks at to decide whether to skip:
 | `s03_rename`      | `fastq/<sample>.fastq` exists                                                   |
 | `s04_filter`      | `fastq_filtered/<sample>.fastq` exists                                          |
 | `s05_subsample`   | `autocycler/<sample>/sample_04.fastq` exists (all four subsamples present)      |
-| `s06_assemble_*`  | `autocycler/assemblies/<sample>_<asm>_<sub>.fasta` exists per command           |
+| `s06_assemble_*`  | `autocycler/assemblies/<sample>_<asm>_<sub>.fasta` is non-empty, or `<sample>_<asm>_<sub>.done` exists (below) |
 | `s07_organize`    | `assemblies_fasta/<sample>/<file>.fasta` exists per file                        |
 | `s08_compress`    | `autocycler/<sample>/input_assemblies.fasta` exists                             |
 | `s09_cluster`     | `autocycler/<sample>/clustering/` exists                                        |
@@ -324,6 +364,17 @@ What each stage looks at to decide whether to skip:
 | `s20_report`      | `reports/report.html` regenerated each run                                      |
 | `s02b_demux_bam`  | any `bams/*.bam` exists                                                         |
 | `s21_mijamp`      | `mijamp/<sample>/` exists and non-empty                                         |
+
+`autocycler helper` exits 0 even when its assembler fails, and `s06_assemble_*` then writes the
+`.done` marker for the empty result too (it exists for Plassembler when a sample has no plasmids),
+so a re-run skips that assembly. After fixing the `autocycler` env, delete the markers that have no
+assembly before running `submit_all.sh` again (this also repeats runs that rightly produced
+nothing, such as Plassembler on a sample without plasmids):
+
+```bash
+cd <output-dir>/autocycler/assemblies
+for d in *.done; do [ -s "${d%.done}.fasta" ] || rm -v "$d"; done
+```
 
 To **force** re-run for one sample, delete its output for the stage you
 want to redo. For example, to retry compress + everything downstream for

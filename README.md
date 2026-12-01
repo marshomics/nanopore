@@ -55,7 +55,7 @@ CHANNELS="-c bioconda -c conda-forge"
 # === 1. nanopore — dorado (external), chopper, flye ===
 # Dorado is distributed as a Linux binary by ONT, not on conda.
 # Pick the version that matches the basecall model you're using.
-DORADO_VER=1.3.1
+DORADO_VER=2.2.0
 cd "$SOFTWARE_DIR"
 wget "https://cdn.oxfordnanoportal.com/software/analysis/dorado-${DORADO_VER}-linux-x64.tar.gz"
 tar -xzf "dorado-${DORADO_VER}-linux-x64.tar.gz"

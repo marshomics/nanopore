@@ -21,7 +21,7 @@ kit_name: SQK-NBD114-24
 # Remember to delete fastq_raw/, bams/ and everything downstream first, or the
 # resume guards will skip the demux stages entirely.
 demux_reclassify: false
-demux_kit_name: "SQK-NBD114-24"        # defaults to kit_name above when left empty
+demux_kit_name: "SQK-RBK114-24"        # defaults to kit_name above when left empty
 
 # ---------- CUDA (used during basecall + demux) ----------
 cuda_dir: /ebio/abt3_projects/software

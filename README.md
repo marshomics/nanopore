@@ -33,6 +33,8 @@ genomes in validation.
   of the validation of split basecalling (see "Split basecalling across GPU nodes")
 - `demux_cpu_validation/` — scripts, rule and results of the validation of demux on the
   CPU and of the activation prefix (see "Demux resources and conda activation")
+- `gpu_host_validation/` — scripts, rule and results of the validation of the GPU-host
+  exclusion for basecalling (see "GPU hosts for basecalling")
 
 ## One-shot install (all environments)
 
@@ -531,7 +533,7 @@ node; as many run at once as there are free GPU nodes, and the rest queue.
 | key | shipped | when absent | meaning |
 |---|---|---|---|
 | `basecall_split_jobs` | `32` | `1` | number of GPU jobs; `1` = one job over the whole folder and no `s01b` |
-| `basecall_split_gpumem` | `"12G"` | `sge_gpumem` | `gpumem` request of each job; 12G admits the 12 GB cards as well as the 24 and 80 GB ones |
+| `basecall_split_gpumem` | `"12G"` | `sge_gpumem` | `gpumem` request of each job; 12G admits the 12 GB cards as well as the 24 and 80 GB ones (and the 11 GB cards, which advertise 12G; `basecall_exclude_hosts` keeps the jobs off those) |
 | `basecall_split_h_rt` | `"24:0:0"` | `sge_h_rt_gpu` | run-time limit of each job; up to 24 h admits standard.q as well as long.q |
 | `basecall_split_slots` | `4` | `sge_pe_parallel` | slots of each job; dorado keeps ~4.5 cores busy, and the 12 GB nodes rarely have more free |
 | `basecall_split_h_vmem` | `"80G"` | `sge_h_vmem_gpu` | per slot; must stay large (below) |
@@ -543,13 +545,13 @@ node; as many run at once as there are free GPU nodes, and the rest queue.
 | nodes | queue | cards per node | pod5 per hour (sup v5.2 + 4mC_5mC + 6mA) | one 14.2 GB chunk |
 |---|---|---|---|---|
 | node514–519 | long.q | 2 × 24 GB | 20.5 GB/h (run 20261012 on 2 × RTX A5000: 455.8 GB in 22.2 h) | 0.7 h |
-| node520–523, node701–705 | long.q | 3–4 × 11–12 GB | 6.8 GB/h (run 20261020 on node703, 3 × RTX 2080 Ti: 77.3 GB in 11.4 h) | 2.1 h |
+| node520–523, node701–705 | long.q | 2–4 × RTX 2080 Ti, 11 GB | 6.8 GB/h with dorado 2.1.2 (run 20261020 on node703, 3 × RTX 2080 Ti: 77.3 GB in 11.4 h); excluded by default, since dorado 2.2.0 does not start there ("GPU hosts for basecalling") | 2.1 h |
 | node601–609 | standard.q (≤ 24 h) | 4 × TITAN Xp 12 GB | 2.9 GB/h (measured in the validation) | 4.9 h |
 | node527, node528 | standard.q (≤ 24 h) | 1–2 × 80 GB | not measured | |
 
 - For this run's 455.8 GB, `basecall_split_jobs: 32` makes chunks of 11.7–17.5 GB (2–3 pod5
   files each). With enough free GPU nodes the basecalling ends when the slowest chunk does: the largest
-  chunk takes about 0.9 h on a 24 GB node, 2.6 h on an 11–12 GB long.q node and 6.0 h on a
+  chunk takes about 0.9 h on a 24 GB node, 2.6 h on an RTX 2080 Ti node (excluded by default) and 6.0 h on a
   TITAN Xp node. The production run's single job took 22.2 h on a 24 GB node; on an RTX 2080 Ti node
   one job would take about 67 h.
 - On the validation data (6.47 GB, one TITAN Xp node class), one job took 2 h 13 min
@@ -595,6 +597,84 @@ single-job arm S1′ ran on the same node class (TITAN Xp).
 | against the production single-job BAM (other hardware) | R5 asks for the same parent reads, and this is not met: 1 parent read is only in S3 (35 bases, mean Q 3.98) and 1 only in production (177 bases, Q 7.45). S1 differs from production in exactly the same reads, parent reads and fields, so the GPU hardware causes this, not the split. Across hardware none of the 36833 shared reads has an identical record (SEQ differs in 35020, QUAL in 36830) |
 
 Scripts, the rule and the result tables are in `basecall_split_validation/`.
+
+## GPU hosts for basecalling
+
+The RTX 2080 Ti hosts (node520–523, node701–705) have 11 GB cards (11,264 MiB) but advertise
+`gpumem=12.000G`, like the 12 GB TITAN Xp hosts, so a `gpumem` request cannot keep a job off them.
+dorado 2.2.0 does not start the sup v5.2.0 + 4mC_5mC + 6mA model set on these cards: it exits after a
+few seconds with `[error] Failed to determine safe batch size. Less than 1GB GPU memory available.`,
+although 11,005 MiB are free. In run 20250430_1510, 14 of the 25 chunk jobs failed this way (10 on
+node701, 4 on node520); the other 11 ran on TITAN Xp and A100 hosts and finished. In repeated probes
+with this model set on node701 and node520 (2026-11-30), dorado 2.2.0 failed 7 of 7 times and 2.1.2 ran
+8 of 9 times (once it aborted with exit 134).
+
+`basecall_exclude_hosts` lists the hosts that `s01_basecall` does not run on: the single job and every
+chunk job, the only jobs that request a GPU. The generator writes them into the job header,
+
+```
+#$ -l h=!node520&!node521&!node522&!node523&!node701&!node702&!node703&!node704&!node705
+```
+
+and prints them (`s01_basecall: excluded GPU hosts (basecall_exclude_hosts): node520, ...`). The
+shipped config lists these nine hosts, a config without the key gets the same nine, and `[]` lets
+basecalling use every GPU host. The exclusion costs capacity. With dorado 2.1.2 (the shipped
+`dorado_binary`), the split run of 20261020 basecalled 9 of its 32 chunks on these hosts, all of which
+finished, at 5.1–9.0 GB/h against 2.9–3.0 GB/h on the TITAN Xp hosts. If you basecall with 2.1.2,
+`basecall_exclude_hosts: []` gets them back, with the occasional abort seen in the probes; in a split
+run, `submit_all.sh` then repeats only the failed chunk.
+
+A run generated before this change keeps its old scripts. Once its jobs have left the queue (or after
+`qdel`), re-run `generate_pipeline.py` with the same arguments and then `submit_all.sh`: finished
+chunks are kept, and only the missing ones are basecalled, now off these hosts.
+
+### Hosts
+
+| hosts | queue | cards | memory per card | `gpumem` advertised | basecalling |
+|---|---|---|---|---|---|
+| node514–519 | long.q | 2 × RTX A5000 | 24,564 MiB | 24G | yes |
+| node520, node523, node703 | long.q | 3 × RTX 2080 Ti | 11,264 MiB | 12G | excluded |
+| node521, node522, node701, node702 | long.q | 2 × RTX 2080 Ti | 11,264 MiB | 12G | excluded |
+| node704 | long.q | not measured | | 12G | excluded |
+| node705 | long.q | 4 × RTX 2080 Ti | 11,264 MiB | 12G | excluded |
+| node527 | standard.q (≤ 24 h) | 2 × A100 80GB | 81,920 MiB | 80G | yes |
+| node528 | standard.q (≤ 24 h) | 1 × A100 80GB | 81,920 MiB | 80G | yes |
+| node601–609 | standard.q (≤ 24 h) | 4 × TITAN Xp | 12,288 MiB | 12G | yes |
+
+The cards are from `nvidia-smi` on each host on 2026-12-01, except node516, node606 and node703, which
+were full that day and are taken from the cards that the split run of 20261020 logged on them
+(2026-10-22). node704 could not be measured; it advertises the same `gpumem` and queue as its
+neighbours and is excluded as a precaution. Delete it from the list if its cards turn out to be larger.
+standard.q accepts at most 24 h, so the single job, at `sge_h_rt_gpu: "200:0:0"`, runs only on
+node514–519.
+
+### When dorado runs out of GPU memory
+
+When dorado exits with "Less than 1GB GPU memory available" or "CUDA out of memory", `s01_basecall`
+adds a WARN line to `pipeline.log` that names the host and its cards:
+
+```
+[WARN] s01_basecall.1 dorado could not get enough GPU memory on node523 (3 NVIDIA GeForce RTX 2080 Ti, 11264 MiB): if these cards are too small for the model set, add the host to basecall_exclude_hosts and re-run generate_pipeline.py; on large cards, raise the h_vmem request (README "GPU hosts for basecalling")
+```
+
+On cards of 12 GB or more, "CUDA out of memory" came from too small an `h_vmem` in the tests here
+(see "GPU nodes and run time").
+
+### Validation
+
+Rule R7 (`gpu_host_validation/RULES.md`) was fixed before the tests, with one dated amendment (A1).
+A1 counts the queues' run-time limits in the scheduler check and records a bug that the first run
+found: where `nvidia-smi` is missing, the WARN function's call to it ended the script (`set -e`). That
+is fixed, and the tests were run again.
+
+| check | result |
+|---|---|
+| generated scripts | for the run, disabled, split and shipped configs, every file the new generator writes is byte-identical to the merged HEAD's, except `s01_basecall.sh`, which only gains the two header lines, the WARN function (11 lines) and its one call; with `[]` the header lines are absent; all 652 scripts pass `bash -n` |
+| scheduler (`qsub -w v`, nothing submitted) | 5 generated `s01_basecall.sh` × 26 GPU queue instances: all 130 verdicts as expected from the exclusion, the queue's `h_rt` and the host's `gpumem`. The two 12G scripts that exclude the nine hosts were refused on each of them with "offers only qf:hostname=<host>" (18 of 18); the run config's 20G single job was refused there for `gpumem` before the exclusion was evaluated (9); the scripts with `[]` were never refused for the host name |
+| WARN line | dorado 2.2.0 without exclusion: the single job on node705 and chunk 1 of a split run on node523 exited 1 with "Less than 1GB GPU memory available" and logged the WARN line with host and cards; a single job with a model path that does not exist (dorado 2.1.2, node605, exit 134) logged none; on a log whose GPU-memory message precedes the current run, the function logs nothing |
+| hosts | 25 of 26 GPU hosts measured (above); the cards are below 12,288 MiB on exactly the excluded hosts that were measured |
+
+Scripts, the rule and the results are in `gpu_host_validation/`.
 
 ## Annotation: Bakta, Prokka, and --proteins
 

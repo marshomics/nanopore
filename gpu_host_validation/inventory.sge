@@ -1,0 +1,6 @@
+#!/bin/bash
+#$ -j y
+#$ -l h_rt=0:03:0,h_vmem=500M
+#$ -pe parallel 1
+echo "host=$(hostname)"
+nvidia-smi --query-gpu=index,name,memory.total --format=csv,noheader

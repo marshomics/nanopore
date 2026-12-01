@@ -263,6 +263,7 @@ def sge_header(
     gpumem: str = "20G",
     hold_jid: str | None = None,
     array_tasks: int | None = None,
+    exclude_hosts: List[str] | None = None,
 ) -> str:
     # An array job writes one log per task; SGE substitutes $TASK_ID in -o.
     log_name = f"{job_name}.$TASK_ID" if array_tasks else job_name
@@ -282,6 +283,9 @@ def sge_header(
         lines.append(f"#$ -t 1-{array_tasks}")
     if gpu:
         lines += [f"#$ -l gpumem={gpumem}", "#$ -l gpu=1"]
+    if exclude_hosts:
+        lines += ['# GPU hosts excluded from basecalling (basecall_exclude_hosts; README "GPU hosts for basecalling")',
+                  "#$ -l h=" + "&".join("!" + h for h in exclude_hosts)]
     if hold_jid:
         lines.append(f"#$ -hold_jid {hold_jid}")
     return "\n".join(lines) + "\n"
@@ -524,16 +528,75 @@ def write_script(path: Path, body: str) -> None:
 
 # ---- s01 basecall --------------------------------------------------------
 
+# GPU hosts that s01_basecall (the single job and every chunk job) must not use when the config has no
+# basecall_exclude_hosts key. node520-523 and node701-705 carry 11 GB RTX 2080 Ti cards (11,264 MiB;
+# node704 not measured) but advertise gpumem=12G, so the gpumem request cannot keep jobs off them, and
+# dorado 2.2.0 exits at start-up there for sup@v5.2.0 with the 4mC_5mC and 6mA models ("Less than 1GB
+# GPU memory available"; README "GPU hosts for basecalling").
+BASECALL_EXCLUDE_HOSTS_DEFAULT = ["node520", "node521", "node522", "node523",
+                                  "node701", "node702", "node703", "node704", "node705"]
+
+
+def basecall_exclude_hosts(cfg: dict) -> List[str]:
+    """Hosts excluded from s01_basecall: basecall_exclude_hosts (a list, or names separated by commas or
+    spaces; an empty list or empty value excludes none), or BASECALL_EXCLUDE_HOSTS_DEFAULT without the key."""
+    v = cfg.get("basecall_exclude_hosts", BASECALL_EXCLUDE_HOSTS_DEFAULT)
+    if v is None:
+        v = []
+    if isinstance(v, str):
+        v = v.replace(",", " ").split()
+    if not isinstance(v, list):
+        raise SystemExit(f"basecall_exclude_hosts must be a list of host names, got {v!r}")
+    hosts = []
+    for h in v:
+        h = str(h).strip()
+        if not h or not all(ch.isalnum() or ch in "._-" for ch in h):
+            raise SystemExit(f"basecall_exclude_hosts: {h!r} is not a host name")
+        if h not in hosts:
+            hosts.append(h)
+    return hosts
+
+
+def report_basecall_hosts(cfg: dict) -> None:
+    hosts = basecall_exclude_hosts(cfg)
+    origin = "basecall_exclude_hosts" if "basecall_exclude_hosts" in cfg else "default; set basecall_exclude_hosts to change"
+    if hosts:
+        print(f"s01_basecall: excluded GPU hosts ({origin}): {', '.join(hosts)}")
+    else:
+        print("s01_basecall: no GPU hosts excluded (basecall_exclude_hosts is empty)")
+
+
+def gpu_memory_hint_block() -> str:
+    """Bash function for s01_basecall: after a failed dorado run, say when dorado reported that it could
+    not get GPU memory, which points at the host's cards (or h_vmem), not at the data."""
+    return textwrap.dedent(
+        """
+        gpu_memory_hint() {
+            # grep without -q reads all of tail's output, so pipefail cannot turn a match into a miss
+            if tail -n +"$(( ${STAGE_LOG_START_LINE:-0} + 1 ))" "$STAGE_LOG" 2>/dev/null \\
+                | grep -E 'Less than 1GB GPU memory available|CUDA out of memory' > /dev/null; then
+                local cards
+                # || cards="": the hint must not end a set -e / pipefail script where nvidia-smi is missing
+                cards=$(nvidia-smi --query-gpu=name,memory.total --format=csv,noheader 2>/dev/null | sort | uniq -c | sed 's/^ *//' | paste -sd ';' -) || cards=""
+                log_event WARN "dorado could not get enough GPU memory on $(hostname) (${cards:-GPUs not reported}): if these cards are too small for the model set, add the host to basecall_exclude_hosts and re-run generate_pipeline.py; on large cards, raise the h_vmem request (README \\"GPU hosts for basecalling\\")"
+            fi
+        }
+        """
+    ).strip()
+
+
 def stage_basecall(cfg: dict, layout: Layout) -> str:
     name = "s01_basecall"
     mod_models = ",".join(cfg["mod_models"])
     body = sge_header(
         name, layout.stdout_dir, cfg["sge_h_rt_gpu"], cfg["sge_h_vmem_gpu"],
         cfg["sge_pe_parallel"], cfg["email"], gpu=True, gpumem=cfg["sge_gpumem"],
+        exclude_hosts=basecall_exclude_hosts(cfg),
     )
     body += conda_block(cfg["conda_env_basecall"]) + "\n"
     body += cuda_block(cfg) + "\n\n"
     body += log_setup(name, layout) + "\n\n"
+    body += gpu_memory_hint_block() + "\n\n"
     body += textwrap.dedent(
         f"""
         mkdir -p {layout.basecalled}
@@ -553,6 +616,7 @@ def stage_basecall(cfg: dict, layout: Layout) -> str:
             set -e
             if [ $rc -ne 0 ]; then
                 log_event WARN "dorado basecaller exited with code $rc"
+                gpu_memory_hint
                 STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
                 rm -f {layout.bam_path}
                 exit $rc
@@ -708,13 +772,14 @@ def stage_basecall_split(cfg: dict, layout: Layout, chunks: List[List[tuple]]) -
         int(cfg.get("basecall_split_slots") or cfg["sge_pe_parallel"]),
         cfg["email"], gpu=True,
         gpumem=str(cfg.get("basecall_split_gpumem") or cfg["sge_gpumem"]),
-        array_tasks=n,
+        array_tasks=n, exclude_hosts=basecall_exclude_hosts(cfg),
     )
     body += conda_block(cfg["conda_env_basecall"]) + "\n"
     body += cuda_block(cfg) + "\n\n"
     # Each task logs under its own stage name (s01_basecall.<task>), so
     # pipeline_status.sh lists the chunks that are still running.
     body += log_setup(name + ".${SGE_TASK_ID}", layout) + "\n\n"
+    body += gpu_memory_hint_block() + "\n\n"
     body += textwrap.dedent(
         f"""
         TASK="${{SGE_TASK_ID:-}}"
@@ -782,6 +847,7 @@ def stage_basecall_split(cfg: dict, layout: Layout, chunks: List[List[tuple]]) -
             t1=$(date +%s)
             if [ $rc -ne 0 ] || [ ! -s "$CHUNK_BAM.partial" ]; then
                 log_event WARN "dorado basecaller exited with code $rc on chunk $CH"
+                gpu_memory_hint
                 rm -f "$CHUNK_BAM.partial"
                 rm -rf "$LINKS"
                 exit $(( rc == 0 ? 1 : rc ))
@@ -6014,6 +6080,7 @@ def main() -> None:
     else:
         n01 = stage_basecall(cfg, layout)
         n01b = None
+    report_basecall_hosts(cfg)
     n_bam = n01b or n01
     n02 = stage_demux(cfg, layout, hold=n_bam)
     # Parallel branch: dorado demux to BAM (preserves MM/ML methylation tags).

@@ -1,0 +1,7 @@
+run	69	68	submit_scripts/s01_basecall.sh	2	11	1	0	0	ok
+disabled	59	58	submit_scripts/s01_basecall.sh	2	11	1	0	0	ok
+run_split	71	70	submit_scripts/s01_basecall.sh	2	11	1	0	0	ok
+shipped	70	69	submit_scripts/s01_basecall.sh	2	11	1	0	0	ok
+new_empty	-	-	-	0	present	-	-	-	ok
+new_single12_empty	-	-	-	0	present	-	-	-	ok
+failures=0

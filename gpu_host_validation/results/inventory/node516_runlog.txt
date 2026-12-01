@@ -1,0 +1,2 @@
+# first line of /ebio/abt3_scratch/jmarsh/nanopore/20261020_Jan_Conjugation/output2/pipeline.log that records the GPUs of node516 (an s01_basecall chunk job, 2026-10-22)
+2026-10-22T05:50:07Z [OK] s01_basecall.5 chunk 05: dorado basecaller on 3 pod5 files (13715799496 bytes) on node516, GPUs: NVIDIA RTX A5000, 24564 MiB;NVIDIA RTX A5000, 24564 MiB

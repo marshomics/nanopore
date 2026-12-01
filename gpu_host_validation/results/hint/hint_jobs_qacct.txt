@@ -1,0 +1,27 @@
+qname        long.q              
+hostname     node705             
+jobname      gph_t1              
+taskid       undefined
+start_time   Tue Dec  1 08:09:27 2026
+end_time     Tue Dec  1 08:09:48 2026
+failed       0    
+exit_status  1                   
+
+qname        long.q              
+hostname     node523             
+jobname      gph_t3              
+taskid       1                   
+start_time   Tue Dec  1 08:09:27 2026
+end_time     Tue Dec  1 08:09:47 2026
+failed       0    
+exit_status  1                   
+
+qname        standard.q          
+hostname     node605             
+jobname      gph_t2              
+taskid       undefined
+start_time   Tue Dec  1 08:09:27 2026
+end_time     Tue Dec  1 08:09:32 2026
+failed       0    
+exit_status  134                  (Aborted)
+

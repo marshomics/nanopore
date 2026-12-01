@@ -1,0 +1,2 @@
+# first line of /ebio/abt3_scratch/jmarsh/nanopore/20261020_Jan_Conjugation/output2/pipeline.log that records the GPUs of node703 (an s01_basecall chunk job, 2026-10-22)
+2026-10-22T05:37:51Z [OK] s01_basecall.1 chunk 01: dorado basecaller on 2 pod5 files (17276763952 bytes) on node703, GPUs: NVIDIA GeForce RTX 2080 Ti, 11264 MiB;NVIDIA GeForce RTX 2080 Ti, 11264 MiB;NVIDIA GeForce RTX 2080 Ti, 11264 MiB

@@ -1,0 +1,12 @@
+head_run_split.log:s01_basecall: 32 GPU jobs over 83 pod5 files (455.8 GB); chunks of 11.7-17.5 GB
+head_shipped.log:s01_basecall: 32 GPU jobs over 83 pod5 files (455.8 GB); chunks of 11.7-17.5 GB
+new_disabled.log:s01_basecall: excluded GPU hosts (default; set basecall_exclude_hosts to change): node520, node521, node522, node523, node701, node702, node703, node704, node705
+new_empty.log:s01_basecall: 32 GPU jobs over 83 pod5 files (455.8 GB); chunks of 11.7-17.5 GB
+new_empty.log:s01_basecall: no GPU hosts excluded (basecall_exclude_hosts is empty)
+new_run.log:s01_basecall: excluded GPU hosts (default; set basecall_exclude_hosts to change): node520, node521, node522, node523, node701, node702, node703, node704, node705
+new_run_split.log:s01_basecall: 32 GPU jobs over 83 pod5 files (455.8 GB); chunks of 11.7-17.5 GB
+new_run_split.log:s01_basecall: excluded GPU hosts (default; set basecall_exclude_hosts to change): node520, node521, node522, node523, node701, node702, node703, node704, node705
+new_shipped.log:s01_basecall: 32 GPU jobs over 83 pod5 files (455.8 GB); chunks of 11.7-17.5 GB
+new_shipped.log:s01_basecall: excluded GPU hosts (basecall_exclude_hosts): node520, node521, node522, node523, node701, node702, node703, node704, node705
+new_single12_empty.log:s01_basecall: no GPU hosts excluded (basecall_exclude_hosts is empty)
+new_single12.log:s01_basecall: excluded GPU hosts (basecall_exclude_hosts): node520, node521, node522, node523, node701, node702, node703, node704, node705

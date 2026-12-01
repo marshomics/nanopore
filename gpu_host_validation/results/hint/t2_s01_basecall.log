@@ -1,0 +1,25 @@
+/ebio/abt3/jmarsh/.bash_profile: line 12: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+/ebio/abt3/jmarsh/.bash_profile: line 13: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+2026-12-01T07:09:30Z [START] s01_basecall 
+2026-12-01T07:09:30Z [OK] s01_basecall starting dorado basecaller
+[2026-12-01 08:09:32.208] [info] Running: "basecaller" "/ebio/abt3_scratch/jmarsh/software/science/gpuhost_fix/val/no_such_model" "/ebio/abt3_scratch/jmarsh/software/science/gpuhost_fix/val/pod5_one" "--modified-bases-models" "/ebio/abt3_projects2/Gut_nanopore/data/models/dna_r10.4.1_e8.2_400bps_sup@v5.2.0_4mC_5mC@v1,/ebio/abt3_projects2/Gut_nanopore/data/models/dna_r10.4.1_e8.2_400bps_sup@v5.2.0_6mA@v1" "--kit-name" "SQK-NBD114-24"
+[2026-12-01 08:09:32.262] [error] Model does not exist at: '/ebio/abt3_scratch/jmarsh/software/science/gpuhost_fix/val/no_such_model' - Please download the model or use a model complex to automatically download a model
+[2026-12-01 08:09:32.267] [error] Uncaught exception thrown from:
+frame #0: /ebio/abt3_scratch/jmarsh/software/dorado_212/dorado-2.1.2-linux-x64/bin/dorado() [0x11ac948]
+frame #1: /ebio/abt3_scratch/jmarsh/software/dorado_212/dorado-2.1.2-linux-x64/bin/dorado() [0x66244e]
+frame #2: <unknown function> + 0x9654c (0x14783f69654c in /ebio/abt3_scratch/jmarsh/software/dorado_212/dorado-2.1.2-linux-x64/bin/../lib/libstdc++.so.6)
+frame #3: <unknown function> + 0x965a7 (0x14783f6965a7 in /ebio/abt3_scratch/jmarsh/software/dorado_212/dorado-2.1.2-linux-x64/bin/../lib/libstdc++.so.6)
+frame #4: <unknown function> + 0x96808 (0x14783f696808 in /ebio/abt3_scratch/jmarsh/software/dorado_212/dorado-2.1.2-linux-x64/bin/../lib/libstdc++.so.6)
+frame #5: /ebio/abt3_scratch/jmarsh/software/dorado_212/dorado-2.1.2-linux-x64/bin/dorado() [0x444780]
+frame #6: /ebio/abt3_scratch/jmarsh/software/dorado_212/dorado-2.1.2-linux-x64/bin/dorado() [0x5beecd]
+frame #7: /ebio/abt3_scratch/jmarsh/software/dorado_212/dorado-2.1.2-linux-x64/bin/dorado() [0x54e5ba]
+frame #8: <unknown function> + 0x29ca8 (0x14783f345ca8 in /lib/x86_64-linux-gnu/libc.so.6)
+frame #9: __libc_start_main + 0x85 (0x14783f345d65 in /lib/x86_64-linux-gnu/libc.so.6)
+frame #10: /ebio/abt3_scratch/jmarsh/software/dorado_212/dorado-2.1.2-linux-x64/bin/dorado() [0x5875ce]
+
+[2026-12-01 08:09:32.267] [error] Exception thrown: Failed to resolve basecaller models: Failed to load model from path.
+terminate called after throwing an instance of 'std::runtime_error'
+  what():  Failed to resolve basecaller models: Failed to load model from path.
+/var/spool/gridengine/execd/node605/job_scripts/6594897: line 150: 60195 Aborted                 /ebio/abt3_scratch/jmarsh/software/dorado_212/dorado-2.1.2-linux-x64/bin/dorado basecaller /ebio/abt3_scratch/jmarsh/software/science/gpuhost_fix/val/no_such_model /ebio/abt3_scratch/jmarsh/software/science/gpuhost_fix/val/pod5_one --modified-bases-models /ebio/abt3_projects2/Gut_nanopore/data/models/dna_r10.4.1_e8.2_400bps_sup@v5.2.0_4mC_5mC@v1,/ebio/abt3_projects2/Gut_nanopore/data/models/dna_r10.4.1_e8.2_400bps_sup@v5.2.0_6mA@v1 --kit-name SQK-NBD114-24 > /ebio/abt3_scratch/jmarsh/software/science/gpuhost_fix/val/t2/basecalled/basecalls.bam
+2026-12-01T07:09:32Z [WARN] s01_basecall dorado basecaller exited with code 134
+2026-12-01T07:09:32Z [FAIL] s01_basecall stage exited with code 134

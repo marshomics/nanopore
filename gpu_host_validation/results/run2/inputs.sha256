@@ -1,0 +1,5 @@
+head_tree = git archive of the merge commit 0d3f8fe
+e5ce170ff6c1d829f543b2eb6ad770ee2be14ee9a8a9cdc11d8258b5f51f8f7b  new_tree.tgz
+7bb02cb8d03c06a28b569d2a0acca220dcb38d03e978dd095d6275be4c08539f  new_tree/generate_pipeline.py
+2d69edb0df1dcf9720a7bf1c044d9a97de67b5dc76185136f7cc4a04976dbc68  new_tree/pipeline_config.yaml
+2e3742a364d8bfba8102007792360fd5fbd80ded133f748f6deef6fcee6f752c  head_tree/generate_pipeline.py

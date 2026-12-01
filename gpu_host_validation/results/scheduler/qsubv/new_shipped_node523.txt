@@ -1,0 +1,25 @@
+Unable to run job: Job 6594920 cannot run in queue "cryo-em.q" because it is not contained in its hard queue list (-q)
+Job 6594920 cannot run in queue "standard.q" because it is not contained in its hard queue list (-q)
+Job 6594920 cannot run in queue "test.q" because it is not contained in its hard queue list (-q)
+Job 6594920 cannot run in queue "long.q@node514" because it is not contained in its hard queue list (-q)
+Job 6594920 cannot run in queue "long.q@node515" because it is not contained in its hard queue list (-q)
+Job 6594920 cannot run in queue "long.q@node516" because it is not contained in its hard queue list (-q)
+Job 6594920 cannot run in queue "long.q@node517" because it is not contained in its hard queue list (-q)
+Job 6594920 cannot run in queue "long.q@node518" because it is not contained in its hard queue list (-q)
+Job 6594920 cannot run in queue "long.q@node519" because it is not contained in its hard queue list (-q)
+Job 6594920 cannot run in queue "long.q@node520" because it is not contained in its hard queue list (-q)
+Job 6594920 cannot run in queue "long.q@node521" because it is not contained in its hard queue list (-q)
+Job 6594920 cannot run in queue "long.q@node522" because it is not contained in its hard queue list (-q)
+Job 6594920 cannot run in queue "long.q@node524" because it is not contained in its hard queue list (-q)
+Job 6594920 cannot run in queue "long.q@node525" because it is not contained in its hard queue list (-q)
+Job 6594920 cannot run in queue "long.q@node526" because it is not contained in its hard queue list (-q)
+Job 6594920 cannot run in queue "long.q@node701" because it is not contained in its hard queue list (-q)
+Job 6594920 cannot run in queue "long.q@node702" because it is not contained in its hard queue list (-q)
+Job 6594920 cannot run in queue "long.q@node703" because it is not contained in its hard queue list (-q)
+Job 6594920 cannot run in queue "long.q@node704" because it is not contained in its hard queue list (-q)
+Job 6594920 cannot run in queue "long.q@node705" because it is not contained in its hard queue list (-q)
+Job 6594920 cannot run in queue "long.q@node610" because it is not contained in its hard queue list (-q)
+Job 6594920 (-l arch=lx-amd64,gpu=1,gpumem=12G,h_rt=86400,h_vmem=80G,hostname=!node520&!node521&!node522&!node523&!n) cannot run in queue "long.q@node523" because it offers only qf:hostname=node523
+Job 6594920 cannot run in PE "parallel" because it only offers 0 slots
+verification: no suitable queues
+Exiting.

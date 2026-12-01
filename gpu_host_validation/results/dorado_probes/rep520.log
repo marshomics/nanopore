@@ -1,0 +1,12 @@
+/ebio/abt3/jmarsh/.bash_profile: line 12: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+/ebio/abt3/jmarsh/.bash_profile: line 13: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+running on: node520 slots=4
+0, NVIDIA GeForce RTX 2080 Ti, 11264 MiB, Default, Disabled
+1, NVIDIA GeForce RTX 2080 Ti, 11264 MiB, Default, Disabled
+2, NVIDIA GeForce RTX 2080 Ti, 11264 MiB, Default, Disabled
+attempt=1 version=2.1.2+8b8fc5d rc=0 seconds=10 free_before=[11005 MiB 11005 MiB 11005 MiB ] err=
+attempt=1 version=2.2.0+645d4e4 rc=1 seconds=5 free_before=[11005 MiB 11005 MiB 11005 MiB ] err=[2026-11-30 16:26:50.976] [error] Failed to determine safe batch size. Less than 1GB GPU m
+attempt=2 version=2.1.2+8b8fc5d rc=0 seconds=10 free_before=[11005 MiB 11005 MiB 11005 MiB ] err=[2026-11-30 16:27:03.365] [error] Failed to determine safe batch size. Less than 1GB GPU m
+attempt=2 version=2.2.0+645d4e4 rc=1 seconds=5 free_before=[11005 MiB 11005 MiB 11005 MiB ] err=[2026-11-30 16:27:10.082] [error] Failed to determine safe batch size. Less than 1GB GPU m
+attempt=3 version=2.1.2+8b8fc5d rc=0 seconds=10 free_before=[11005 MiB 11005 MiB 11005 MiB ] err=
+attempt=3 version=2.2.0+645d4e4 rc=1 seconds=4 free_before=[11005 MiB 11005 MiB 11005 MiB ] err=[2026-11-30 16:27:28.749] [error] Failed to determine safe batch size. Less than 1GB GPU m

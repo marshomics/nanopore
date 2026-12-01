@@ -1,0 +1,27 @@
+host	queues	gpumem_advertised	cards	card	memory_mib	source	in_default_exclusion	result
+node514	long.q	24.000G	2	NVIDIA RTX A5000	24564	nvidia-smi (node514.log)	no	ok
+node515	long.q	24.000G	2	NVIDIA RTX A5000	24564	nvidia-smi (node515.log)	no	ok
+node516	long.q	24.000G	2	NVIDIA RTX A5000	24564	pipeline.log record (node516_runlog.txt)	no	ok
+node517	long.q	24.000G	2	NVIDIA RTX A5000	24564	nvidia-smi (node517.log)	no	ok
+node518	long.q	24.000G	2	NVIDIA RTX A5000	24564	nvidia-smi (node518.log)	no	ok
+node519	long.q	24.000G	2	NVIDIA RTX A5000	24564	nvidia-smi (node519.log)	no	ok
+node520	long.q	12.000G	3	NVIDIA GeForce RTX 2080 Ti	11264	nvidia-smi (node520.log)	yes	ok
+node521	long.q	12.000G	2	NVIDIA GeForce RTX 2080 Ti	11264	nvidia-smi (node521.log)	yes	ok
+node522	long.q	12.000G	2	NVIDIA GeForce RTX 2080 Ti	11264	nvidia-smi (node522.log)	yes	ok
+node523	long.q	12.000G	3	NVIDIA GeForce RTX 2080 Ti	11264	nvidia-smi (node523.log)	yes	ok
+node527	standard.q	80.000G	2	NVIDIA A100 80GB PCIe	81920	nvidia-smi (node527.log)	no	ok
+node528	standard.q	80.000G	1	NVIDIA A100 80GB PCIe	81920	nvidia-smi (node528.log)	no	ok
+node601	standard.q	12.000G	4	NVIDIA TITAN Xp	12288	nvidia-smi (node601.log)	no	ok
+node602	standard.q	12.000G	4	NVIDIA TITAN Xp	12288	nvidia-smi (node602.log)	no	ok
+node603	standard.q	12.000G	4	NVIDIA TITAN Xp	12288	nvidia-smi (node603.log)	no	ok
+node604	standard.q	12.000G	4	NVIDIA TITAN Xp	12288	nvidia-smi (node604.log)	no	ok
+node605	standard.q	12.000G	4	NVIDIA TITAN Xp	12288	nvidia-smi (node605.log)	no	ok
+node606	standard.q	12.000G	4	NVIDIA TITAN Xp	12288	pipeline.log record (node606_runlog.txt)	no	ok
+node607	standard.q	12.000G	4	NVIDIA TITAN Xp	12288	nvidia-smi (node607.log)	no	ok
+node608	standard.q	12.000G	4	NVIDIA TITAN Xp	12288	nvidia-smi (node608.log)	no	ok
+node609	standard.q	12.000G	4	NVIDIA TITAN Xp	12288	nvidia-smi (node609.log)	no	ok
+node701	long.q	12.000G	2	NVIDIA GeForce RTX 2080 Ti	11264	nvidia-smi (node701.log)	yes	ok
+node702	long.q	12.000G	2	NVIDIA GeForce RTX 2080 Ti	11264	nvidia-smi (node702.log)	yes	ok
+node703	long.q	12.000G	3	NVIDIA GeForce RTX 2080 Ti	11264	pipeline.log record (node703_runlog.txt)	yes	ok
+node704	long.q	12.000G				not measured	yes	not measured
+node705	long.q	12.000G	4	NVIDIA GeForce RTX 2080 Ti	11264	nvidia-smi (node705.log)	yes	ok

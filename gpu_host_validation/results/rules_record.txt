@@ -1,0 +1,16 @@
+file=RULES.md
+sha256=31c544ae5317612e6b6012e2b58a344106eaef506795cd459e527d15ec0362ea
+recorded_utc=2026-12-01T06:57:10Z
+mtime_utc=2026-12-01T06:56:57Z
+jobs_in_queue_named_gph=0
+file=RULES.md (date in the header corrected to 2026-12-01; criteria unchanged)
+sha256=73ddee24ac2715d25e5928b2a7199ce4e7ecaf4a0324943362b4f59181ba18fe
+recorded_utc=2026-12-01T06:57:42Z
+mtime_utc=2026-12-01T06:57:36Z
+jobs_in_queue_named_gph=0
+file=RULES.md (amendment A1 appended: criterion 3 restated with the scheduler's refusal reasons; hint bug fixed; criteria 2-4 run again)
+sha256=d0d04580eee1f361dcaa93a3d812d526a0fb53d34517d52bc102cdd066c75726
+recorded_utc=2026-12-01T07:03:24Z
+mtime_utc=2026-12-01T07:03:00Z
+jobs_in_queue_named_gph=0
+first_run_outputs=val/results/run1/

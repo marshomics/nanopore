@@ -1,0 +1,21 @@
+cases=130 failures=0 exclusion_observed=18 exclusion_not_reached=9
+NOT_REACHED new_run node520
+NOT_REACHED new_run node521
+NOT_REACHED new_run node522
+NOT_REACHED new_run node523
+NOT_REACHED new_run node701
+NOT_REACHED new_run node702
+NOT_REACHED new_run node703
+NOT_REACHED new_run node704
+NOT_REACHED new_run node705
+new_empty	found	-	-	26
+new_run	found	-	-	6
+new_run	refused	gpumem	refused earlier for gpumem; exclusion not reached	9
+new_run	refused	queue h_rt	-	11
+new_shipped	found	-	-	17
+new_shipped	refused	hostname	exclusion observed	9
+new_single12	found	-	-	6
+new_single12	refused	hostname	exclusion observed	9
+new_single12	refused	queue h_rt	-	11
+new_single12_empty	found	-	-	15
+new_single12_empty	refused	queue h_rt	-	11

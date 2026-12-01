@@ -1,0 +1,5 @@
+2026-12-01T07:09:30Z [START] s01_basecall.1 
+2026-12-01T07:09:32Z [OK] s01_basecall.1 chunk 01: dorado basecaller on 1 pod5 files (1695989048 bytes) on node523, GPUs: NVIDIA GeForce RTX 2080 Ti, 11264 MiB;NVIDIA GeForce RTX 2080 Ti, 11264 MiB;NVIDIA GeForce RTX 2080 Ti, 11264 MiB
+2026-12-01T07:09:46Z [WARN] s01_basecall.1 dorado basecaller exited with code 1 on chunk 01
+2026-12-01T07:09:47Z [WARN] s01_basecall.1 dorado could not get enough GPU memory on node523 (3 NVIDIA GeForce RTX 2080 Ti, 11264 MiB): if these cards are too small for the model set, add the host to basecall_exclude_hosts and re-run generate_pipeline.py; on large cards, raise the h_vmem request (README "GPU hosts for basecalling")
+2026-12-01T07:09:47Z [FAIL] s01_basecall.1 stage exited with code 1

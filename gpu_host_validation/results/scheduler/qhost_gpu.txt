@@ -1,0 +1,89 @@
+HOSTNAME                ARCH         NCPU NSOC NCOR NTHR  LOAD  MEMTOT  MEMUSE  SWAPTO  SWAPUS
+----------------------------------------------------------------------------------------------
+global                  -               -    -    -    -     -       -       -       -       -
+node514                 lx-amd64      128    2   64  128 127.0 1007.8G  132.9G  200.0G    2.3G
+    Host Resource(s):      hf:gpumem=24.000G
+   hc:ngpu=2.000000
+node515                 lx-amd64      128    2   64  128 146.6    2.0T  161.2G  297.0G  862.6M
+    Host Resource(s):      hf:gpumem=24.000G
+   hc:ngpu=2.000000
+node516                 lx-amd64      128    2   64  128 126.6    2.0T  175.0G  297.0G  503.3M
+    Host Resource(s):      hf:gpumem=24.000G
+   hc:ngpu=2.000000
+node517                 lx-amd64      128    2   64  128 121.7 1007.8G  142.6G  196.0G    8.0G
+    Host Resource(s):      hf:gpumem=24.000G
+   hc:ngpu=2.000000
+node518                 lx-amd64      128    2   64  128 125.2 1007.8G  107.2G  196.0G    4.8G
+    Host Resource(s):      hf:gpumem=24.000G
+   hc:ngpu=2.000000
+node519                 lx-amd64      128    2   64  128 77.68 1007.8G   95.3G  196.0G    4.5G
+    Host Resource(s):      hf:gpumem=24.000G
+   hc:ngpu=2.000000
+node520                 lx-amd64       64    1   32   64 62.03  503.8G   66.8G   93.0G   68.6M
+    Host Resource(s):      hf:gpumem=12.000G
+   hc:ngpu=3.000000
+node521                 lx-amd64       64    1   32   64 63.25  503.8G   64.7G   93.0G   78.2M
+    Host Resource(s):      hf:gpumem=12.000G
+   hc:ngpu=3.000000
+node522                 lx-amd64       64    1   32   64 72.59  503.8G   48.9G   93.0G  248.4M
+    Host Resource(s):      hf:gpumem=12.000G
+   hc:ngpu=3.000000
+node523                 lx-amd64       64    1   32   64 60.89  503.8G   47.7G   89.0G    4.4G
+    Host Resource(s):      hf:gpumem=12.000G
+   hc:ngpu=3.000000
+node524                 lx-amd64      256    2  128  256 179.3 1007.7G  190.2G  186.0G   11.7G
+    Host Resource(s):      hc:ngpu=0.000000
+node525                 lx-amd64      256    2  128  256 127.5 1007.7G  223.3G  186.0G   13.8G
+    Host Resource(s):      hc:ngpu=0.000000
+node526                 lx-amd64      256    2  128  256 348.3    2.0T  224.5G  391.0G  999.5M
+    Host Resource(s):      hc:ngpu=0.000000
+node527                 lx-amd64      128    2   64  128 79.28 1007.7G  134.4G  196.0G    1.1G
+    Host Resource(s):      hc:ngpu=2.000000
+   hf:gpumem=80.000G
+node528                 lx-amd64      128    2   64  128 73.52 1007.7G  129.1G  196.0G  434.8M
+    Host Resource(s):      hc:ngpu=1.000000
+   hf:gpumem=80.000G
+node529                 lx-amd64       32    2   32   32 23.35  503.8G   31.5G   99.0G  685.9M
+node601                 lx-amd64       64    1   32   64 41.45  503.8G   65.1G  252.0G  112.8M
+    Host Resource(s):      hf:gpumem=12.000G
+   hc:ngpu=4.000000
+node602                 lx-amd64       64    1   32   64 38.78  503.8G   52.3G   95.0G  127.5M
+    Host Resource(s):      hf:gpumem=12.000G
+   hc:ngpu=4.000000
+node603                 lx-amd64       64    1   32   64 36.20  503.8G   43.2G  252.0G   15.2M
+    Host Resource(s):      hf:gpumem=12.000G
+   hc:ngpu=4.000000
+node604                 lx-amd64       64    1   32   64 42.27  503.8G   47.9G  252.0G  112.0M
+    Host Resource(s):      hf:gpumem=12.000G
+   hc:ngpu=4.000000
+node605                 lx-amd64       64    1   32   64 34.46  503.8G   58.9G  252.0G   77.1M
+    Host Resource(s):      hf:gpumem=12.000G
+   hc:ngpu=4.000000
+node606                 lx-amd64       64    1   32   64 48.58  503.8G   76.0G  252.0G  106.3M
+    Host Resource(s):      hf:gpumem=12.000G
+   hc:ngpu=4.000000
+node607                 lx-amd64       64    1   32   64 36.07  503.8G   71.4G  252.0G  117.9M
+    Host Resource(s):      hf:gpumem=12.000G
+   hc:ngpu=4.000000
+node608                 lx-amd64       64    1   32   64 38.86  503.8G   65.4G  252.0G  126.9M
+    Host Resource(s):      hf:gpumem=12.000G
+   hc:ngpu=4.000000
+node609                 lx-amd64       64    1   32   64 32.10  503.8G   46.1G  252.0G  180.5M
+    Host Resource(s):      hf:gpumem=12.000G
+   hc:ngpu=4.000000
+node610                 lx-amd64       64    1   32   64 68.08  503.8G   80.9G     0.0     0.0
+node701                 lx-amd64       64    1   32   64 65.06  503.8G   50.3G   93.0G    1.7G
+    Host Resource(s):      hf:gpumem=12.000G
+   hc:ngpu=3.000000
+node702                 lx-amd64       64    1   32   64 65.87  503.8G   62.2G   93.0G  729.7M
+    Host Resource(s):      hf:gpumem=12.000G
+   hc:ngpu=3.000000
+node703                 lx-amd64       64    1   32   64 63.95  503.8G   61.0G   93.0G  245.7M
+    Host Resource(s):      hf:gpumem=12.000G
+   hc:ngpu=3.000000
+node704                 lx-amd64       64    1   32   64 74.27  503.8G   68.5G   89.0G  106.5M
+    Host Resource(s):      hf:gpumem=12.000G
+   hc:ngpu=3.000000
+node705                 lx-amd64       64    1   32   64 65.91  503.8G   60.4G   89.0G    2.7G
+    Host Resource(s):      hf:gpumem=12.000G
+   hc:ngpu=4.000000

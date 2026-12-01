@@ -1,0 +1,5 @@
+2026-12-01T07:09:30Z [START] s01_basecall 
+2026-12-01T07:09:30Z [OK] s01_basecall starting dorado basecaller
+2026-12-01T07:09:46Z [WARN] s01_basecall dorado basecaller exited with code 1
+2026-12-01T07:09:48Z [WARN] s01_basecall dorado could not get enough GPU memory on node705 (4 NVIDIA GeForce RTX 2080 Ti, 11264 MiB): if these cards are too small for the model set, add the host to basecall_exclude_hosts and re-run generate_pipeline.py; on large cards, raise the h_vmem request (README "GPU hosts for basecalling")
+2026-12-01T07:09:48Z [FAIL] s01_basecall stage exited with code 1

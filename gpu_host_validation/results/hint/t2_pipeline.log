@@ -1,0 +1,4 @@
+2026-12-01T07:09:30Z [START] s01_basecall 
+2026-12-01T07:09:30Z [OK] s01_basecall starting dorado basecaller
+2026-12-01T07:09:32Z [WARN] s01_basecall dorado basecaller exited with code 134
+2026-12-01T07:09:32Z [FAIL] s01_basecall stage exited with code 134

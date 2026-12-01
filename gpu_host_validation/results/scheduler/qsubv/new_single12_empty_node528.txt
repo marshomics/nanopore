@@ -1,0 +1,7 @@
+Unable to run job: Job 6595005 cannot run in queue "cryo-em.q" because it is not contained in its hard queue list (-q)
+Job 6595005 (-l h_rt=720000) cannot run in queue "standard.q" because of cluster queue
+Job 6595005 cannot run in queue "test.q" because it is not contained in its hard queue list (-q)
+Job 6595005 cannot run in queue "long.q" because it is not contained in its hard queue list (-q)
+Job 6595005 cannot run in PE "parallel" because it only offers 0 slots
+verification: no suitable queues
+Exiting.

@@ -1,0 +1,11 @@
+/ebio/abt3/jmarsh/.bash_profile: line 12: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+/ebio/abt3/jmarsh/.bash_profile: line 13: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+running on: node701 slots=4 ulimit_v=335544320
+0, NVIDIA GeForce RTX 2080 Ti, 11264 MiB, 259 MiB
+1, NVIDIA GeForce RTX 2080 Ti, 11264 MiB, 259 MiB
+/var/spool/gridengine/execd/node701/job_scripts/6591314: line 20: 59700 Aborted                 $B basecaller $M/dna_r10.4.1_e8.2_400bps_sup@v5.2.0 $P5 --modified-bases-models $M/dna_r10.4.1_e8.2_400bps_sup@v5.2.0_4mC_5mC@v1,$M/dna_r10.4.1_e8.2_400bps_sup@v5.2.0_6mA@v1 --kit-name SQK-RBK114-24 --max-reads 3000 > $O/ver.bam 2> $O/ver.err
+version=2.1.2+8b8fc5d rc=134 seconds=8 bytes=0
+[2026-11-30 16:23:36.369] [info] Failed to find optimal batch size for cuda:0. Consider generating a benchmark with --run-batchsize-benchmarks, or loading an ex
+[2026-11-30 16:23:36.369] [info] Failed to find optimal batch size for cuda:1. Consider generating a benchmark with --run-batchsize-benchmarks, or loading an ex
+version=2.2.0+645d4e4 rc=1 seconds=4 bytes=0
+[2026-11-30 16:23:44.238] [error] Failed to determine safe batch size. Less than 1GB GPU memory available.

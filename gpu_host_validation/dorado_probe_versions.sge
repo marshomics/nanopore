@@ -1,0 +1,26 @@
+#!/bin/bash
+#$ -N dfx_ver701
+#$ -j y
+#$ -o /ebio/abt3_scratch/jmarsh/software/science/demux_fix/diag/ver701.log
+#$ -l h_rt=1:0:0
+#$ -l h_vmem=80G
+#$ -l gpu=1
+#$ -l gpumem=12G
+#$ -pe parallel 4
+# Same card, same models, same resources: dorado 2.1.2 against the 2.2.0 used by the failing run.
+echo "running on: $(hostname) slots=$NSLOTS ulimit_v=$(ulimit -v)"
+nvidia-smi --query-gpu=index,name,memory.total,memory.used --format=csv,noheader
+. ~/.bashrc >/dev/null 2>&1; mamba activate nanopore
+CUDA_DIR=/ebio/abt3_projects/software
+export PATH=$PATH:$CUDA_DIR/cuda-11.7/bin
+export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/run/nvidia:$CUDA_DIR/cuda-11.7/lib64:$CUDA_DIR/cuda-11.7/extras/CUPTI/lib64:$CUDA_DIR/cuda-drivers
+M=/ebio/abt3_projects2/Gut_nanopore/data/models
+P5=/ebio/abt3_scratch/jmarsh/nanopore/20261012_cm_conjugation/no_sample_id/20261008_1522_P2S-02398-A_PBM28996_eebc9374/pod5/PBM28996_eebc9374_9cc5eed7_80.pod5
+O=/ebio/abt3_scratch/jmarsh/software/science/demux_fix/diag
+for B in /ebio/abt3_scratch/jmarsh/software/dorado_212/dorado-2.1.2-linux-x64/bin/dorado $DORADO_2_2_0; do
+  v=$($B --version 2>&1 | head -1)
+  t0=$(date +%s)
+  $B basecaller $M/dna_r10.4.1_e8.2_400bps_sup@v5.2.0 $P5      --modified-bases-models $M/dna_r10.4.1_e8.2_400bps_sup@v5.2.0_4mC_5mC@v1,$M/dna_r10.4.1_e8.2_400bps_sup@v5.2.0_6mA@v1      --kit-name SQK-RBK114-24 --max-reads 3000 > $O/ver.bam 2> $O/ver.err
+  echo "version=$v rc=$? seconds=$(( $(date +%s) - t0 )) bytes=$(stat -c %s $O/ver.bam)"
+  grep -m2 -E '\[error\]|batch size' $O/ver.err | cut -c1-160
+done

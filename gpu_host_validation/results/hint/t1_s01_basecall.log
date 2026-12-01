@@ -1,0 +1,14 @@
+/ebio/abt3/jmarsh/.bash_profile: line 12: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+/ebio/abt3/jmarsh/.bash_profile: line 13: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+2026-12-01T07:09:30Z [START] s01_basecall 
+2026-12-01T07:09:30Z [OK] s01_basecall starting dorado basecaller
+[2026-12-01 08:09:32.773] [info] Running: "basecaller" "/ebio/abt3_projects2/Gut_nanopore/data/models/dna_r10.4.1_e8.2_400bps_sup@v5.2.0" "/ebio/abt3_scratch/jmarsh/software/science/gpuhost_fix/val/pod5_one" "--modified-bases-models" "/ebio/abt3_projects2/Gut_nanopore/data/models/dna_r10.4.1_e8.2_400bps_sup@v5.2.0_4mC_5mC@v1,/ebio/abt3_projects2/Gut_nanopore/data/models/dna_r10.4.1_e8.2_400bps_sup@v5.2.0_6mA@v1" "--kit-name" "SQK-NBD114-24"
+[2026-12-01 08:09:35.423] [info] Using CUDA devices:
+[2026-12-01 08:09:35.423] [info] cuda:0 - NVIDIA GeForce RTX 2080 Ti
+[2026-12-01 08:09:35.423] [info] cuda:1 - NVIDIA GeForce RTX 2080 Ti
+[2026-12-01 08:09:35.423] [info] cuda:2 - NVIDIA GeForce RTX 2080 Ti
+[2026-12-01 08:09:35.423] [info] cuda:3 - NVIDIA GeForce RTX 2080 Ti
+[2026-12-01 08:09:42.911] [error] Failed to determine safe batch size. Less than 1GB GPU memory available.
+2026-12-01T07:09:46Z [WARN] s01_basecall dorado basecaller exited with code 1
+2026-12-01T07:09:48Z [WARN] s01_basecall dorado could not get enough GPU memory on node705 (4 NVIDIA GeForce RTX 2080 Ti, 11264 MiB): if these cards are too small for the model set, add the host to basecall_exclude_hosts and re-run generate_pipeline.py; on large cards, raise the h_vmem request (README "GPU hosts for basecalling")
+2026-12-01T07:09:48Z [FAIL] s01_basecall stage exited with code 1

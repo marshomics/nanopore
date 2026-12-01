@@ -1,0 +1,131 @@
+script	exclusions_from	host	queue	job_h_rt_s	queue_h_rt_s	job_gpumem	host_gpumem	excluded	expected	scheduler	refusal_reason	exclusion	result
+new_shipped	config list	node514	long.q	86400	2419200	12G	24G	no	found	found	-	-	ok
+new_shipped	config list	node515	long.q	86400	2419200	12G	24G	no	found	found	-	-	ok
+new_shipped	config list	node516	long.q	86400	2419200	12G	24G	no	found	found	-	-	ok
+new_shipped	config list	node517	long.q	86400	2419200	12G	24G	no	found	found	-	-	ok
+new_shipped	config list	node518	long.q	86400	2419200	12G	24G	no	found	found	-	-	ok
+new_shipped	config list	node519	long.q	86400	2419200	12G	24G	no	found	found	-	-	ok
+new_shipped	config list	node520	long.q	86400	2419200	12G	12G	yes	refused	refused	hostname	exclusion observed	ok
+new_shipped	config list	node521	long.q	86400	2419200	12G	12G	yes	refused	refused	hostname	exclusion observed	ok
+new_shipped	config list	node522	long.q	86400	2419200	12G	12G	yes	refused	refused	hostname	exclusion observed	ok
+new_shipped	config list	node523	long.q	86400	2419200	12G	12G	yes	refused	refused	hostname	exclusion observed	ok
+new_shipped	config list	node527	standard.q	86400	86400	12G	80G	no	found	found	-	-	ok
+new_shipped	config list	node528	standard.q	86400	86400	12G	80G	no	found	found	-	-	ok
+new_shipped	config list	node601	standard.q	86400	86400	12G	12G	no	found	found	-	-	ok
+new_shipped	config list	node602	standard.q	86400	86400	12G	12G	no	found	found	-	-	ok
+new_shipped	config list	node603	standard.q	86400	86400	12G	12G	no	found	found	-	-	ok
+new_shipped	config list	node604	standard.q	86400	86400	12G	12G	no	found	found	-	-	ok
+new_shipped	config list	node605	standard.q	86400	86400	12G	12G	no	found	found	-	-	ok
+new_shipped	config list	node606	standard.q	86400	86400	12G	12G	no	found	found	-	-	ok
+new_shipped	config list	node607	standard.q	86400	86400	12G	12G	no	found	found	-	-	ok
+new_shipped	config list	node608	standard.q	86400	86400	12G	12G	no	found	found	-	-	ok
+new_shipped	config list	node609	standard.q	86400	86400	12G	12G	no	found	found	-	-	ok
+new_shipped	config list	node701	long.q	86400	2419200	12G	12G	yes	refused	refused	hostname	exclusion observed	ok
+new_shipped	config list	node702	long.q	86400	2419200	12G	12G	yes	refused	refused	hostname	exclusion observed	ok
+new_shipped	config list	node703	long.q	86400	2419200	12G	12G	yes	refused	refused	hostname	exclusion observed	ok
+new_shipped	config list	node704	long.q	86400	2419200	12G	12G	yes	refused	refused	hostname	exclusion observed	ok
+new_shipped	config list	node705	long.q	86400	2419200	12G	12G	yes	refused	refused	hostname	exclusion observed	ok
+new_empty	config []	node514	long.q	86400	2419200	12G	24G	no	found	found	-	-	ok
+new_empty	config []	node515	long.q	86400	2419200	12G	24G	no	found	found	-	-	ok
+new_empty	config []	node516	long.q	86400	2419200	12G	24G	no	found	found	-	-	ok
+new_empty	config []	node517	long.q	86400	2419200	12G	24G	no	found	found	-	-	ok
+new_empty	config []	node518	long.q	86400	2419200	12G	24G	no	found	found	-	-	ok
+new_empty	config []	node519	long.q	86400	2419200	12G	24G	no	found	found	-	-	ok
+new_empty	config []	node520	long.q	86400	2419200	12G	12G	no	found	found	-	-	ok
+new_empty	config []	node521	long.q	86400	2419200	12G	12G	no	found	found	-	-	ok
+new_empty	config []	node522	long.q	86400	2419200	12G	12G	no	found	found	-	-	ok
+new_empty	config []	node523	long.q	86400	2419200	12G	12G	no	found	found	-	-	ok
+new_empty	config []	node527	standard.q	86400	86400	12G	80G	no	found	found	-	-	ok
+new_empty	config []	node528	standard.q	86400	86400	12G	80G	no	found	found	-	-	ok
+new_empty	config []	node601	standard.q	86400	86400	12G	12G	no	found	found	-	-	ok
+new_empty	config []	node602	standard.q	86400	86400	12G	12G	no	found	found	-	-	ok
+new_empty	config []	node603	standard.q	86400	86400	12G	12G	no	found	found	-	-	ok
+new_empty	config []	node604	standard.q	86400	86400	12G	12G	no	found	found	-	-	ok
+new_empty	config []	node605	standard.q	86400	86400	12G	12G	no	found	found	-	-	ok
+new_empty	config []	node606	standard.q	86400	86400	12G	12G	no	found	found	-	-	ok
+new_empty	config []	node607	standard.q	86400	86400	12G	12G	no	found	found	-	-	ok
+new_empty	config []	node608	standard.q	86400	86400	12G	12G	no	found	found	-	-	ok
+new_empty	config []	node609	standard.q	86400	86400	12G	12G	no	found	found	-	-	ok
+new_empty	config []	node701	long.q	86400	2419200	12G	12G	no	found	found	-	-	ok
+new_empty	config []	node702	long.q	86400	2419200	12G	12G	no	found	found	-	-	ok
+new_empty	config []	node703	long.q	86400	2419200	12G	12G	no	found	found	-	-	ok
+new_empty	config []	node704	long.q	86400	2419200	12G	12G	no	found	found	-	-	ok
+new_empty	config []	node705	long.q	86400	2419200	12G	12G	no	found	found	-	-	ok
+new_single12	config list	node514	long.q	720000	2419200	12G	24G	no	found	found	-	-	ok
+new_single12	config list	node515	long.q	720000	2419200	12G	24G	no	found	found	-	-	ok
+new_single12	config list	node516	long.q	720000	2419200	12G	24G	no	found	found	-	-	ok
+new_single12	config list	node517	long.q	720000	2419200	12G	24G	no	found	found	-	-	ok
+new_single12	config list	node518	long.q	720000	2419200	12G	24G	no	found	found	-	-	ok
+new_single12	config list	node519	long.q	720000	2419200	12G	24G	no	found	found	-	-	ok
+new_single12	config list	node520	long.q	720000	2419200	12G	12G	yes	refused	refused	hostname	exclusion observed	ok
+new_single12	config list	node521	long.q	720000	2419200	12G	12G	yes	refused	refused	hostname	exclusion observed	ok
+new_single12	config list	node522	long.q	720000	2419200	12G	12G	yes	refused	refused	hostname	exclusion observed	ok
+new_single12	config list	node523	long.q	720000	2419200	12G	12G	yes	refused	refused	hostname	exclusion observed	ok
+new_single12	config list	node527	standard.q	720000	86400	12G	80G	no	refused	refused	queue h_rt	-	ok
+new_single12	config list	node528	standard.q	720000	86400	12G	80G	no	refused	refused	queue h_rt	-	ok
+new_single12	config list	node601	standard.q	720000	86400	12G	12G	no	refused	refused	queue h_rt	-	ok
+new_single12	config list	node602	standard.q	720000	86400	12G	12G	no	refused	refused	queue h_rt	-	ok
+new_single12	config list	node603	standard.q	720000	86400	12G	12G	no	refused	refused	queue h_rt	-	ok
+new_single12	config list	node604	standard.q	720000	86400	12G	12G	no	refused	refused	queue h_rt	-	ok
+new_single12	config list	node605	standard.q	720000	86400	12G	12G	no	refused	refused	queue h_rt	-	ok
+new_single12	config list	node606	standard.q	720000	86400	12G	12G	no	refused	refused	queue h_rt	-	ok
+new_single12	config list	node607	standard.q	720000	86400	12G	12G	no	refused	refused	queue h_rt	-	ok
+new_single12	config list	node608	standard.q	720000	86400	12G	12G	no	refused	refused	queue h_rt	-	ok
+new_single12	config list	node609	standard.q	720000	86400	12G	12G	no	refused	refused	queue h_rt	-	ok
+new_single12	config list	node701	long.q	720000	2419200	12G	12G	yes	refused	refused	hostname	exclusion observed	ok
+new_single12	config list	node702	long.q	720000	2419200	12G	12G	yes	refused	refused	hostname	exclusion observed	ok
+new_single12	config list	node703	long.q	720000	2419200	12G	12G	yes	refused	refused	hostname	exclusion observed	ok
+new_single12	config list	node704	long.q	720000	2419200	12G	12G	yes	refused	refused	hostname	exclusion observed	ok
+new_single12	config list	node705	long.q	720000	2419200	12G	12G	yes	refused	refused	hostname	exclusion observed	ok
+new_single12_empty	config []	node514	long.q	720000	2419200	12G	24G	no	found	found	-	-	ok
+new_single12_empty	config []	node515	long.q	720000	2419200	12G	24G	no	found	found	-	-	ok
+new_single12_empty	config []	node516	long.q	720000	2419200	12G	24G	no	found	found	-	-	ok
+new_single12_empty	config []	node517	long.q	720000	2419200	12G	24G	no	found	found	-	-	ok
+new_single12_empty	config []	node518	long.q	720000	2419200	12G	24G	no	found	found	-	-	ok
+new_single12_empty	config []	node519	long.q	720000	2419200	12G	24G	no	found	found	-	-	ok
+new_single12_empty	config []	node520	long.q	720000	2419200	12G	12G	no	found	found	-	-	ok
+new_single12_empty	config []	node521	long.q	720000	2419200	12G	12G	no	found	found	-	-	ok
+new_single12_empty	config []	node522	long.q	720000	2419200	12G	12G	no	found	found	-	-	ok
+new_single12_empty	config []	node523	long.q	720000	2419200	12G	12G	no	found	found	-	-	ok
+new_single12_empty	config []	node527	standard.q	720000	86400	12G	80G	no	refused	refused	queue h_rt	-	ok
+new_single12_empty	config []	node528	standard.q	720000	86400	12G	80G	no	refused	refused	queue h_rt	-	ok
+new_single12_empty	config []	node601	standard.q	720000	86400	12G	12G	no	refused	refused	queue h_rt	-	ok
+new_single12_empty	config []	node602	standard.q	720000	86400	12G	12G	no	refused	refused	queue h_rt	-	ok
+new_single12_empty	config []	node603	standard.q	720000	86400	12G	12G	no	refused	refused	queue h_rt	-	ok
+new_single12_empty	config []	node604	standard.q	720000	86400	12G	12G	no	refused	refused	queue h_rt	-	ok
+new_single12_empty	config []	node605	standard.q	720000	86400	12G	12G	no	refused	refused	queue h_rt	-	ok
+new_single12_empty	config []	node606	standard.q	720000	86400	12G	12G	no	refused	refused	queue h_rt	-	ok
+new_single12_empty	config []	node607	standard.q	720000	86400	12G	12G	no	refused	refused	queue h_rt	-	ok
+new_single12_empty	config []	node608	standard.q	720000	86400	12G	12G	no	refused	refused	queue h_rt	-	ok
+new_single12_empty	config []	node609	standard.q	720000	86400	12G	12G	no	refused	refused	queue h_rt	-	ok
+new_single12_empty	config []	node701	long.q	720000	2419200	12G	12G	no	found	found	-	-	ok
+new_single12_empty	config []	node702	long.q	720000	2419200	12G	12G	no	found	found	-	-	ok
+new_single12_empty	config []	node703	long.q	720000	2419200	12G	12G	no	found	found	-	-	ok
+new_single12_empty	config []	node704	long.q	720000	2419200	12G	12G	no	found	found	-	-	ok
+new_single12_empty	config []	node705	long.q	720000	2419200	12G	12G	no	found	found	-	-	ok
+new_run	default (key absent)	node514	long.q	720000	2419200	20G	24G	no	found	found	-	-	ok
+new_run	default (key absent)	node515	long.q	720000	2419200	20G	24G	no	found	found	-	-	ok
+new_run	default (key absent)	node516	long.q	720000	2419200	20G	24G	no	found	found	-	-	ok
+new_run	default (key absent)	node517	long.q	720000	2419200	20G	24G	no	found	found	-	-	ok
+new_run	default (key absent)	node518	long.q	720000	2419200	20G	24G	no	found	found	-	-	ok
+new_run	default (key absent)	node519	long.q	720000	2419200	20G	24G	no	found	found	-	-	ok
+new_run	default (key absent)	node520	long.q	720000	2419200	20G	12G	yes	refused	refused	gpumem	refused earlier for gpumem; exclusion not reached	ok
+new_run	default (key absent)	node521	long.q	720000	2419200	20G	12G	yes	refused	refused	gpumem	refused earlier for gpumem; exclusion not reached	ok
+new_run	default (key absent)	node522	long.q	720000	2419200	20G	12G	yes	refused	refused	gpumem	refused earlier for gpumem; exclusion not reached	ok
+new_run	default (key absent)	node523	long.q	720000	2419200	20G	12G	yes	refused	refused	gpumem	refused earlier for gpumem; exclusion not reached	ok
+new_run	default (key absent)	node527	standard.q	720000	86400	20G	80G	no	refused	refused	queue h_rt	-	ok
+new_run	default (key absent)	node528	standard.q	720000	86400	20G	80G	no	refused	refused	queue h_rt	-	ok
+new_run	default (key absent)	node601	standard.q	720000	86400	20G	12G	no	refused	refused	queue h_rt	-	ok
+new_run	default (key absent)	node602	standard.q	720000	86400	20G	12G	no	refused	refused	queue h_rt	-	ok
+new_run	default (key absent)	node603	standard.q	720000	86400	20G	12G	no	refused	refused	queue h_rt	-	ok
+new_run	default (key absent)	node604	standard.q	720000	86400	20G	12G	no	refused	refused	queue h_rt	-	ok
+new_run	default (key absent)	node605	standard.q	720000	86400	20G	12G	no	refused	refused	queue h_rt	-	ok
+new_run	default (key absent)	node606	standard.q	720000	86400	20G	12G	no	refused	refused	queue h_rt	-	ok
+new_run	default (key absent)	node607	standard.q	720000	86400	20G	12G	no	refused	refused	queue h_rt	-	ok
+new_run	default (key absent)	node608	standard.q	720000	86400	20G	12G	no	refused	refused	queue h_rt	-	ok
+new_run	default (key absent)	node609	standard.q	720000	86400	20G	12G	no	refused	refused	queue h_rt	-	ok
+new_run	default (key absent)	node701	long.q	720000	2419200	20G	12G	yes	refused	refused	gpumem	refused earlier for gpumem; exclusion not reached	ok
+new_run	default (key absent)	node702	long.q	720000	2419200	20G	12G	yes	refused	refused	gpumem	refused earlier for gpumem; exclusion not reached	ok
+new_run	default (key absent)	node703	long.q	720000	2419200	20G	12G	yes	refused	refused	gpumem	refused earlier for gpumem; exclusion not reached	ok
+new_run	default (key absent)	node704	long.q	720000	2419200	20G	12G	yes	refused	refused	gpumem	refused earlier for gpumem; exclusion not reached	ok
+new_run	default (key absent)	node705	long.q	720000	2419200	20G	12G	yes	refused	refused	gpumem	refused earlier for gpumem; exclusion not reached	ok

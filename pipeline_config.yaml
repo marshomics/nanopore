@@ -301,7 +301,8 @@ sge_h_vmem_phava: "4G"    # per slot
 basecall_split_jobs: 32
 # Resources of each split job; they replace sge_gpumem, sge_h_rt_gpu, sge_pe_parallel
 # and sge_h_vmem_gpu for these jobs only (an empty value falls back to those keys).
-# 12G admits the 12 GB cards as well as the 24 GB and 80 GB ones, h_rt <= 24 h admits
+# 12G admits the 12 GB cards as well as the 24 GB and 80 GB ones (and the 11 GB cards, which
+# advertise 12G; basecall_exclude_hosts below keeps the jobs off those), h_rt <= 24 h admits
 # standard.q as well as long.q, and 4 slots fit the 12 GB nodes, which rarely have more
 # free (dorado keeps ~4.5 cores busy). h_vmem must stay large: SGE enforces it as an
 # address-space limit, and dorado's CUDA start-up fails at 4 x 10G although the job then
@@ -312,6 +313,14 @@ basecall_split_slots: 4
 basecall_split_h_vmem: "80G"         # per slot
 basecall_split_keep_chunks: false    # true keeps basecalled/chunks/chunk_*.bam after the merge
 sge_h_vmem_merge_bam: "4G"           # per slot (s01b_merge_bam uses 4 slots)
+
+# ---------- GPU hosts for basecalling ----------
+# s01_basecall (the single job and every chunk job) never runs on these hosts. node520-523
+# and node701-705 carry 11 GB RTX 2080 Ti cards (11,264 MiB; node704 not measured) but
+# advertise gpumem=12G, so the gpumem request cannot keep jobs off them, and dorado 2.2.0
+# cannot start this model set on them (README, "GPU hosts for basecalling"). [] lets the
+# jobs use every GPU host; a config without this key gets the same nine hosts.
+basecall_exclude_hosts: [node520, node521, node522, node523, node701, node702, node703, node704, node705]
 
 # ---------- SGE ----------
 email: james.marsh@tuebingen.mpg.de

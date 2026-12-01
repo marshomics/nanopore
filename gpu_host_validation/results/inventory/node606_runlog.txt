@@ -1,0 +1,2 @@
+# first line of /ebio/abt3_scratch/jmarsh/nanopore/20261020_Jan_Conjugation/output2/pipeline.log that records the GPUs of node606 (an s01_basecall chunk job, 2026-10-22)
+2026-10-22T06:00:53Z [OK] s01_basecall.18 chunk 18: dorado basecaller on 3 pod5 files (17818308880 bytes) on node606, GPUs: NVIDIA TITAN Xp, 12288 MiB;NVIDIA TITAN Xp, 12288 MiB;NVIDIA TITAN Xp, 12288 MiB;NVIDIA TITAN Xp, 12288 MiB

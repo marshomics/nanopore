@@ -1,0 +1,7 @@
+case match_in_current_run:
+EVENT WARN dorado could not get enough GPU memory on morty (GPUs not reported): if these cards are too small for the model set, add the host to basecall_exclude_hosts and re-run generate_pipeline.py; on large cards, raise the h_vmem request (README "GPU hosts for basecalling")
+case other_error:
+case match_only_before_start_line:
+case cuda_oom:
+EVENT WARN dorado could not get enough GPU memory on morty (GPUs not reported): if these cards are too small for the model set, add the host to basecall_exclude_hosts and re-run generate_pipeline.py; on large cards, raise the h_vmem request (README "GPU hosts for basecalling")
+end rc=0

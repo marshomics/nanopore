@@ -3,9 +3,10 @@
 The change: `autocycler helper` exits 0 when its assembler fails (it prints `<program> failed with
 status ...`), and `s06_assemble_*` wrote a `.done` marker for the empty result, so a resubmission
 skipped the assembly. In a run of December 2026, Raven installed as the Python package `raven` failed
-this way 96 times and NECAT on reads too short for its overlaps 31 times. Now `.done` marks only an
-assembly or Plassembler without plasmids; any other result gets a line in `<prefix>.failed`, and the
-next `submit_all.sh` runs it again (README "Resume"). Each batch first checks the env for what the
+this way 96 times, and NECAT 31 times with "No overlaps were loaded" (in the three of its six
+samples that were checked, only 14-16 % of the read bases were in reads of 3 kb or more). Now
+`.done` marks only an assembly or Plassembler without plasmids; any other result gets a line in
+`<prefix>.failed`, and the next `submit_all.sh` runs it again (README "Resume"). Each batch first checks the env for what the
 helper needs (the `check_requirements` lists of Autocycler 0.8.1, the Raven assembler rather than the
 Python package, Plassembler's database) and does not run an assembler with something missing;
 `submit_all.sh` runs the same check (`submit_scripts/check_autocycler_env.sh`) before it submits
@@ -16,9 +17,10 @@ anything.
 - `stub_test.py <generator> <config> <pod5 dir> <work dir> <out.json>`: generates a one-sample
   pipeline and runs its 8 s06 batches, `check_autocycler_env.sh` and `submit_all.sh` against stub
   programs; only the two lines that activate the conda env are replaced (by a PATH holding the stub
-  env; the replaced lines are recorded in the output). Four scenarios: A, ten outcome kinds; B, the
-  same batches again, with four kinds of `.done` left by the earlier logic; C, minipolish missing, the
-  Python package raven, no Plassembler database; D, `submit_all.sh` with a stub `qsub`.
+  env; the replaced lines are recorded in the output). Four scenarios: A, eight outcome kinds (an
+  assembly, Plassembler without plasmids, six kinds of failure); B, the same batches again, with four
+  kinds of `.done` left by the earlier logic; C, minipolish missing, the Python package raven, no
+  Plassembler database; D, `submit_all.sh` with a stub `qsub`.
 - `real_s06.sh` and `real_s06_collect.py`: the 8 s06 batches of a one-sample pipeline (Tube15_T002_conj,
   the four subsamples of the Autocycler 0.8.1 test of 2026-12-01) as SGE jobs with the real
   Autocycler 0.8.1 env, then the same batches again.

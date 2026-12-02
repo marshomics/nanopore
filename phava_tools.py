@@ -100,8 +100,19 @@ def read_fasta(path):
 
 
 def is_circular(header):
-    toks = header.lower().split()
-    return 'circular=true' in toks or 'topology=circular' in toks
+    """Topology from a FASTA header or its description. Autocycler writes circular=true and
+    topology=circular for a circular contig and no topology field for a linear one; polishing
+    keeps them. An explicit circular= value decides (true/yes/y/1 or false/no/n/0); otherwise
+    topology=circular means circular, and anything else, including a header without either
+    field, is linear (put circular=true in an external genome's header to treat it as circular).
+    The same rule is in snv_tools.py, minor_variants.py, sv_genotype.py and phava_tools.py."""
+    fields = dict(tok.partition('=')[::2] for tok in header.lower().split() if '=' in tok)
+    flag = fields.get('circular')
+    if flag in ('true', 'yes', 'y', '1'):
+        return True
+    if flag in ('false', 'no', 'n', '0'):
+        return False
+    return fields.get('topology') == 'circular'
 
 
 def gff_fasta(path):

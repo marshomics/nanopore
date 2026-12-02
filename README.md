@@ -1202,6 +1202,14 @@ every configuration misses variants. Scripts, rules and tables: `snv_validation/
   majority in the subsample (C3P) or above `snv_clair3_min_af` (C3AF). Minority variants are the job
   of s18d_minor.
 - Repeats longer than the reads (rRNA operons, IS copies) are flagged (`in_repeat`), not resolved.
+- The repeat search (also behind the s18d_minor and s18b_sv masks) maps 1 kb windows, 500 bp apart,
+  back to the genome: repeat copies shorter than about 1 kb are mostly not flagged (none of 600 bp or
+  less in `topology_repeat_validation`), and longer copies can lose up to about 500 bp at their edges.
+- Contig topology comes from the FASTA header, here and in s18b_sv, s18d_minor and s18e_phava:
+  `circular=true` (or `topology=circular`), which Autocycler writes for every circular contig,
+  makes the repeat search wrap round the origin; any other header, including an external genome
+  without such a field, is linear. Put `circular=true` in a `snv_references` header to treat
+  that genome as circular.
 - Liftover covers genes in alignable regions only; genes absent from the sample are not annotated on
   the reference.
 
@@ -1217,7 +1225,8 @@ Defaults were fixed before validation and accepted by rule R3 in all 48 spike-in
 
 1. **Counts.** Bases per position and strand from reads with MAPQ ≥ `minor_min_mapq` (20) and base
    quality ≥ `minor_min_baseq` (10). Positions in repeats (self-alignment ≥ 300 bp at ≥ 85 %
-   identity), within `minor_end_mask` of a linear contig end, or with fewer than
+   identity; round the origin of circular contigs), within `minor_end_mask` of either contig end,
+   or with fewer than
    `minor_min_strand_depth` reads on either strand are not assessed.
 2. **Error model.** For each strand, alternative base and sequence context (7-mer, 5-mer, 3-mer and
    1-mer, each combined with the homopolymer length), a beta-binomial error rate is fitted to all
@@ -1287,7 +1296,7 @@ reported, not counted as false. Production runs subsample deeper samples to `min
 | `minor_min_strand_depth` | `20` | reads needed on each strand for a position to be assessed |
 | `minor_min_baseq` | `10` | minimum base quality counted |
 | `minor_min_mapq` | `20` | minimum mapping quality counted |
-| `minor_end_mask` | `500` | bases masked at linear contig ends |
+| `minor_end_mask` | `500` | bases masked at each end of every contig |
 | `minor_max_depth` | `2000` | deeper samples are read-subsampled to this mean depth (top of the validated range; 0 = all reads) |
 | `minor_parallel` | `4` | samples analysed at the same time (one SGE slot each) |
 | `sge_h_vmem_minor` | `8G` | memory per slot |

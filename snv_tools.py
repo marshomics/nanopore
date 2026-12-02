@@ -80,13 +80,20 @@ def write_fasta(path, recs, width=80):
     os.replace(path + '.tmp', path)
 
 
-def is_circular(header, length):
-    h = header.lower()
-    if re.search(r'circular=(true|yes|y|1)\b', h):
+def is_circular(header):
+    """Topology from a FASTA header or its description. Autocycler writes circular=true and
+    topology=circular for a circular contig and no topology field for a linear one; polishing
+    keeps them. An explicit circular= value decides (true/yes/y/1 or false/no/n/0); otherwise
+    topology=circular means circular, and anything else, including a header without either
+    field, is linear (put circular=true in an external genome's header to treat it as circular).
+    The same rule is in snv_tools.py, minor_variants.py, sv_genotype.py and phava_tools.py."""
+    fields = dict(tok.partition('=')[::2] for tok in header.lower().split() if '=' in tok)
+    flag = fields.get('circular')
+    if flag in ('true', 'yes', 'y', '1'):
         return True
-    if re.search(r'circular=(false|no|n|0)\b', h):
+    if flag in ('false', 'no', 'n', '0'):
         return False
-    return length > 1_000_000          # complete chromosome-scale contigs from Autocycler are circular
+    return fields.get('topology') == 'circular'
 
 
 # ------------------------------------------------------------------------ repeats
@@ -100,36 +107,51 @@ def merge_intervals(ivs):
     return [tuple(x) for x in out]
 
 
-def self_repeats(seq, chunk=1000, step=500, min_len=300, min_ident=0.85):
-    """Intervals of `seq` that align elsewhere in `seq` (either strand); as in s18b_sv."""
+def self_repeats(seq, chunk=1000, step=500, min_len=300, min_ident=0.85, circular=False, wrap=2000):
+    """Intervals of `seq` that align elsewhere in `seq` (either strand). For a circular sequence
+    longer than 2 x `wrap` the first `wrap` bp are appended, so that repeats spanning the origin
+    are found; an alignment of a position to itself or to its own appended copy is not a repeat,
+    and intervals are reported modulo the sequence length. Same code in snv_tools.py,
+    minor_variants.py and sv_genotype.py."""
     import mappy
-    if len(seq) < chunk:
+    n = len(seq)
+    circular = circular and n > 2 * wrap
+    ext = seq + seq[:wrap] if circular else seq
+    if len(ext) < chunk:
         return []
-    al = mappy.Aligner(seq=seq, preset='asm20', best_n=50)
+    al = mappy.Aligner(seq=ext, preset='asm20', best_n=50)
+    if not al:
+        return []
     ivs = []
-    last = len(seq) - chunk
+    last = len(ext) - chunk
     starts = list(range(0, last + 1, step))
     if starts[-1] != last:
         starts.append(last)
     for st in starts:
-        for h in al.map(seq[st:st + chunk]):
-            if h.strand == 1 and abs(h.r_st - (st + h.q_st)) <= 50:
-                continue
+        for h in al.map(ext[st:st + chunk]):
+            q0 = st + h.q_st
+            if h.strand == 1:
+                d = h.r_st - q0
+                if abs(d) <= 50 or (circular and abs(abs(d) - n) <= 50):
+                    continue
             if h.blen < min_len or h.mlen < min_ident * h.blen:
                 continue
-            ivs.append((st + h.q_st, st + h.q_en))
+            ivs.append((q0, st + h.q_en))
+    if circular:
+        wrapped = []
+        for s, e in ivs:
+            if s >= n:
+                wrapped.append((s - n, e - n))
+            elif e > n:
+                wrapped += [(s, n), (0, e - n)]
+            else:
+                wrapped.append((s, e))
+        ivs = wrapped
     return merge_intervals(ivs)
 
 
 def repeat_map(recs):
-    out = {}
-    for name, seq, hdr in recs:
-        if is_circular(hdr, len(seq)) and len(seq) > 4000:
-            raw = self_repeats(seq + seq[:2000])
-            out[name] = merge_intervals([(s, min(e, len(seq))) for s, e in raw if s < len(seq)])
-        else:
-            out[name] = self_repeats(seq)
-    return out
+    return {name: self_repeats(seq, circular=is_circular(hdr)) for name, seq, hdr in recs}
 
 
 def load_bed(path):

@@ -79,14 +79,29 @@ def name_hash(name):
 
 
 # ----------------------------------------------------------------- sequences
+def is_circular(header):
+    """Topology from a FASTA header or its description. Autocycler writes circular=true and
+    topology=circular for a circular contig and no topology field for a linear one; polishing
+    keeps them. An explicit circular= value decides (true/yes/y/1 or false/no/n/0); otherwise
+    topology=circular means circular, and anything else, including a header without either
+    field, is linear (put circular=true in an external genome's header to treat it as circular).
+    The same rule is in snv_tools.py, minor_variants.py, sv_genotype.py and phava_tools.py."""
+    fields = dict(tok.partition('=')[::2] for tok in header.lower().split() if '=' in tok)
+    flag = fields.get('circular')
+    if flag in ('true', 'yes', 'y', '1'):
+        return True
+    if flag in ('false', 'no', 'n', '0'):
+        return False
+    return fields.get('topology') == 'circular'
+
+
 class Contig:
     def __init__(self, name, comment, seq):
         self.name = name
         self.comment = comment or ""
         self.seq = seq.upper()
         self.len = len(self.seq)
-        c = self.comment.lower()
-        self.circular = "circular=true" in c or "topology=circular" in c
+        self.circular = is_circular(self.comment)
         self._tri = None
 
     def sub(self, start, end):
@@ -123,26 +138,45 @@ def merge_intervals(ivs):
     return [(s, e) for s, e in out]
 
 
-def self_repeats(seq, chunk=1000, step=500, min_len=300, min_ident=0.85):
-    """Intervals of `seq` that align elsewhere in `seq` (either strand)."""
-    if len(seq) < chunk:
+def self_repeats(seq, chunk=1000, step=500, min_len=300, min_ident=0.85, circular=False, wrap=2000):
+    """Intervals of `seq` that align elsewhere in `seq` (either strand). For a circular sequence
+    longer than 2 x `wrap` the first `wrap` bp are appended, so that repeats spanning the origin
+    are found; an alignment of a position to itself or to its own appended copy is not a repeat,
+    and intervals are reported modulo the sequence length. Same code in snv_tools.py,
+    minor_variants.py and sv_genotype.py."""
+    n = len(seq)
+    circular = circular and n > 2 * wrap
+    ext = seq + seq[:wrap] if circular else seq
+    if len(ext) < chunk:
         return []
-    al = mappy.Aligner(seq=seq, preset="asm20", best_n=50)
+    al = mappy.Aligner(seq=ext, preset="asm20", best_n=50)
     if not al:
         return []
     ivs = []
-    last = len(seq) - chunk
+    last = len(ext) - chunk
     starts = list(range(0, last + 1, step))
     if starts[-1] != last:
         starts.append(last)
     for st in starts:
-        q = seq[st:st + chunk]
-        for h in al.map(q):
-            if h.strand == 1 and abs(h.r_st - (st + h.q_st)) <= 50:
-                continue
+        for h in al.map(ext[st:st + chunk]):
+            q0 = st + h.q_st
+            if h.strand == 1:
+                d = h.r_st - q0
+                if abs(d) <= 50 or (circular and abs(abs(d) - n) <= 50):
+                    continue
             if h.blen < min_len or h.mlen < min_ident * h.blen:
                 continue
-            ivs.append((st + h.q_st, st + h.q_en))
+            ivs.append((q0, st + h.q_en))
+    if circular:
+        wrapped = []
+        for s, e in ivs:
+            if s >= n:
+                wrapped.append((s - n, e - n))
+            elif e > n:
+                wrapped += [(s, n), (0, e - n)]
+            else:
+                wrapped.append((s, e))
+        ivs = wrapped
     return merge_intervals(ivs)
 
 
@@ -150,11 +184,7 @@ class RepeatMap:
     def __init__(self, contigs):
         self.ivs = {}
         for c in contigs:
-            if c.circular and c.len > 4000:
-                raw = self_repeats(c.seq + c.seq[:2000])   # include the origin junction
-                self.ivs[c.name] = merge_intervals([(s, min(e, c.len)) for s, e in raw if s < c.len])
-            else:
-                self.ivs[c.name] = self_repeats(c.seq)
+            self.ivs[c.name] = self_repeats(c.seq, circular=c.circular)   # wraps the origin of circular contigs
 
     def masked_fraction(self, contig, start, end):
         tot = 0

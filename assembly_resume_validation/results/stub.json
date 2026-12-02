@@ -1,0 +1,2401 @@
+{
+ "code": {
+  "generator": "698b1d93667724e66f7d15f42ad0688c2ebb1a3a"
+ },
+ "generated": {
+  "s06_assemble_batch_001.sh": "65605270315e2c711e5785594717401cf591c67a",
+  "s06_assemble_batch_002.sh": "d4cefd52cfaa8ed799c2874ebee677aa5a9f6d51",
+  "s06_assemble_batch_003.sh": "31357e60e9c5e25c901a4c70087f7321c78bf90f",
+  "s06_assemble_batch_004.sh": "6eab3840af325039e8ec7295e43367bdbd561c94",
+  "s06_assemble_batch_005.sh": "d9d7845911184f3233c345775fb354983d93efb2",
+  "s06_assemble_batch_006.sh": "2770c2036b3a842d0a0fe3d0e6dd70b695dbf642",
+  "s06_assemble_batch_007.sh": "ef68ab76b0445cdf98ffc94a232bbfd694918eeb",
+  "s06_assemble_batch_008.sh": "cba51ac9f1eca99211a866f6977fa6b1e4134fea",
+  "check_autocycler_env.sh": "16dd3d5917e9b12b0587d4cc8b3dc13f3847a0d7",
+  "submit_all.sh": "65d9dc1f73303bc87b348b7597d8111d332982b6"
+ },
+ "patches": {
+  "s06_assemble_batch_001.sh": {
+   "replaced": [
+    ". ~/.bashrc",
+    "OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 mamba activate /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env"
+   ],
+   "with": [
+    "export PATH=\"/ebio/abt3_scratch/jmarsh/software/science/robust_fix/stub/env/bin:/usr/bin:/bin\"",
+    "export CONDA_PREFIX=\"/ebio/abt3_scratch/jmarsh/software/science/robust_fix/stub/env\" CONDA_DEFAULT_ENV=\"/ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env\""
+   ]
+  },
+  "s06_assemble_batch_002.sh": {
+   "replaced": [
+    ". ~/.bashrc",
+    "OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 mamba activate /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env"
+   ],
+   "with": [
+    "export PATH=\"/ebio/abt3_scratch/jmarsh/software/science/robust_fix/stub/env/bin:/usr/bin:/bin\"",
+    "export CONDA_PREFIX=\"/ebio/abt3_scratch/jmarsh/software/science/robust_fix/stub/env\" CONDA_DEFAULT_ENV=\"/ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env\""
+   ]
+  },
+  "s06_assemble_batch_003.sh": {
+   "replaced": [
+    ". ~/.bashrc",
+    "OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 mamba activate /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env"
+   ],
+   "with": [
+    "export PATH=\"/ebio/abt3_scratch/jmarsh/software/science/robust_fix/stub/env/bin:/usr/bin:/bin\"",
+    "export CONDA_PREFIX=\"/ebio/abt3_scratch/jmarsh/software/science/robust_fix/stub/env\" CONDA_DEFAULT_ENV=\"/ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env\""
+   ]
+  },
+  "s06_assemble_batch_004.sh": {
+   "replaced": [
+    ". ~/.bashrc",
+    "OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 mamba activate /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env"
+   ],
+   "with": [
+    "export PATH=\"/ebio/abt3_scratch/jmarsh/software/science/robust_fix/stub/env/bin:/usr/bin:/bin\"",
+    "export CONDA_PREFIX=\"/ebio/abt3_scratch/jmarsh/software/science/robust_fix/stub/env\" CONDA_DEFAULT_ENV=\"/ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env\""
+   ]
+  },
+  "s06_assemble_batch_005.sh": {
+   "replaced": [
+    ". ~/.bashrc",
+    "OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 mamba activate /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env"
+   ],
+   "with": [
+    "export PATH=\"/ebio/abt3_scratch/jmarsh/software/science/robust_fix/stub/env/bin:/usr/bin:/bin\"",
+    "export CONDA_PREFIX=\"/ebio/abt3_scratch/jmarsh/software/science/robust_fix/stub/env\" CONDA_DEFAULT_ENV=\"/ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env\""
+   ]
+  },
+  "s06_assemble_batch_006.sh": {
+   "replaced": [
+    ". ~/.bashrc",
+    "OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 mamba activate /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env"
+   ],
+   "with": [
+    "export PATH=\"/ebio/abt3_scratch/jmarsh/software/science/robust_fix/stub/env/bin:/usr/bin:/bin\"",
+    "export CONDA_PREFIX=\"/ebio/abt3_scratch/jmarsh/software/science/robust_fix/stub/env\" CONDA_DEFAULT_ENV=\"/ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env\""
+   ]
+  },
+  "s06_assemble_batch_007.sh": {
+   "replaced": [
+    ". ~/.bashrc",
+    "OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 mamba activate /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env"
+   ],
+   "with": [
+    "export PATH=\"/ebio/abt3_scratch/jmarsh/software/science/robust_fix/stub/env/bin:/usr/bin:/bin\"",
+    "export CONDA_PREFIX=\"/ebio/abt3_scratch/jmarsh/software/science/robust_fix/stub/env\" CONDA_DEFAULT_ENV=\"/ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env\""
+   ]
+  },
+  "s06_assemble_batch_008.sh": {
+   "replaced": [
+    ". ~/.bashrc",
+    "OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 mamba activate /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env"
+   ],
+   "with": [
+    "export PATH=\"/ebio/abt3_scratch/jmarsh/software/science/robust_fix/stub/env/bin:/usr/bin:/bin\"",
+    "export CONDA_PREFIX=\"/ebio/abt3_scratch/jmarsh/software/science/robust_fix/stub/env\" CONDA_DEFAULT_ENV=\"/ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env\""
+   ]
+  },
+  "check_autocycler_env.sh": {
+   "replaced": [
+    ". ~/.bashrc",
+    "OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 mamba activate /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env"
+   ],
+   "with": [
+    "export PATH=\"/ebio/abt3_scratch/jmarsh/software/science/robust_fix/stub/env/bin:/usr/bin:/bin\"",
+    "export CONDA_PREFIX=\"/ebio/abt3_scratch/jmarsh/software/science/robust_fix/stub/env\" CONDA_DEFAULT_ENV=\"/ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env\""
+   ]
+  }
+ },
+ "env_name": "/ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env",
+ "batches": [
+  "s06_assemble_batch_001",
+  "s06_assemble_batch_002",
+  "s06_assemble_batch_003",
+  "s06_assemble_batch_004",
+  "s06_assemble_batch_005",
+  "s06_assemble_batch_006",
+  "s06_assemble_batch_007",
+  "s06_assemble_batch_008"
+ ],
+ "A": {
+  "plan": {
+   "S1_canu_01": "ok",
+   "S1_canu_02": "ok",
+   "S1_canu_03": "ok",
+   "S1_canu_04": "ok",
+   "S1_flye_01": "ok",
+   "S1_flye_02": "rc1",
+   "S1_flye_03": "failline_empty",
+   "S1_flye_04": "failline_partial",
+   "S1_metamdbg_01": "nooutput",
+   "S1_metamdbg_02": "notfasta",
+   "S1_metamdbg_03": "signal",
+   "S1_metamdbg_04": "ok",
+   "S1_miniasm_01": "ok",
+   "S1_miniasm_02": "ok",
+   "S1_miniasm_03": "ok",
+   "S1_miniasm_04": "ok",
+   "S1_necat_01": "failline_empty",
+   "S1_necat_02": "ok",
+   "S1_necat_03": "ok",
+   "S1_necat_04": "ok",
+   "S1_nextdenovo_01": "ok",
+   "S1_nextdenovo_02": "ok",
+   "S1_nextdenovo_03": "ok",
+   "S1_nextdenovo_04": "ok",
+   "S1_plassembler_01": "nooutput",
+   "S1_plassembler_02": "ok",
+   "S1_plassembler_03": "failline_empty",
+   "S1_plassembler_04": "rc1",
+   "S1_raven_01": "failline_empty",
+   "S1_raven_02": "ok",
+   "S1_raven_03": "ok",
+   "S1_raven_04": "ok"
+  },
+  "labels": {
+   "S1_canu_01": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:57Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_canu_01 starting"
+     ],
+     [
+      "OK",
+      "S1_canu_01 done"
+     ]
+    ]
+   },
+   "S1_canu_02": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:57Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_canu_02 starting"
+     ],
+     [
+      "OK",
+      "S1_canu_02 done"
+     ]
+    ]
+   },
+   "S1_canu_03": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:57Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_canu_03 starting"
+     ],
+     [
+      "OK",
+      "S1_canu_03 done"
+     ]
+    ]
+   },
+   "S1_canu_04": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:58Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_canu_04 starting"
+     ],
+     [
+      "OK",
+      "S1_canu_04 done"
+     ]
+    ]
+   },
+   "S1_flye_01": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:57Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_flye_01 starting"
+     ],
+     [
+      "OK",
+      "S1_flye_01 done"
+     ]
+    ]
+   },
+   "S1_flye_02": {
+    "fasta_bytes": null,
+    "fasta_first": null,
+    "done": null,
+    "failed_lines": [
+     "2026-12-02T06:03:57Z\tmorty\trc=1\thelper exited with code 1"
+    ],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_flye_02 starting"
+     ],
+     [
+      "WARN",
+      "S1_flye_02 failed: helper exited with code 1; no .done, so the next submit_all.sh runs it again (/ebio/abt3_scratch/jmarsh/software/science/robust_fix/stub/out/autocycler/assemblies/S1_flye_02.helper.log)"
+     ]
+    ]
+   },
+   "S1_flye_03": {
+    "fasta_bytes": null,
+    "fasta_first": null,
+    "done": null,
+    "failed_lines": [
+     "2026-12-02T06:03:57Z\tmorty\trc=0\traven failed with status exit status: 2"
+    ],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_flye_03 starting"
+     ],
+     [
+      "WARN",
+      "S1_flye_03 failed: raven failed with status exit status: 2; no .done, so the next submit_all.sh runs it again (/ebio/abt3_scratch/jmarsh/software/science/robust_fix/stub/out/autocycler/assemblies/S1_flye_03.helper.log)"
+     ]
+    ]
+   },
+   "S1_flye_04": {
+    "fasta_bytes": null,
+    "fasta_first": null,
+    "done": null,
+    "failed_lines": [
+     "2026-12-02T06:03:58Z\tmorty\trc=0\t/opt/env/bin/necat failed with status exit status: 1"
+    ],
+    "partial": true,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_flye_04 starting"
+     ],
+     [
+      "WARN",
+      "S1_flye_04 failed: /opt/env/bin/necat failed with status exit status: 1; no .done, so the next submit_all.sh runs it again (/ebio/abt3_scratch/jmarsh/software/science/robust_fix/stub/out/autocycler/assemblies/S1_flye_04.helper.log)"
+     ]
+    ]
+   },
+   "S1_metamdbg_01": {
+    "fasta_bytes": null,
+    "fasta_first": null,
+    "done": null,
+    "failed_lines": [
+     "2026-12-02T06:03:57Z\tmorty\trc=0\tno assembly written"
+    ],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_metamdbg_01 starting"
+     ],
+     [
+      "WARN",
+      "S1_metamdbg_01 failed: no assembly written; no .done, so the next submit_all.sh runs it again (/ebio/abt3_scratch/jmarsh/software/science/robust_fix/stub/out/autocycler/assemblies/S1_metamdbg_01.helper.log)"
+     ]
+    ]
+   },
+   "S1_metamdbg_02": {
+    "fasta_bytes": null,
+    "fasta_first": null,
+    "done": null,
+    "failed_lines": [
+     "2026-12-02T06:03:57Z\tmorty\trc=0\toutput is not FASTA"
+    ],
+    "partial": true,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_metamdbg_02 starting"
+     ],
+     [
+      "WARN",
+      "S1_metamdbg_02 failed: output is not FASTA; no .done, so the next submit_all.sh runs it again (/ebio/abt3_scratch/jmarsh/software/science/robust_fix/stub/out/autocycler/assemblies/S1_metamdbg_02.helper.log)"
+     ]
+    ]
+   },
+   "S1_metamdbg_03": {
+    "fasta_bytes": null,
+    "fasta_first": null,
+    "done": null,
+    "failed_lines": [
+     "2026-12-02T06:03:57Z\tmorty\trc=0\tflye failed with status signal: 9 (SIGKILL)"
+    ],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_metamdbg_03 starting"
+     ],
+     [
+      "WARN",
+      "S1_metamdbg_03 failed: flye failed with status signal: 9 (SIGKILL); no .done, so the next submit_all.sh runs it again (/ebio/abt3_scratch/jmarsh/software/science/robust_fix/stub/out/autocycler/assemblies/S1_metamdbg_03.helper.log)"
+     ]
+    ]
+   },
+   "S1_metamdbg_04": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:58Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_metamdbg_04 starting"
+     ],
+     [
+      "OK",
+      "S1_metamdbg_04 done"
+     ]
+    ]
+   },
+   "S1_miniasm_01": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:57Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_miniasm_01 starting"
+     ],
+     [
+      "OK",
+      "S1_miniasm_01 done"
+     ]
+    ]
+   },
+   "S1_miniasm_02": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:57Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_miniasm_02 starting"
+     ],
+     [
+      "OK",
+      "S1_miniasm_02 done"
+     ]
+    ]
+   },
+   "S1_miniasm_03": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:57Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_miniasm_03 starting"
+     ],
+     [
+      "OK",
+      "S1_miniasm_03 done"
+     ]
+    ]
+   },
+   "S1_miniasm_04": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:58Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_miniasm_04 starting"
+     ],
+     [
+      "OK",
+      "S1_miniasm_04 done"
+     ]
+    ]
+   },
+   "S1_necat_01": {
+    "fasta_bytes": null,
+    "fasta_first": null,
+    "done": null,
+    "failed_lines": [
+     "2026-12-02T06:03:57Z\tmorty\trc=0\traven failed with status exit status: 2"
+    ],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_necat_01 starting"
+     ],
+     [
+      "WARN",
+      "S1_necat_01 failed: raven failed with status exit status: 2; no .done, so the next submit_all.sh runs it again (/ebio/abt3_scratch/jmarsh/software/science/robust_fix/stub/out/autocycler/assemblies/S1_necat_01.helper.log)"
+     ]
+    ]
+   },
+   "S1_necat_02": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:57Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_necat_02 starting"
+     ],
+     [
+      "OK",
+      "S1_necat_02 done"
+     ]
+    ]
+   },
+   "S1_necat_03": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:57Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_necat_03 starting"
+     ],
+     [
+      "OK",
+      "S1_necat_03 done"
+     ]
+    ]
+   },
+   "S1_necat_04": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:58Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_necat_04 starting"
+     ],
+     [
+      "OK",
+      "S1_necat_04 done"
+     ]
+    ]
+   },
+   "S1_nextdenovo_01": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:57Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_nextdenovo_01 starting"
+     ],
+     [
+      "OK",
+      "S1_nextdenovo_01 done"
+     ]
+    ]
+   },
+   "S1_nextdenovo_02": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:57Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_nextdenovo_02 starting"
+     ],
+     [
+      "OK",
+      "S1_nextdenovo_02 done"
+     ]
+    ]
+   },
+   "S1_nextdenovo_03": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:57Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_nextdenovo_03 starting"
+     ],
+     [
+      "OK",
+      "S1_nextdenovo_03 done"
+     ]
+    ]
+   },
+   "S1_nextdenovo_04": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:58Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_nextdenovo_04 starting"
+     ],
+     [
+      "OK",
+      "S1_nextdenovo_04 done"
+     ]
+    ]
+   },
+   "S1_plassembler_01": {
+    "fasta_bytes": null,
+    "fasta_first": null,
+    "done": "no plasmids 2026-12-02T06:03:57Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_plassembler_01 starting"
+     ],
+     [
+      "INFO",
+      "S1_plassembler_01 found no plasmids"
+     ]
+    ]
+   },
+   "S1_plassembler_02": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:57Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_plassembler_02 starting"
+     ],
+     [
+      "OK",
+      "S1_plassembler_02 done"
+     ]
+    ]
+   },
+   "S1_plassembler_03": {
+    "fasta_bytes": null,
+    "fasta_first": null,
+    "done": null,
+    "failed_lines": [
+     "2026-12-02T06:03:57Z\tmorty\trc=0\traven failed with status exit status: 2"
+    ],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_plassembler_03 starting"
+     ],
+     [
+      "WARN",
+      "S1_plassembler_03 failed: raven failed with status exit status: 2; no .done, so the next submit_all.sh runs it again (/ebio/abt3_scratch/jmarsh/software/science/robust_fix/stub/out/autocycler/assemblies/S1_plassembler_03.helper.log)"
+     ]
+    ]
+   },
+   "S1_plassembler_04": {
+    "fasta_bytes": null,
+    "fasta_first": null,
+    "done": null,
+    "failed_lines": [
+     "2026-12-02T06:03:58Z\tmorty\trc=1\thelper exited with code 1"
+    ],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_plassembler_04 starting"
+     ],
+     [
+      "WARN",
+      "S1_plassembler_04 failed: helper exited with code 1; no .done, so the next submit_all.sh runs it again (/ebio/abt3_scratch/jmarsh/software/science/robust_fix/stub/out/autocycler/assemblies/S1_plassembler_04.helper.log)"
+     ]
+    ]
+   },
+   "S1_raven_01": {
+    "fasta_bytes": null,
+    "fasta_first": null,
+    "done": null,
+    "failed_lines": [
+     "2026-12-02T06:03:57Z\tmorty\trc=0\traven failed with status exit status: 2"
+    ],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_raven_01 starting"
+     ],
+     [
+      "WARN",
+      "S1_raven_01 failed: raven failed with status exit status: 2; no .done, so the next submit_all.sh runs it again (/ebio/abt3_scratch/jmarsh/software/science/robust_fix/stub/out/autocycler/assemblies/S1_raven_01.helper.log)"
+     ]
+    ]
+   },
+   "S1_raven_02": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:57Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_raven_02 starting"
+     ],
+     [
+      "OK",
+      "S1_raven_02 done"
+     ]
+    ]
+   },
+   "S1_raven_03": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:57Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_raven_03 starting"
+     ],
+     [
+      "OK",
+      "S1_raven_03 done"
+     ]
+    ]
+   },
+   "S1_raven_04": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:58Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_raven_04 starting"
+     ],
+     [
+      "OK",
+      "S1_raven_04 done"
+     ]
+    ]
+   }
+  },
+  "stage_events": [
+   [
+    "START",
+    "s06_assemble_batch_001",
+    ""
+   ],
+   [
+    "DONE",
+    "s06_assemble_batch_001",
+    "stage finished with 1 per-sample failures"
+   ],
+   [
+    "START",
+    "s06_assemble_batch_002",
+    ""
+   ],
+   [
+    "DONE",
+    "s06_assemble_batch_002",
+    "stage finished with 2 per-sample failures"
+   ],
+   [
+    "START",
+    "s06_assemble_batch_003",
+    ""
+   ],
+   [
+    "SCAN",
+    "s06_assemble_batch_003",
+    "6:Error: required program 'stub' not found in $PATH"
+   ],
+   [
+    "DONE",
+    "s06_assemble_batch_003",
+    "stage finished with 2 per-sample failures"
+   ],
+   [
+    "START",
+    "s06_assemble_batch_004",
+    ""
+   ],
+   [
+    "DONE",
+    "s06_assemble_batch_004",
+    "stage finished successfully"
+   ],
+   [
+    "START",
+    "s06_assemble_batch_005",
+    ""
+   ],
+   [
+    "DONE",
+    "s06_assemble_batch_005",
+    "stage finished with 2 per-sample failures"
+   ],
+   [
+    "START",
+    "s06_assemble_batch_006",
+    ""
+   ],
+   [
+    "DONE",
+    "s06_assemble_batch_006",
+    "stage finished with 1 per-sample failures"
+   ],
+   [
+    "START",
+    "s06_assemble_batch_007",
+    ""
+   ],
+   [
+    "DONE",
+    "s06_assemble_batch_007",
+    "stage finished with 1 per-sample failures"
+   ],
+   [
+    "START",
+    "s06_assemble_batch_008",
+    ""
+   ],
+   [
+    "SCAN",
+    "s06_assemble_batch_008",
+    "9:Error: required program 'stub' not found in $PATH"
+   ],
+   [
+    "DONE",
+    "s06_assemble_batch_008",
+    "stage finished with 1 per-sample failures"
+   ]
+  ],
+  "calls": [
+   "S1_canu_01",
+   "S1_flye_01",
+   "S1_metamdbg_01",
+   "S1_miniasm_01",
+   "S1_necat_01",
+   "S1_nextdenovo_01",
+   "S1_plassembler_01",
+   "S1_raven_01",
+   "S1_canu_02",
+   "S1_flye_02",
+   "S1_metamdbg_02",
+   "S1_miniasm_02",
+   "S1_necat_02",
+   "S1_nextdenovo_02",
+   "S1_plassembler_02",
+   "S1_raven_02",
+   "S1_canu_03",
+   "S1_flye_03",
+   "S1_metamdbg_03",
+   "S1_miniasm_03",
+   "S1_necat_03",
+   "S1_nextdenovo_03",
+   "S1_plassembler_03",
+   "S1_raven_03",
+   "S1_canu_04",
+   "S1_flye_04",
+   "S1_metamdbg_04",
+   "S1_miniasm_04",
+   "S1_necat_04",
+   "S1_nextdenovo_04",
+   "S1_plassembler_04",
+   "S1_raven_04"
+  ],
+  "batch_rc": {
+   "s06_assemble_batch_001": 0,
+   "s06_assemble_batch_002": 0,
+   "s06_assemble_batch_003": 0,
+   "s06_assemble_batch_004": 0,
+   "s06_assemble_batch_005": 0,
+   "s06_assemble_batch_006": 0,
+   "s06_assemble_batch_007": 0,
+   "s06_assemble_batch_008": 0
+  }
+ },
+ "B": {
+  "plan": {
+   "S1_canu_01": "ok",
+   "S1_canu_02": "ok",
+   "S1_canu_03": "ok",
+   "S1_canu_04": "ok",
+   "S1_flye_01": "ok",
+   "S1_flye_02": "ok",
+   "S1_flye_03": "ok",
+   "S1_flye_04": "ok",
+   "S1_metamdbg_01": "ok",
+   "S1_metamdbg_02": "ok",
+   "S1_metamdbg_03": "ok",
+   "S1_metamdbg_04": "ok",
+   "S1_miniasm_01": "ok",
+   "S1_miniasm_02": "ok",
+   "S1_miniasm_03": "ok",
+   "S1_miniasm_04": "ok",
+   "S1_necat_01": "ok",
+   "S1_necat_02": "ok",
+   "S1_necat_03": "ok",
+   "S1_necat_04": "ok",
+   "S1_nextdenovo_01": "ok",
+   "S1_nextdenovo_02": "ok",
+   "S1_nextdenovo_03": "ok",
+   "S1_nextdenovo_04": "ok",
+   "S1_plassembler_01": "nooutput",
+   "S1_plassembler_02": "ok",
+   "S1_plassembler_03": "ok",
+   "S1_plassembler_04": "ok",
+   "S1_raven_01": "ok",
+   "S1_raven_02": "ok",
+   "S1_raven_03": "ok",
+   "S1_raven_04": "ok"
+  },
+  "stale": {
+   "S1_raven_02": "empty_done",
+   "S1_canu_02": "empty_done_organized",
+   "S1_plassembler_02": "empty_done",
+   "S1_miniasm_02": "user_done"
+  },
+  "labels": {
+   "S1_canu_01": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:57Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "SKIP",
+      "S1_canu_01 (already complete)"
+     ]
+    ]
+   },
+   "S1_canu_02": {
+    "fasta_bytes": null,
+    "fasta_first": null,
+    "done": "",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "SKIP",
+      "S1_canu_02 (already complete)"
+     ]
+    ]
+   },
+   "S1_canu_03": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:57Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "SKIP",
+      "S1_canu_03 (already complete)"
+     ]
+    ]
+   },
+   "S1_canu_04": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:58Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "SKIP",
+      "S1_canu_04 (already complete)"
+     ]
+    ]
+   },
+   "S1_flye_01": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:57Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "SKIP",
+      "S1_flye_01 (already complete)"
+     ]
+    ]
+   },
+   "S1_flye_02": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:58Z\n",
+    "failed_lines": [
+     "2026-12-02T06:03:57Z\tmorty\trc=1\thelper exited with code 1"
+    ],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_flye_02 starting"
+     ],
+     [
+      "OK",
+      "S1_flye_02 done"
+     ]
+    ]
+   },
+   "S1_flye_03": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:58Z\n",
+    "failed_lines": [
+     "2026-12-02T06:03:57Z\tmorty\trc=0\traven failed with status exit status: 2"
+    ],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_flye_03 starting"
+     ],
+     [
+      "OK",
+      "S1_flye_03 done"
+     ]
+    ]
+   },
+   "S1_flye_04": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:58Z\n",
+    "failed_lines": [
+     "2026-12-02T06:03:58Z\tmorty\trc=0\t/opt/env/bin/necat failed with status exit status: 1"
+    ],
+    "partial": true,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_flye_04 starting"
+     ],
+     [
+      "OK",
+      "S1_flye_04 done"
+     ]
+    ]
+   },
+   "S1_metamdbg_01": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:58Z\n",
+    "failed_lines": [
+     "2026-12-02T06:03:57Z\tmorty\trc=0\tno assembly written"
+    ],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_metamdbg_01 starting"
+     ],
+     [
+      "OK",
+      "S1_metamdbg_01 done"
+     ]
+    ]
+   },
+   "S1_metamdbg_02": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:58Z\n",
+    "failed_lines": [
+     "2026-12-02T06:03:57Z\tmorty\trc=0\toutput is not FASTA"
+    ],
+    "partial": true,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_metamdbg_02 starting"
+     ],
+     [
+      "OK",
+      "S1_metamdbg_02 done"
+     ]
+    ]
+   },
+   "S1_metamdbg_03": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:58Z\n",
+    "failed_lines": [
+     "2026-12-02T06:03:57Z\tmorty\trc=0\tflye failed with status signal: 9 (SIGKILL)"
+    ],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_metamdbg_03 starting"
+     ],
+     [
+      "OK",
+      "S1_metamdbg_03 done"
+     ]
+    ]
+   },
+   "S1_metamdbg_04": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:58Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "SKIP",
+      "S1_metamdbg_04 (already complete)"
+     ]
+    ]
+   },
+   "S1_miniasm_01": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:57Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "SKIP",
+      "S1_miniasm_01 (already complete)"
+     ]
+    ]
+   },
+   "S1_miniasm_02": {
+    "fasta_bytes": null,
+    "fasta_first": null,
+    "done": "skipped: test\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "SKIP",
+      "S1_miniasm_02 (already complete: skipped: test)"
+     ]
+    ]
+   },
+   "S1_miniasm_03": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:57Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "SKIP",
+      "S1_miniasm_03 (already complete)"
+     ]
+    ]
+   },
+   "S1_miniasm_04": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:58Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "SKIP",
+      "S1_miniasm_04 (already complete)"
+     ]
+    ]
+   },
+   "S1_necat_01": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:58Z\n",
+    "failed_lines": [
+     "2026-12-02T06:03:57Z\tmorty\trc=0\traven failed with status exit status: 2"
+    ],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_necat_01 starting"
+     ],
+     [
+      "OK",
+      "S1_necat_01 done"
+     ]
+    ]
+   },
+   "S1_necat_02": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:57Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "SKIP",
+      "S1_necat_02 (already complete)"
+     ]
+    ]
+   },
+   "S1_necat_03": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:57Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "SKIP",
+      "S1_necat_03 (already complete)"
+     ]
+    ]
+   },
+   "S1_necat_04": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:58Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "SKIP",
+      "S1_necat_04 (already complete)"
+     ]
+    ]
+   },
+   "S1_nextdenovo_01": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:57Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "SKIP",
+      "S1_nextdenovo_01 (already complete)"
+     ]
+    ]
+   },
+   "S1_nextdenovo_02": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:57Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "SKIP",
+      "S1_nextdenovo_02 (already complete)"
+     ]
+    ]
+   },
+   "S1_nextdenovo_03": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:57Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "SKIP",
+      "S1_nextdenovo_03 (already complete)"
+     ]
+    ]
+   },
+   "S1_nextdenovo_04": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:58Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "SKIP",
+      "S1_nextdenovo_04 (already complete)"
+     ]
+    ]
+   },
+   "S1_plassembler_01": {
+    "fasta_bytes": null,
+    "fasta_first": null,
+    "done": "no plasmids 2026-12-02T06:03:57Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "SKIP",
+      "S1_plassembler_01 (already complete: no plasmids 2026-12-02T06:03:57Z)"
+     ]
+    ]
+   },
+   "S1_plassembler_02": {
+    "fasta_bytes": null,
+    "fasta_first": null,
+    "done": "",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "SKIP",
+      "S1_plassembler_02 (already complete)"
+     ]
+    ]
+   },
+   "S1_plassembler_03": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:58Z\n",
+    "failed_lines": [
+     "2026-12-02T06:03:57Z\tmorty\trc=0\traven failed with status exit status: 2"
+    ],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_plassembler_03 starting"
+     ],
+     [
+      "OK",
+      "S1_plassembler_03 done"
+     ]
+    ]
+   },
+   "S1_plassembler_04": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:58Z\n",
+    "failed_lines": [
+     "2026-12-02T06:03:58Z\tmorty\trc=1\thelper exited with code 1"
+    ],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_plassembler_04 starting"
+     ],
+     [
+      "OK",
+      "S1_plassembler_04 done"
+     ]
+    ]
+   },
+   "S1_raven_01": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:58Z\n",
+    "failed_lines": [
+     "2026-12-02T06:03:57Z\tmorty\trc=0\traven failed with status exit status: 2"
+    ],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_raven_01 starting"
+     ],
+     [
+      "OK",
+      "S1_raven_01 done"
+     ]
+    ]
+   },
+   "S1_raven_02": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:58Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "INFO",
+      "S1_raven_02 has an empty .done but no assembly (earlier versions marked failed runs done too); running it again"
+     ],
+     [
+      "OK",
+      "S1_raven_02 starting"
+     ],
+     [
+      "OK",
+      "S1_raven_02 done"
+     ]
+    ]
+   },
+   "S1_raven_03": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:57Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "SKIP",
+      "S1_raven_03 (already complete)"
+     ]
+    ]
+   },
+   "S1_raven_04": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:58Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "SKIP",
+      "S1_raven_04 (already complete)"
+     ]
+    ]
+   }
+  },
+  "stage_events": [
+   [
+    "START",
+    "s06_assemble_batch_001",
+    ""
+   ],
+   [
+    "DONE",
+    "s06_assemble_batch_001",
+    "stage finished successfully"
+   ],
+   [
+    "START",
+    "s06_assemble_batch_002",
+    ""
+   ],
+   [
+    "DONE",
+    "s06_assemble_batch_002",
+    "stage finished successfully"
+   ],
+   [
+    "START",
+    "s06_assemble_batch_003",
+    ""
+   ],
+   [
+    "DONE",
+    "s06_assemble_batch_003",
+    "stage finished successfully"
+   ],
+   [
+    "START",
+    "s06_assemble_batch_004",
+    ""
+   ],
+   [
+    "DONE",
+    "s06_assemble_batch_004",
+    "stage finished successfully"
+   ],
+   [
+    "START",
+    "s06_assemble_batch_005",
+    ""
+   ],
+   [
+    "DONE",
+    "s06_assemble_batch_005",
+    "stage finished successfully"
+   ],
+   [
+    "START",
+    "s06_assemble_batch_006",
+    ""
+   ],
+   [
+    "DONE",
+    "s06_assemble_batch_006",
+    "stage finished successfully"
+   ],
+   [
+    "START",
+    "s06_assemble_batch_007",
+    ""
+   ],
+   [
+    "DONE",
+    "s06_assemble_batch_007",
+    "stage finished successfully"
+   ],
+   [
+    "START",
+    "s06_assemble_batch_008",
+    ""
+   ],
+   [
+    "DONE",
+    "s06_assemble_batch_008",
+    "stage finished successfully"
+   ]
+  ],
+  "calls": [
+   "S1_metamdbg_01",
+   "S1_necat_01",
+   "S1_raven_01",
+   "S1_flye_02",
+   "S1_metamdbg_02",
+   "S1_raven_02",
+   "S1_flye_03",
+   "S1_metamdbg_03",
+   "S1_plassembler_03",
+   "S1_flye_04",
+   "S1_plassembler_04"
+  ],
+  "batch_rc": {
+   "s06_assemble_batch_001": 0,
+   "s06_assemble_batch_002": 0,
+   "s06_assemble_batch_003": 0,
+   "s06_assemble_batch_004": 0,
+   "s06_assemble_batch_005": 0,
+   "s06_assemble_batch_006": 0,
+   "s06_assemble_batch_007": 0,
+   "s06_assemble_batch_008": 0
+  }
+ },
+ "C": {
+  "plan": {
+   "S1_canu_01": "ok",
+   "S1_canu_02": "ok",
+   "S1_canu_03": "ok",
+   "S1_canu_04": "ok",
+   "S1_flye_01": "ok",
+   "S1_flye_02": "ok",
+   "S1_flye_03": "ok",
+   "S1_flye_04": "ok",
+   "S1_metamdbg_01": "ok",
+   "S1_metamdbg_02": "ok",
+   "S1_metamdbg_03": "ok",
+   "S1_metamdbg_04": "ok",
+   "S1_miniasm_01": "ok",
+   "S1_miniasm_02": "ok",
+   "S1_miniasm_03": "ok",
+   "S1_miniasm_04": "ok",
+   "S1_necat_01": "ok",
+   "S1_necat_02": "ok",
+   "S1_necat_03": "ok",
+   "S1_necat_04": "ok",
+   "S1_nextdenovo_01": "ok",
+   "S1_nextdenovo_02": "ok",
+   "S1_nextdenovo_03": "ok",
+   "S1_nextdenovo_04": "ok",
+   "S1_plassembler_01": "ok",
+   "S1_plassembler_02": "ok",
+   "S1_plassembler_03": "ok",
+   "S1_plassembler_04": "ok",
+   "S1_raven_01": "ok",
+   "S1_raven_02": "ok",
+   "S1_raven_03": "ok",
+   "S1_raven_04": "ok"
+  },
+  "removed": [
+   "minipolish",
+   "raven assembler (Python package raven instead)",
+   "plassembler_db/*.msh"
+  ],
+  "labels": {
+   "S1_canu_01": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:58Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_canu_01 starting"
+     ],
+     [
+      "OK",
+      "S1_canu_01 done"
+     ]
+    ]
+   },
+   "S1_canu_02": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:59Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_canu_02 starting"
+     ],
+     [
+      "OK",
+      "S1_canu_02 done"
+     ]
+    ]
+   },
+   "S1_canu_03": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:59Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_canu_03 starting"
+     ],
+     [
+      "OK",
+      "S1_canu_03 done"
+     ]
+    ]
+   },
+   "S1_canu_04": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:59Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_canu_04 starting"
+     ],
+     [
+      "OK",
+      "S1_canu_04 done"
+     ]
+    ]
+   },
+   "S1_flye_01": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:58Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_flye_01 starting"
+     ],
+     [
+      "OK",
+      "S1_flye_01 done"
+     ]
+    ]
+   },
+   "S1_flye_02": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:59Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_flye_02 starting"
+     ],
+     [
+      "OK",
+      "S1_flye_02 done"
+     ]
+    ]
+   },
+   "S1_flye_03": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:59Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_flye_03 starting"
+     ],
+     [
+      "OK",
+      "S1_flye_03 done"
+     ]
+    ]
+   },
+   "S1_flye_04": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:59Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_flye_04 starting"
+     ],
+     [
+      "OK",
+      "S1_flye_04 done"
+     ]
+    ]
+   },
+   "S1_metamdbg_01": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:58Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_metamdbg_01 starting"
+     ],
+     [
+      "OK",
+      "S1_metamdbg_01 done"
+     ]
+    ]
+   },
+   "S1_metamdbg_02": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:59Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_metamdbg_02 starting"
+     ],
+     [
+      "OK",
+      "S1_metamdbg_02 done"
+     ]
+    ]
+   },
+   "S1_metamdbg_03": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:59Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_metamdbg_03 starting"
+     ],
+     [
+      "OK",
+      "S1_metamdbg_03 done"
+     ]
+    ]
+   },
+   "S1_metamdbg_04": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:59Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_metamdbg_04 starting"
+     ],
+     [
+      "OK",
+      "S1_metamdbg_04 done"
+     ]
+    ]
+   },
+   "S1_miniasm_01": {
+    "fasta_bytes": null,
+    "fasta_first": null,
+    "done": null,
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": false,
+    "events": [
+     [
+      "WARN",
+      "S1_miniasm_01 not run: the autocycler env lacks minipolish"
+     ]
+    ]
+   },
+   "S1_miniasm_02": {
+    "fasta_bytes": null,
+    "fasta_first": null,
+    "done": null,
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": false,
+    "events": [
+     [
+      "WARN",
+      "S1_miniasm_02 not run: the autocycler env lacks minipolish"
+     ]
+    ]
+   },
+   "S1_miniasm_03": {
+    "fasta_bytes": null,
+    "fasta_first": null,
+    "done": null,
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": false,
+    "events": [
+     [
+      "WARN",
+      "S1_miniasm_03 not run: the autocycler env lacks minipolish"
+     ]
+    ]
+   },
+   "S1_miniasm_04": {
+    "fasta_bytes": null,
+    "fasta_first": null,
+    "done": null,
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": false,
+    "events": [
+     [
+      "WARN",
+      "S1_miniasm_04 not run: the autocycler env lacks minipolish"
+     ]
+    ]
+   },
+   "S1_necat_01": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:59Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_necat_01 starting"
+     ],
+     [
+      "OK",
+      "S1_necat_01 done"
+     ]
+    ]
+   },
+   "S1_necat_02": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:59Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_necat_02 starting"
+     ],
+     [
+      "OK",
+      "S1_necat_02 done"
+     ]
+    ]
+   },
+   "S1_necat_03": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:59Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_necat_03 starting"
+     ],
+     [
+      "OK",
+      "S1_necat_03 done"
+     ]
+    ]
+   },
+   "S1_necat_04": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:59Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_necat_04 starting"
+     ],
+     [
+      "OK",
+      "S1_necat_04 done"
+     ]
+    ]
+   },
+   "S1_nextdenovo_01": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:59Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_nextdenovo_01 starting"
+     ],
+     [
+      "OK",
+      "S1_nextdenovo_01 done"
+     ]
+    ]
+   },
+   "S1_nextdenovo_02": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:59Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_nextdenovo_02 starting"
+     ],
+     [
+      "OK",
+      "S1_nextdenovo_02 done"
+     ]
+    ]
+   },
+   "S1_nextdenovo_03": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:59Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_nextdenovo_03 starting"
+     ],
+     [
+      "OK",
+      "S1_nextdenovo_03 done"
+     ]
+    ]
+   },
+   "S1_nextdenovo_04": {
+    "fasta_bytes": 21,
+    "fasta_first": ">",
+    "done": "assembly 2026-12-02T06:03:59Z\n",
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": true,
+    "events": [
+     [
+      "OK",
+      "S1_nextdenovo_04 starting"
+     ],
+     [
+      "OK",
+      "S1_nextdenovo_04 done"
+     ]
+    ]
+   },
+   "S1_plassembler_01": {
+    "fasta_bytes": null,
+    "fasta_first": null,
+    "done": null,
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": false,
+    "events": [
+     [
+      "WARN",
+      "S1_plassembler_01 not run: the autocycler env lacks raven(this raven is the Python package raven, not the assembler raven-assembler) plassembler_db(/ebio/abt3_scratch/jmarsh/software/science/robust_fix/stub/env/plassembler_db has no .msh file)"
+     ]
+    ]
+   },
+   "S1_plassembler_02": {
+    "fasta_bytes": null,
+    "fasta_first": null,
+    "done": null,
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": false,
+    "events": [
+     [
+      "WARN",
+      "S1_plassembler_02 not run: the autocycler env lacks raven(this raven is the Python package raven, not the assembler raven-assembler) plassembler_db(/ebio/abt3_scratch/jmarsh/software/science/robust_fix/stub/env/plassembler_db has no .msh file)"
+     ]
+    ]
+   },
+   "S1_plassembler_03": {
+    "fasta_bytes": null,
+    "fasta_first": null,
+    "done": null,
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": false,
+    "events": [
+     [
+      "WARN",
+      "S1_plassembler_03 not run: the autocycler env lacks raven(this raven is the Python package raven, not the assembler raven-assembler) plassembler_db(/ebio/abt3_scratch/jmarsh/software/science/robust_fix/stub/env/plassembler_db has no .msh file)"
+     ]
+    ]
+   },
+   "S1_plassembler_04": {
+    "fasta_bytes": null,
+    "fasta_first": null,
+    "done": null,
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": false,
+    "events": [
+     [
+      "WARN",
+      "S1_plassembler_04 not run: the autocycler env lacks raven(this raven is the Python package raven, not the assembler raven-assembler) plassembler_db(/ebio/abt3_scratch/jmarsh/software/science/robust_fix/stub/env/plassembler_db has no .msh file)"
+     ]
+    ]
+   },
+   "S1_raven_01": {
+    "fasta_bytes": null,
+    "fasta_first": null,
+    "done": null,
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": false,
+    "events": [
+     [
+      "WARN",
+      "S1_raven_01 not run: the autocycler env lacks raven(this raven is the Python package raven, not the assembler raven-assembler)"
+     ]
+    ]
+   },
+   "S1_raven_02": {
+    "fasta_bytes": null,
+    "fasta_first": null,
+    "done": null,
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": false,
+    "events": [
+     [
+      "WARN",
+      "S1_raven_02 not run: the autocycler env lacks raven(this raven is the Python package raven, not the assembler raven-assembler)"
+     ]
+    ]
+   },
+   "S1_raven_03": {
+    "fasta_bytes": null,
+    "fasta_first": null,
+    "done": null,
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": false,
+    "events": [
+     [
+      "WARN",
+      "S1_raven_03 not run: the autocycler env lacks raven(this raven is the Python package raven, not the assembler raven-assembler)"
+     ]
+    ]
+   },
+   "S1_raven_04": {
+    "fasta_bytes": null,
+    "fasta_first": null,
+    "done": null,
+    "failed_lines": [],
+    "partial": false,
+    "helper_log": false,
+    "events": [
+     [
+      "WARN",
+      "S1_raven_04 not run: the autocycler env lacks raven(this raven is the Python package raven, not the assembler raven-assembler)"
+     ]
+    ]
+   }
+  },
+  "stage_events": [
+   [
+    "START",
+    "s06_assemble_batch_001",
+    ""
+   ],
+   [
+    "FAIL",
+    "s06_assemble_batch_001",
+    "the autocycler env lacks what miniasm needs: minipolish; its assemblies are not run until that is installed (README, install step 2)"
+   ],
+   [
+    "DONE",
+    "s06_assemble_batch_001",
+    "stage finished with 1 per-sample failures"
+   ],
+   [
+    "START",
+    "s06_assemble_batch_002",
+    ""
+   ],
+   [
+    "FAIL",
+    "s06_assemble_batch_002",
+    "the autocycler env lacks what plassembler needs: raven(this raven is the Python package raven, not the assembler raven-assembler) plassembler_db(/ebio/abt3_scratch/jmarsh/software/science/robust_fix/stub/env/plassembler_db has no .msh file); its assemblies are not run until that is installed (README, install step 2)"
+   ],
+   [
+    "FAIL",
+    "s06_assemble_batch_002",
+    "the autocycler env lacks what raven needs: raven(this raven is the Python package raven, not the assembler raven-assembler); its assemblies are not run until that is installed (README, install step 2)"
+   ],
+   [
+    "DONE",
+    "s06_assemble_batch_002",
+    "stage finished with 2 per-sample failures"
+   ],
+   [
+    "START",
+    "s06_assemble_batch_003",
+    ""
+   ],
+   [
+    "FAIL",
+    "s06_assemble_batch_003",
+    "the autocycler env lacks what miniasm needs: minipolish; its assemblies are not run until that is installed (README, install step 2)"
+   ],
+   [
+    "DONE",
+    "s06_assemble_batch_003",
+    "stage finished with 1 per-sample failures"
+   ],
+   [
+    "START",
+    "s06_assemble_batch_004",
+    ""
+   ],
+   [
+    "FAIL",
+    "s06_assemble_batch_004",
+    "the autocycler env lacks what plassembler needs: raven(this raven is the Python package raven, not the assembler raven-assembler) plassembler_db(/ebio/abt3_scratch/jmarsh/software/science/robust_fix/stub/env/plassembler_db has no .msh file); its assemblies are not run until that is installed (README, install step 2)"
+   ],
+   [
+    "FAIL",
+    "s06_assemble_batch_004",
+    "the autocycler env lacks what raven needs: raven(this raven is the Python package raven, not the assembler raven-assembler); its assemblies are not run until that is installed (README, install step 2)"
+   ],
+   [
+    "DONE",
+    "s06_assemble_batch_004",
+    "stage finished with 2 per-sample failures"
+   ],
+   [
+    "START",
+    "s06_assemble_batch_005",
+    ""
+   ],
+   [
+    "FAIL",
+    "s06_assemble_batch_005",
+    "the autocycler env lacks what miniasm needs: minipolish; its assemblies are not run until that is installed (README, install step 2)"
+   ],
+   [
+    "DONE",
+    "s06_assemble_batch_005",
+    "stage finished with 1 per-sample failures"
+   ],
+   [
+    "START",
+    "s06_assemble_batch_006",
+    ""
+   ],
+   [
+    "FAIL",
+    "s06_assemble_batch_006",
+    "the autocycler env lacks what plassembler needs: raven(this raven is the Python package raven, not the assembler raven-assembler) plassembler_db(/ebio/abt3_scratch/jmarsh/software/science/robust_fix/stub/env/plassembler_db has no .msh file); its assemblies are not run until that is installed (README, install step 2)"
+   ],
+   [
+    "FAIL",
+    "s06_assemble_batch_006",
+    "the autocycler env lacks what raven needs: raven(this raven is the Python package raven, not the assembler raven-assembler); its assemblies are not run until that is installed (README, install step 2)"
+   ],
+   [
+    "DONE",
+    "s06_assemble_batch_006",
+    "stage finished with 2 per-sample failures"
+   ],
+   [
+    "START",
+    "s06_assemble_batch_007",
+    ""
+   ],
+   [
+    "FAIL",
+    "s06_assemble_batch_007",
+    "the autocycler env lacks what miniasm needs: minipolish; its assemblies are not run until that is installed (README, install step 2)"
+   ],
+   [
+    "DONE",
+    "s06_assemble_batch_007",
+    "stage finished with 1 per-sample failures"
+   ],
+   [
+    "START",
+    "s06_assemble_batch_008",
+    ""
+   ],
+   [
+    "FAIL",
+    "s06_assemble_batch_008",
+    "the autocycler env lacks what plassembler needs: raven(this raven is the Python package raven, not the assembler raven-assembler) plassembler_db(/ebio/abt3_scratch/jmarsh/software/science/robust_fix/stub/env/plassembler_db has no .msh file); its assemblies are not run until that is installed (README, install step 2)"
+   ],
+   [
+    "FAIL",
+    "s06_assemble_batch_008",
+    "the autocycler env lacks what raven needs: raven(this raven is the Python package raven, not the assembler raven-assembler); its assemblies are not run until that is installed (README, install step 2)"
+   ],
+   [
+    "DONE",
+    "s06_assemble_batch_008",
+    "stage finished with 2 per-sample failures"
+   ]
+  ],
+  "calls": [
+   "S1_canu_01",
+   "S1_flye_01",
+   "S1_metamdbg_01",
+   "S1_necat_01",
+   "S1_nextdenovo_01",
+   "S1_canu_02",
+   "S1_flye_02",
+   "S1_metamdbg_02",
+   "S1_necat_02",
+   "S1_nextdenovo_02",
+   "S1_canu_03",
+   "S1_flye_03",
+   "S1_metamdbg_03",
+   "S1_necat_03",
+   "S1_nextdenovo_03",
+   "S1_canu_04",
+   "S1_flye_04",
+   "S1_metamdbg_04",
+   "S1_necat_04",
+   "S1_nextdenovo_04"
+  ],
+  "batch_rc": {
+   "s06_assemble_batch_001": 0,
+   "s06_assemble_batch_002": 0,
+   "s06_assemble_batch_003": 0,
+   "s06_assemble_batch_004": 0,
+   "s06_assemble_batch_005": 0,
+   "s06_assemble_batch_006": 0,
+   "s06_assemble_batch_007": 0,
+   "s06_assemble_batch_008": 0
+  }
+ },
+ "D": {
+  "qsub_lines": 34,
+  "incomplete": {
+   "rc": 1,
+   "stderr": "[ERR] autocycler env /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env: miniasm needs minipolish\n[ERR] autocycler env /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env: plassembler needs raven(this raven is the Python package raven, not the assembler raven-assembler) plassembler_db(/ebio/abt3_scratch/jmarsh/software/science/robust_fix/stub/env/plassembler_db has no .msh file)\n[ERR] autocycler env /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env: raven needs raven(this raven is the Python package raven, not the assembler raven-assembler)\nNothing submitted. Install what is missing (README, install step 2) or run: SKIP_ENV_CHECK=1 bash /ebio/abt3_scratch/jmarsh/software/science/robust_fix/stub/out/submit_all.sh\n",
+   "qsub_calls": [],
+   "log": [
+    "2026-12-02T06:03:59Z [START] submit_all jmarsh@morty",
+    "2026-12-02T06:03:59Z [FAIL] submit_all the autocycler env lacks programs the assemblers need (autocycler_env_check.txt); nothing submitted"
+   ],
+   "env_check": "[OK]  autocycler env /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env: autocycler\n[OK]  autocycler env /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env: canu\n[OK]  autocycler env /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env: flye\n[OK]  autocycler env /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env: metamdbg\n[ERR] autocycler env /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env: miniasm needs minipolish\n[OK]  autocycler env /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env: necat\n[OK]  autocycler env /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env: nextdenovo\n[ERR] autocycler env /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env: plassembler needs raven(this raven is the Python package raven, not the assembler raven-assembler) plassembler_db(/ebio/abt3_scratch/jmarsh/software/science/robust_fix/stub/env/plassembler_db has no .msh file)\n[ERR] autocycler env /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env: raven needs raven(this raven is the Python package raven, not the assembler raven-assembler)\n"
+  },
+  "skip_check": {
+   "rc": 0,
+   "stderr": "",
+   "qsub_calls": [
+    "s01_basecall.sh",
+    "s01b_merge_bam.sh",
+    "s02_demux.sh",
+    "s02b_demux_bam.sh",
+    "s03_rename.sh",
+    "s04_filter.sh",
+    "s05_subsample.sh",
+    "s06_assemble_batch_001.sh",
+    "s06_assemble_batch_002.sh",
+    "s06_assemble_batch_003.sh",
+    "s06_assemble_batch_004.sh",
+    "s06_assemble_batch_005.sh",
+    "s06_assemble_batch_006.sh",
+    "s06_assemble_batch_007.sh",
+    "s06_assemble_batch_008.sh",
+    "s07_organize.sh",
+    "s08_compress.sh",
+    "s09_cluster.sh",
+    "s10_trim_resolve.sh",
+    "s11_combine.sh",
+    "s12_collect.sh",
+    "s13_map_reads.sh",
+    "s14_meta_assemble.sh",
+    "s15_bin.sh",
+    "s16_classify.sh",
+    "s17_checkm2.sh",
+    "s18_annotate.sh",
+    "s18b_sv.sh",
+    "s18c_snv.sh",
+    "s18d_minor.sh",
+    "s18e_phava.sh",
+    "s19_aggregate.sh",
+    "s20_report.sh",
+    "s21_mijamp.sh"
+   ],
+   "log": [
+    "2026-12-02T06:03:59Z [START] submit_all jmarsh@morty"
+   ],
+   "env_check": null
+  },
+  "complete": {
+   "rc": 0,
+   "stderr": "",
+   "qsub_calls": [
+    "s01_basecall.sh",
+    "s01b_merge_bam.sh",
+    "s02_demux.sh",
+    "s02b_demux_bam.sh",
+    "s03_rename.sh",
+    "s04_filter.sh",
+    "s05_subsample.sh",
+    "s06_assemble_batch_001.sh",
+    "s06_assemble_batch_002.sh",
+    "s06_assemble_batch_003.sh",
+    "s06_assemble_batch_004.sh",
+    "s06_assemble_batch_005.sh",
+    "s06_assemble_batch_006.sh",
+    "s06_assemble_batch_007.sh",
+    "s06_assemble_batch_008.sh",
+    "s07_organize.sh",
+    "s08_compress.sh",
+    "s09_cluster.sh",
+    "s10_trim_resolve.sh",
+    "s11_combine.sh",
+    "s12_collect.sh",
+    "s13_map_reads.sh",
+    "s14_meta_assemble.sh",
+    "s15_bin.sh",
+    "s16_classify.sh",
+    "s17_checkm2.sh",
+    "s18_annotate.sh",
+    "s18b_sv.sh",
+    "s18c_snv.sh",
+    "s18d_minor.sh",
+    "s18e_phava.sh",
+    "s19_aggregate.sh",
+    "s20_report.sh",
+    "s21_mijamp.sh"
+   ],
+   "log": [
+    "2026-12-02T06:03:59Z [START] submit_all jmarsh@morty"
+   ],
+   "env_check": "[OK]  autocycler env /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env: autocycler\n[OK]  autocycler env /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env: canu\n[OK]  autocycler env /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env: flye\n[OK]  autocycler env /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env: metamdbg\n[OK]  autocycler env /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env: miniasm\n[OK]  autocycler env /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env: necat\n[OK]  autocycler env /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env: nextdenovo\n[OK]  autocycler env /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env: plassembler\n[OK]  autocycler env /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env: raven\n"
+  }
+ }
+}

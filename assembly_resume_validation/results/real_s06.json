@@ -1,0 +1,546 @@
+{
+ "code": {
+  "generator": "698b1d93667724e66f7d15f42ad0688c2ebb1a3a"
+ },
+ "jobs": [
+  [
+   "rs1_s06_assemble_batch_001",
+   "6599573",
+   "2026-12-02T06:12:36Z"
+  ],
+  [
+   "rs1_s06_assemble_batch_002",
+   "6599574",
+   "2026-12-02T06:12:36Z"
+  ],
+  [
+   "rs1_s06_assemble_batch_003",
+   "6599575",
+   "2026-12-02T06:12:37Z"
+  ],
+  [
+   "rs1_s06_assemble_batch_004",
+   "6599576",
+   "2026-12-02T06:12:37Z"
+  ],
+  [
+   "rs1_s06_assemble_batch_005",
+   "6599577",
+   "2026-12-02T06:12:37Z"
+  ],
+  [
+   "rs1_s06_assemble_batch_006",
+   "6599578",
+   "2026-12-02T06:12:37Z"
+  ],
+  [
+   "rs1_s06_assemble_batch_007",
+   "6599579",
+   "2026-12-02T06:12:37Z"
+  ],
+  [
+   "rs1_s06_assemble_batch_008",
+   "6599580",
+   "2026-12-02T06:12:37Z"
+  ],
+  [
+   "rs2_s06_assemble_batch_001",
+   "6599867",
+   "2026-12-02T07:42:59Z"
+  ],
+  [
+   "rs2_s06_assemble_batch_002",
+   "6599868",
+   "2026-12-02T07:42:59Z"
+  ],
+  [
+   "rs2_s06_assemble_batch_003",
+   "6599869",
+   "2026-12-02T07:42:59Z"
+  ],
+  [
+   "rs2_s06_assemble_batch_004",
+   "6599870",
+   "2026-12-02T07:42:59Z"
+  ],
+  [
+   "rs2_s06_assemble_batch_005",
+   "6599871",
+   "2026-12-02T07:42:59Z"
+  ],
+  [
+   "rs2_s06_assemble_batch_006",
+   "6599872",
+   "2026-12-02T07:42:59Z"
+  ],
+  [
+   "rs2_s06_assemble_batch_007",
+   "6599873",
+   "2026-12-02T07:42:59Z"
+  ],
+  [
+   "rs2_s06_assemble_batch_008",
+   "6599874",
+   "2026-12-02T07:42:59Z"
+  ]
+ ],
+ "runs": [
+  [
+   "2026-12-02T06:13:28Z [START] s06_assemble_batch_008 ",
+   "2026-12-02T06:13:28Z [START] s06_assemble_batch_006 ",
+   "2026-12-02T06:13:28Z [START] s06_assemble_batch_002 ",
+   "2026-12-02T06:13:29Z [OK] s06_assemble_batch_008 Tube15_T002_conj_necat_04 starting",
+   "2026-12-02T06:13:29Z [OK] s06_assemble_batch_006 Tube15_T002_conj_necat_03 starting",
+   "2026-12-02T06:13:29Z [OK] s06_assemble_batch_002 Tube15_T002_conj_necat_01 starting",
+   "2026-12-02T06:13:28Z [START] s06_assemble_batch_004 ",
+   "2026-12-02T06:13:28Z [START] s06_assemble_batch_001 ",
+   "2026-12-02T06:13:28Z [START] s06_assemble_batch_003 ",
+   "2026-12-02T06:13:29Z [OK] s06_assemble_batch_001 Tube15_T002_conj_canu_01 starting",
+   "2026-12-02T06:13:28Z [START] s06_assemble_batch_007 ",
+   "2026-12-02T06:13:29Z [OK] s06_assemble_batch_004 Tube15_T002_conj_necat_02 starting",
+   "2026-12-02T06:13:29Z [OK] s06_assemble_batch_007 Tube15_T002_conj_canu_04 starting",
+   "2026-12-02T06:13:29Z [OK] s06_assemble_batch_003 Tube15_T002_conj_canu_02 starting",
+   "2026-12-02T06:13:28Z [START] s06_assemble_batch_005 ",
+   "2026-12-02T06:13:31Z [OK] s06_assemble_batch_005 Tube15_T002_conj_canu_03 starting",
+   "2026-12-02T06:19:48Z [OK] s06_assemble_batch_002 Tube15_T002_conj_necat_01 done",
+   "2026-12-02T06:19:48Z [OK] s06_assemble_batch_002 Tube15_T002_conj_nextdenovo_01 starting",
+   "2026-12-02T06:21:29Z [OK] s06_assemble_batch_006 Tube15_T002_conj_necat_03 done",
+   "2026-12-02T06:21:29Z [OK] s06_assemble_batch_006 Tube15_T002_conj_nextdenovo_03 starting",
+   "2026-12-02T06:21:46Z [OK] s06_assemble_batch_004 Tube15_T002_conj_necat_02 done",
+   "2026-12-02T06:21:46Z [OK] s06_assemble_batch_004 Tube15_T002_conj_nextdenovo_02 starting",
+   "2026-12-02T06:22:10Z [OK] s06_assemble_batch_008 Tube15_T002_conj_necat_04 done",
+   "2026-12-02T06:22:10Z [OK] s06_assemble_batch_008 Tube15_T002_conj_nextdenovo_04 starting",
+   "2026-12-02T06:24:40Z [OK] s06_assemble_batch_002 Tube15_T002_conj_nextdenovo_01 done",
+   "2026-12-02T06:24:40Z [OK] s06_assemble_batch_002 Tube15_T002_conj_plassembler_01 starting",
+   "2026-12-02T06:27:14Z [OK] s06_assemble_batch_006 Tube15_T002_conj_nextdenovo_03 done",
+   "2026-12-02T06:27:14Z [OK] s06_assemble_batch_006 Tube15_T002_conj_plassembler_03 starting",
+   "2026-12-02T06:27:36Z [OK] s06_assemble_batch_004 Tube15_T002_conj_nextdenovo_02 done",
+   "2026-12-02T06:27:36Z [OK] s06_assemble_batch_004 Tube15_T002_conj_plassembler_02 starting",
+   "2026-12-02T06:28:36Z [OK] s06_assemble_batch_008 Tube15_T002_conj_nextdenovo_04 done",
+   "2026-12-02T06:28:36Z [OK] s06_assemble_batch_008 Tube15_T002_conj_plassembler_04 starting",
+   "2026-12-02T06:31:51Z [INFO] s06_assemble_batch_002 Tube15_T002_conj_plassembler_01 found no plasmids",
+   "2026-12-02T06:31:51Z [OK] s06_assemble_batch_002 Tube15_T002_conj_raven_01 starting",
+   "2026-12-02T06:32:35Z [OK] s06_assemble_batch_002 Tube15_T002_conj_raven_01 done",
+   "2026-12-02T06:32:35Z [DONE] s06_assemble_batch_002 stage finished successfully",
+   "2026-12-02T06:37:07Z [INFO] s06_assemble_batch_004 Tube15_T002_conj_plassembler_02 found no plasmids",
+   "2026-12-02T06:37:07Z [OK] s06_assemble_batch_004 Tube15_T002_conj_raven_02 starting",
+   "2026-12-02T06:38:03Z [OK] s06_assemble_batch_004 Tube15_T002_conj_raven_02 done",
+   "2026-12-02T06:38:03Z [DONE] s06_assemble_batch_004 stage finished successfully",
+   "2026-12-02T06:38:06Z [OK] s06_assemble_batch_006 Tube15_T002_conj_plassembler_03 done",
+   "2026-12-02T06:38:06Z [OK] s06_assemble_batch_006 Tube15_T002_conj_raven_03 starting",
+   "2026-12-02T06:39:06Z [OK] s06_assemble_batch_006 Tube15_T002_conj_raven_03 done",
+   "2026-12-02T06:39:06Z [DONE] s06_assemble_batch_006 stage finished successfully",
+   "2026-12-02T06:39:06Z [INFO] s06_assemble_batch_008 Tube15_T002_conj_plassembler_04 found no plasmids",
+   "2026-12-02T06:39:06Z [OK] s06_assemble_batch_008 Tube15_T002_conj_raven_04 starting",
+   "2026-12-02T06:40:08Z [OK] s06_assemble_batch_008 Tube15_T002_conj_raven_04 done",
+   "2026-12-02T06:40:08Z [DONE] s06_assemble_batch_008 stage finished successfully",
+   "2026-12-02T07:03:13Z [OK] s06_assemble_batch_001 Tube15_T002_conj_canu_01 done",
+   "2026-12-02T07:03:13Z [OK] s06_assemble_batch_001 Tube15_T002_conj_flye_01 starting",
+   "2026-12-02T07:04:36Z [OK] s06_assemble_batch_005 Tube15_T002_conj_canu_03 done",
+   "2026-12-02T07:04:36Z [OK] s06_assemble_batch_005 Tube15_T002_conj_flye_03 starting",
+   "2026-12-02T07:08:56Z [OK] s06_assemble_batch_001 Tube15_T002_conj_flye_01 done",
+   "2026-12-02T07:08:56Z [OK] s06_assemble_batch_001 Tube15_T002_conj_metamdbg_01 starting",
+   "2026-12-02T07:10:30Z [OK] s06_assemble_batch_005 Tube15_T002_conj_flye_03 done",
+   "2026-12-02T07:10:30Z [OK] s06_assemble_batch_005 Tube15_T002_conj_metamdbg_03 starting",
+   "2026-12-02T07:10:50Z [OK] s06_assemble_batch_001 Tube15_T002_conj_metamdbg_01 done",
+   "2026-12-02T07:10:50Z [OK] s06_assemble_batch_001 Tube15_T002_conj_miniasm_01 starting",
+   "2026-12-02T07:12:16Z [OK] s06_assemble_batch_005 Tube15_T002_conj_metamdbg_03 done",
+   "2026-12-02T07:12:16Z [OK] s06_assemble_batch_005 Tube15_T002_conj_miniasm_03 starting",
+   "2026-12-02T07:12:55Z [OK] s06_assemble_batch_001 Tube15_T002_conj_miniasm_01 done",
+   "2026-12-02T07:12:55Z [DONE] s06_assemble_batch_001 stage finished successfully",
+   "2026-12-02T07:13:46Z [OK] s06_assemble_batch_007 Tube15_T002_conj_canu_04 done",
+   "2026-12-02T07:13:46Z [OK] s06_assemble_batch_007 Tube15_T002_conj_flye_04 starting",
+   "2026-12-02T07:14:19Z [OK] s06_assemble_batch_005 Tube15_T002_conj_miniasm_03 done",
+   "2026-12-02T07:14:19Z [DONE] s06_assemble_batch_005 stage finished successfully",
+   "2026-12-02T07:20:56Z [OK] s06_assemble_batch_007 Tube15_T002_conj_flye_04 done",
+   "2026-12-02T07:20:56Z [OK] s06_assemble_batch_007 Tube15_T002_conj_metamdbg_04 starting",
+   "2026-12-02T07:23:23Z [OK] s06_assemble_batch_007 Tube15_T002_conj_metamdbg_04 done",
+   "2026-12-02T07:23:23Z [OK] s06_assemble_batch_007 Tube15_T002_conj_miniasm_04 starting",
+   "2026-12-02T07:25:59Z [OK] s06_assemble_batch_007 Tube15_T002_conj_miniasm_04 done",
+   "2026-12-02T07:25:59Z [DONE] s06_assemble_batch_007 stage finished successfully",
+   "2026-12-02T07:29:37Z [OK] s06_assemble_batch_003 Tube15_T002_conj_canu_02 done",
+   "2026-12-02T07:29:37Z [OK] s06_assemble_batch_003 Tube15_T002_conj_flye_02 starting",
+   "2026-12-02T07:37:15Z [OK] s06_assemble_batch_003 Tube15_T002_conj_flye_02 done",
+   "2026-12-02T07:37:15Z [OK] s06_assemble_batch_003 Tube15_T002_conj_metamdbg_02 starting",
+   "2026-12-02T07:39:21Z [OK] s06_assemble_batch_003 Tube15_T002_conj_metamdbg_02 done",
+   "2026-12-02T07:39:21Z [OK] s06_assemble_batch_003 Tube15_T002_conj_miniasm_02 starting",
+   "2026-12-02T07:42:16Z [OK] s06_assemble_batch_003 Tube15_T002_conj_miniasm_02 done",
+   "2026-12-02T07:42:16Z [DONE] s06_assemble_batch_003 stage finished successfully"
+  ],
+  [
+   "2026-12-02T07:43:28Z [START] s06_assemble_batch_004 ",
+   "2026-12-02T07:43:28Z [START] s06_assemble_batch_006 ",
+   "2026-12-02T07:43:28Z [SKIP] s06_assemble_batch_004 Tube15_T002_conj_necat_02 (already complete)",
+   "2026-12-02T07:43:28Z [SKIP] s06_assemble_batch_004 Tube15_T002_conj_nextdenovo_02 (already complete)",
+   "2026-12-02T07:43:28Z [SKIP] s06_assemble_batch_004 Tube15_T002_conj_plassembler_02 (already complete: no plasmids 2026-12-02T06:37:07Z)",
+   "2026-12-02T07:43:28Z [SKIP] s06_assemble_batch_004 Tube15_T002_conj_raven_02 (already complete)",
+   "2026-12-02T07:43:28Z [SKIP] s06_assemble_batch_006 Tube15_T002_conj_necat_03 (already complete)",
+   "2026-12-02T07:43:28Z [START] s06_assemble_batch_007 ",
+   "2026-12-02T07:43:28Z [SKIP] s06_assemble_batch_006 Tube15_T002_conj_nextdenovo_03 (already complete)",
+   "2026-12-02T07:43:28Z [SKIP] s06_assemble_batch_006 Tube15_T002_conj_plassembler_03 (already complete)",
+   "2026-12-02T07:43:28Z [SKIP] s06_assemble_batch_006 Tube15_T002_conj_raven_03 (already complete)",
+   "2026-12-02T07:43:28Z [SKIP] s06_assemble_batch_007 Tube15_T002_conj_canu_04 (already complete)",
+   "2026-12-02T07:43:28Z [SKIP] s06_assemble_batch_007 Tube15_T002_conj_flye_04 (already complete)",
+   "2026-12-02T07:43:28Z [SKIP] s06_assemble_batch_007 Tube15_T002_conj_metamdbg_04 (already complete)",
+   "2026-12-02T07:43:28Z [SKIP] s06_assemble_batch_007 Tube15_T002_conj_miniasm_04 (already complete)",
+   "2026-12-02T07:43:28Z [DONE] s06_assemble_batch_006 stage finished successfully",
+   "2026-12-02T07:43:28Z [DONE] s06_assemble_batch_007 stage finished successfully",
+   "2026-12-02T07:43:28Z [START] s06_assemble_batch_003 ",
+   "2026-12-02T07:43:28Z [SKIP] s06_assemble_batch_003 Tube15_T002_conj_canu_02 (already complete)",
+   "2026-12-02T07:43:28Z [SKIP] s06_assemble_batch_003 Tube15_T002_conj_flye_02 (already complete)",
+   "2026-12-02T07:43:28Z [SKIP] s06_assemble_batch_003 Tube15_T002_conj_metamdbg_02 (already complete)",
+   "2026-12-02T07:43:28Z [SKIP] s06_assemble_batch_003 Tube15_T002_conj_miniasm_02 (already complete)",
+   "2026-12-02T07:43:28Z [DONE] s06_assemble_batch_003 stage finished successfully",
+   "2026-12-02T07:43:28Z [START] s06_assemble_batch_005 ",
+   "2026-12-02T07:43:28Z [SKIP] s06_assemble_batch_005 Tube15_T002_conj_canu_03 (already complete)",
+   "2026-12-02T07:43:28Z [SKIP] s06_assemble_batch_005 Tube15_T002_conj_flye_03 (already complete)",
+   "2026-12-02T07:43:28Z [SKIP] s06_assemble_batch_005 Tube15_T002_conj_metamdbg_03 (already complete)",
+   "2026-12-02T07:43:28Z [SKIP] s06_assemble_batch_005 Tube15_T002_conj_miniasm_03 (already complete)",
+   "2026-12-02T07:43:28Z [START] s06_assemble_batch_008 ",
+   "2026-12-02T07:43:28Z [DONE] s06_assemble_batch_005 stage finished successfully",
+   "2026-12-02T07:43:28Z [SKIP] s06_assemble_batch_008 Tube15_T002_conj_necat_04 (already complete)",
+   "2026-12-02T07:43:28Z [SKIP] s06_assemble_batch_008 Tube15_T002_conj_nextdenovo_04 (already complete)",
+   "2026-12-02T07:43:28Z [SKIP] s06_assemble_batch_008 Tube15_T002_conj_plassembler_04 (already complete: no plasmids 2026-12-02T06:39:06Z)",
+   "2026-12-02T07:43:28Z [SKIP] s06_assemble_batch_008 Tube15_T002_conj_raven_04 (already complete)",
+   "2026-12-02T07:43:28Z [DONE] s06_assemble_batch_008 stage finished successfully",
+   "2026-12-02T07:43:28Z [DONE] s06_assemble_batch_004 stage finished successfully",
+   "2026-12-02T07:43:28Z [START] s06_assemble_batch_002 ",
+   "2026-12-02T07:43:28Z [START] s06_assemble_batch_001 ",
+   "2026-12-02T07:43:29Z [SKIP] s06_assemble_batch_002 Tube15_T002_conj_necat_01 (already complete)",
+   "2026-12-02T07:43:29Z [SKIP] s06_assemble_batch_002 Tube15_T002_conj_nextdenovo_01 (already complete)",
+   "2026-12-02T07:43:29Z [SKIP] s06_assemble_batch_001 Tube15_T002_conj_canu_01 (already complete)",
+   "2026-12-02T07:43:29Z [SKIP] s06_assemble_batch_002 Tube15_T002_conj_plassembler_01 (already complete: no plasmids 2026-12-02T06:31:51Z)",
+   "2026-12-02T07:43:29Z [SKIP] s06_assemble_batch_002 Tube15_T002_conj_raven_01 (already complete)",
+   "2026-12-02T07:43:29Z [DONE] s06_assemble_batch_002 stage finished successfully",
+   "2026-12-02T07:43:29Z [SKIP] s06_assemble_batch_001 Tube15_T002_conj_flye_01 (already complete)",
+   "2026-12-02T07:43:30Z [SKIP] s06_assemble_batch_001 Tube15_T002_conj_metamdbg_01 (already complete)",
+   "2026-12-02T07:43:30Z [SKIP] s06_assemble_batch_001 Tube15_T002_conj_miniasm_01 (already complete)",
+   "2026-12-02T07:43:30Z [DONE] s06_assemble_batch_001 stage finished successfully"
+  ]
+ ],
+ "labels": {
+  "Tube15_T002_conj_canu_01": {
+   "fasta_bytes": 1898616,
+   "done": "assembly 2026-12-02T07:03:13Z\n",
+   "failed": false,
+   "partial": false
+  },
+  "Tube15_T002_conj_canu_02": {
+   "fasta_bytes": 1792532,
+   "done": "assembly 2026-12-02T07:29:37Z\n",
+   "failed": false,
+   "partial": false
+  },
+  "Tube15_T002_conj_canu_03": {
+   "fasta_bytes": 1858849,
+   "done": "assembly 2026-12-02T07:04:36Z\n",
+   "failed": false,
+   "partial": false
+  },
+  "Tube15_T002_conj_canu_04": {
+   "fasta_bytes": 1792530,
+   "done": "assembly 2026-12-02T07:13:46Z\n",
+   "failed": false,
+   "partial": false
+  },
+  "Tube15_T002_conj_flye_01": {
+   "fasta_bytes": 1788760,
+   "done": "assembly 2026-12-02T07:08:56Z\n",
+   "failed": false,
+   "partial": false
+  },
+  "Tube15_T002_conj_flye_02": {
+   "fasta_bytes": 1788762,
+   "done": "assembly 2026-12-02T07:37:15Z\n",
+   "failed": false,
+   "partial": false
+  },
+  "Tube15_T002_conj_flye_03": {
+   "fasta_bytes": 1821617,
+   "done": "assembly 2026-12-02T07:10:30Z\n",
+   "failed": false,
+   "partial": false
+  },
+  "Tube15_T002_conj_flye_04": {
+   "fasta_bytes": 1788760,
+   "done": "assembly 2026-12-02T07:20:56Z\n",
+   "failed": false,
+   "partial": false
+  },
+  "Tube15_T002_conj_metamdbg_01": {
+   "fasta_bytes": 1809220,
+   "done": "assembly 2026-12-02T07:10:50Z\n",
+   "failed": false,
+   "partial": false
+  },
+  "Tube15_T002_conj_metamdbg_02": {
+   "fasta_bytes": 1834294,
+   "done": "assembly 2026-12-02T07:39:21Z\n",
+   "failed": false,
+   "partial": false
+  },
+  "Tube15_T002_conj_metamdbg_03": {
+   "fasta_bytes": 1792036,
+   "done": "assembly 2026-12-02T07:12:16Z\n",
+   "failed": false,
+   "partial": false
+  },
+  "Tube15_T002_conj_metamdbg_04": {
+   "fasta_bytes": 1824487,
+   "done": "assembly 2026-12-02T07:23:23Z\n",
+   "failed": false,
+   "partial": false
+  },
+  "Tube15_T002_conj_miniasm_01": {
+   "fasta_bytes": 1788742,
+   "done": "assembly 2026-12-02T07:12:55Z\n",
+   "failed": false,
+   "partial": false
+  },
+  "Tube15_T002_conj_miniasm_02": {
+   "fasta_bytes": 1912772,
+   "done": "assembly 2026-12-02T07:42:16Z\n",
+   "failed": false,
+   "partial": false
+  },
+  "Tube15_T002_conj_miniasm_03": {
+   "fasta_bytes": 1877274,
+   "done": "assembly 2026-12-02T07:14:19Z\n",
+   "failed": false,
+   "partial": false
+  },
+  "Tube15_T002_conj_miniasm_04": {
+   "fasta_bytes": 1788756,
+   "done": "assembly 2026-12-02T07:25:59Z\n",
+   "failed": false,
+   "partial": false
+  },
+  "Tube15_T002_conj_necat_01": {
+   "fasta_bytes": 1834260,
+   "done": "assembly 2026-12-02T06:19:48Z\n",
+   "failed": false,
+   "partial": false
+  },
+  "Tube15_T002_conj_necat_02": {
+   "fasta_bytes": 1788747,
+   "done": "assembly 2026-12-02T06:21:46Z\n",
+   "failed": false,
+   "partial": false
+  },
+  "Tube15_T002_conj_necat_03": {
+   "fasta_bytes": 1788751,
+   "done": "assembly 2026-12-02T06:21:29Z\n",
+   "failed": false,
+   "partial": false
+  },
+  "Tube15_T002_conj_necat_04": {
+   "fasta_bytes": 1788752,
+   "done": "assembly 2026-12-02T06:22:10Z\n",
+   "failed": false,
+   "partial": false
+  },
+  "Tube15_T002_conj_nextdenovo_01": {
+   "fasta_bytes": 1860978,
+   "done": "assembly 2026-12-02T06:24:40Z\n",
+   "failed": false,
+   "partial": false
+  },
+  "Tube15_T002_conj_nextdenovo_02": {
+   "fasta_bytes": 1814716,
+   "done": "assembly 2026-12-02T06:27:36Z\n",
+   "failed": false,
+   "partial": false
+  },
+  "Tube15_T002_conj_nextdenovo_03": {
+   "fasta_bytes": 1820354,
+   "done": "assembly 2026-12-02T06:27:14Z\n",
+   "failed": false,
+   "partial": false
+  },
+  "Tube15_T002_conj_nextdenovo_04": {
+   "fasta_bytes": 1814509,
+   "done": "assembly 2026-12-02T06:28:36Z\n",
+   "failed": false,
+   "partial": false
+  },
+  "Tube15_T002_conj_plassembler_01": {
+   "fasta_bytes": null,
+   "done": "no plasmids 2026-12-02T06:31:51Z\n",
+   "failed": false,
+   "partial": false
+  },
+  "Tube15_T002_conj_plassembler_02": {
+   "fasta_bytes": null,
+   "done": "no plasmids 2026-12-02T06:37:07Z\n",
+   "failed": false,
+   "partial": false
+  },
+  "Tube15_T002_conj_plassembler_03": {
+   "fasta_bytes": 45577,
+   "done": "assembly 2026-12-02T06:38:06Z\n",
+   "failed": false,
+   "partial": false
+  },
+  "Tube15_T002_conj_plassembler_04": {
+   "fasta_bytes": null,
+   "done": "no plasmids 2026-12-02T06:39:06Z\n",
+   "failed": false,
+   "partial": false
+  },
+  "Tube15_T002_conj_raven_01": {
+   "fasta_bytes": 1788756,
+   "done": "assembly 2026-12-02T06:32:35Z\n",
+   "failed": false,
+   "partial": false
+  },
+  "Tube15_T002_conj_raven_02": {
+   "fasta_bytes": 1868779,
+   "done": "assembly 2026-12-02T06:38:03Z\n",
+   "failed": false,
+   "partial": false
+  },
+  "Tube15_T002_conj_raven_03": {
+   "fasta_bytes": 1875071,
+   "done": "assembly 2026-12-02T06:39:06Z\n",
+   "failed": false,
+   "partial": false
+  },
+  "Tube15_T002_conj_raven_04": {
+   "fasta_bytes": 1882974,
+   "done": "assembly 2026-12-02T06:40:08Z\n",
+   "failed": false,
+   "partial": false
+  }
+ },
+ "earlier": {
+  "Tube15_T002_conj_canu_01": {
+   "fasta_bytes": 1898616,
+   "done": true
+  },
+  "Tube15_T002_conj_canu_02": {
+   "fasta_bytes": 1792532,
+   "done": true
+  },
+  "Tube15_T002_conj_canu_03": {
+   "fasta_bytes": 1858849,
+   "done": true
+  },
+  "Tube15_T002_conj_canu_04": {
+   "fasta_bytes": 1792530,
+   "done": true
+  },
+  "Tube15_T002_conj_flye_01": {
+   "fasta_bytes": 1788760,
+   "done": true
+  },
+  "Tube15_T002_conj_flye_02": {
+   "fasta_bytes": 1788762,
+   "done": true
+  },
+  "Tube15_T002_conj_flye_03": {
+   "fasta_bytes": 1821626,
+   "done": true
+  },
+  "Tube15_T002_conj_flye_04": {
+   "fasta_bytes": 1788760,
+   "done": true
+  },
+  "Tube15_T002_conj_metamdbg_01": {
+   "fasta_bytes": 1809220,
+   "done": true
+  },
+  "Tube15_T002_conj_metamdbg_02": {
+   "fasta_bytes": 1834294,
+   "done": true
+  },
+  "Tube15_T002_conj_metamdbg_03": {
+   "fasta_bytes": 1792036,
+   "done": true
+  },
+  "Tube15_T002_conj_metamdbg_04": {
+   "fasta_bytes": 1824487,
+   "done": true
+  },
+  "Tube15_T002_conj_miniasm_01": {
+   "fasta_bytes": 1788742,
+   "done": true
+  },
+  "Tube15_T002_conj_miniasm_02": {
+   "fasta_bytes": 1912772,
+   "done": true
+  },
+  "Tube15_T002_conj_miniasm_03": {
+   "fasta_bytes": 1877274,
+   "done": true
+  },
+  "Tube15_T002_conj_miniasm_04": {
+   "fasta_bytes": 1788756,
+   "done": true
+  },
+  "Tube15_T002_conj_necat_01": {
+   "fasta_bytes": 1834260,
+   "done": true
+  },
+  "Tube15_T002_conj_necat_02": {
+   "fasta_bytes": 1788747,
+   "done": true
+  },
+  "Tube15_T002_conj_necat_03": {
+   "fasta_bytes": 1788751,
+   "done": true
+  },
+  "Tube15_T002_conj_necat_04": {
+   "fasta_bytes": 1788752,
+   "done": true
+  },
+  "Tube15_T002_conj_nextdenovo_01": {
+   "fasta_bytes": 1860978,
+   "done": true
+  },
+  "Tube15_T002_conj_nextdenovo_02": {
+   "fasta_bytes": 1813520,
+   "done": true
+  },
+  "Tube15_T002_conj_nextdenovo_03": {
+   "fasta_bytes": 1811652,
+   "done": true
+  },
+  "Tube15_T002_conj_nextdenovo_04": {
+   "fasta_bytes": 1814509,
+   "done": true
+  },
+  "Tube15_T002_conj_plassembler_01": {
+   "fasta_bytes": null,
+   "done": true
+  },
+  "Tube15_T002_conj_plassembler_02": {
+   "fasta_bytes": null,
+   "done": true
+  },
+  "Tube15_T002_conj_plassembler_03": {
+   "fasta_bytes": 45577,
+   "done": true
+  },
+  "Tube15_T002_conj_plassembler_04": {
+   "fasta_bytes": null,
+   "done": true
+  },
+  "Tube15_T002_conj_raven_01": {
+   "fasta_bytes": 1788756,
+   "done": true
+  },
+  "Tube15_T002_conj_raven_02": {
+   "fasta_bytes": 1868779,
+   "done": true
+  },
+  "Tube15_T002_conj_raven_03": {
+   "fasta_bytes": 1875071,
+   "done": true
+  },
+  "Tube15_T002_conj_raven_04": {
+   "fasta_bytes": 1882974,
+   "done": true
+  }
+ },
+ "env_check": "[OK]  autocycler env /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env: autocycler\n[OK]  autocycler env /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env: canu\n[OK]  autocycler env /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env: flye\n[OK]  autocycler env /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env: metamdbg\n[OK]  autocycler env /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env: miniasm\n[OK]  autocycler env /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env: necat\n[OK]  autocycler env /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env: nextdenovo\n[OK]  autocycler env /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env: plassembler\n[OK]  autocycler env /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env: raven\nexit 0\n"
+}

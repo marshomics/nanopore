@@ -85,7 +85,7 @@ import sys
 import textwrap
 from dataclasses import dataclass
 from pathlib import Path
-from typing import List
+from typing import Dict, List, Optional
 
 try:
     import yaml
@@ -1341,6 +1341,150 @@ def stage_subsample(cfg: dict, layout: Layout, samples: List[Sample], hold: str)
 
 # ---- s06 assemble --------------------------------------------------------
 
+# Programs `autocycler helper <task>` checks for before it runs an assembler (check_requirements
+# in src/helper.rs of Autocycler 0.8.1). necat takes `necat` or `necat.pl`; plassembler also needs
+# its database (PLASSEMBLER_DB, else $CONDA_PREFIX/plassembler_db). README "Resume".
+ASSEMBLER_REQUIREMENTS: Dict[str, List[str]] = {
+    "canu": ["canu"],
+    "flye": ["flye"],
+    "hifiasm": ["hifiasm"],
+    "ilesta": ["Ilesta", "minipolish", "minimap2", "racon"],
+    "lja": ["lja"],
+    "metamdbg": ["metaMDBG"],
+    "miniasm": ["miniasm", "minipolish", "minimap2", "racon"],
+    "myloasm": ["myloasm"],
+    "necat": [],  # necat or necat.pl, checked in asm_missing
+    "nextdenovo": ["nextDenovo", "nextPolish"],
+    "plassembler": ["plassembler", "chopper", "dnaapler", "fastp", "mash", "minimap2", "raven",
+                    "samtools", "unicycler"],
+    "raven": ["raven"],
+    "redbean": ["wtdbg2", "wtpoa-cns"],
+}
+
+
+def asm_missing_function() -> str:
+    """Bash function `asm_missing <assembler>`: prints what the active environment lacks for
+    `autocycler helper <assembler>`, or nothing. Beyond the helper's own program checks it tests
+    two things the helper cannot see: that `raven` is the Raven assembler and not the unrelated
+    Python package `raven` (raven and plassembler), and that the Plassembler database holds a
+    .msh file. An assembler missing from ASSEMBLER_REQUIREMENTS is left to the helper."""
+    lines = [
+        "# asm_missing <assembler>: what the active env lacks for `autocycler helper <assembler>`",
+        "# (the programs Autocycler 0.8.1's helper checks for, the Raven assembler rather than the",
+        "# Python package `raven`, Plassembler's database); prints nothing when nothing is missing.",
+        "asm_missing() {",
+        '    local miss="" req="" p db=""',
+        '    case "$1" in',
+    ]
+    for asm, progs in ASSEMBLER_REQUIREMENTS.items():
+        if progs:
+            lines.append(f'        {asm}) req="{" ".join(progs)}" ;;')
+    lines += [
+        '        necat) command -v necat > /dev/null 2>&1 || command -v necat.pl > /dev/null 2>&1 \\',
+        '                   || miss="necat(or necat.pl)" ;;',
+        '    esac',
+        '    for p in $req; do',
+        '        command -v "$p" > /dev/null 2>&1 || miss="$miss $p"',
+        '    done',
+        '    case "$1" in',
+        '        raven|plassembler)',
+        '            if command -v raven > /dev/null 2>&1 \\',
+        '                    && ! raven --help < /dev/null 2>&1 | grep -q -- --graphical-fragment-assembly; then',
+        '                miss="$miss raven(this raven is the Python package raven, not the assembler raven-assembler)"',
+        '            fi ;;',
+        '    esac',
+        '    if [ "$1" = plassembler ]; then',
+        '        if [ -n "${PLASSEMBLER_DB:-}" ] && [ -d "$PLASSEMBLER_DB" ]; then',
+        '            db="$PLASSEMBLER_DB"',
+        '        elif [ -n "${CONDA_PREFIX:-}" ] && [ -d "$CONDA_PREFIX/plassembler_db" ]; then',
+        '            db="$CONDA_PREFIX/plassembler_db"',
+        '        fi',
+        '        if [ -z "$db" ]; then',
+        '            miss="$miss plassembler_db(set PLASSEMBLER_DB or fill \\$CONDA_PREFIX/plassembler_db)"',
+        '        elif ! ls "$db"/*.msh > /dev/null 2>&1; then',
+        '            miss="$miss plassembler_db($db has no .msh file)"',
+        '        fi',
+        '    fi',
+        '    echo "${miss# }"',
+        '}',
+    ]
+    return "\n".join(lines)
+
+
+RUN_ASSEMBLY_FUNCTION = r"""# run_assembly <label> <assembler> <out_prefix> <organized copy> <command...> (README "Resume")
+# Skips a complete assembly; otherwise runs the command, keeps its output in <prefix>.helper.log
+# and classifies the result:
+#   - FASTA (first byte '>') from a run without a failure: <prefix>.done says "assembly"
+#   - Plassembler without FASTA and without a failure: <prefix>.done says "no plasmids"
+#   - anything else (nonzero exit; "<program> failed with status ..." from the helper, which then
+#     exits 0; no assembly): no .done, a line in <prefix>.failed, any FASTA it left moved to
+#     <prefix>.fasta.partial, so the next submit_all.sh runs it again.
+declare -A ASM_REPORTED
+run_assembly() {
+    local label=$1 asm=$2 prefix=$3 organized=$4 rc reason now
+    shift 4
+    if [ -s "$prefix.fasta" ]; then
+        log_event SKIP "$label (already complete)"
+        return 0
+    fi
+    if [ -s "$prefix.done" ]; then
+        log_event SKIP "$label (already complete: $(head -n 1 "$prefix.done"))"
+        return 0
+    fi
+    if [ -f "$prefix.done" ]; then
+        # an empty .done: before this version s06 wrote one for failed runs as well
+        if [ "$asm" = plassembler ] || [ -s "$organized" ]; then
+            log_event SKIP "$label (already complete)"
+            return 0
+        fi
+        rm -f "$prefix.done"
+        log_event INFO "$label has an empty .done but no assembly (earlier versions marked failed runs done too); running it again"
+    fi
+    if [ -n "${ASM_MISSING[$asm]:-}" ]; then
+        if [ -z "${ASM_REPORTED[$asm]:-}" ]; then
+            ASM_REPORTED[$asm]=1
+            log_event FAIL "the autocycler env lacks what $asm needs: ${ASM_MISSING[$asm]}; its assemblies are not run until that is installed (README, install step 2)"
+        fi
+        log_event WARN "$label not run: the autocycler env lacks ${ASM_MISSING[$asm]}"
+        STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+        return 0
+    fi
+    log_event OK "$label starting"
+    "$@" 2>&1 | tee "$prefix.helper.log"
+    rc=${PIPESTATUS[0]}
+    now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+    if [ "$rc" -ne 0 ]; then
+        reason="helper exited with code $rc"
+    else
+        reason=$(grep -m 1 -E '^[^ ]+ failed with status (exit status|signal):' "$prefix.helper.log" || true)
+        if [ -z "$reason" ]; then
+            if [ -s "$prefix.fasta" ] && [ "$(head -c 1 "$prefix.fasta")" = ">" ]; then
+                printf 'assembly %s\n' "$now" > "$prefix.done"
+                log_event OK "$label done"
+                return 0
+            elif [ ! -s "$prefix.fasta" ] && [ "$asm" = plassembler ]; then
+                rm -f "$prefix.fasta"
+                printf 'no plasmids %s\n' "$now" > "$prefix.done"
+                log_event INFO "$label found no plasmids"
+                return 0
+            elif [ -s "$prefix.fasta" ]; then
+                reason="output is not FASTA"
+            else
+                reason="no assembly written"
+            fi
+        fi
+    fi
+    if [ -s "$prefix.fasta" ]; then
+        mv -f "$prefix.fasta" "$prefix.fasta.partial"
+    else
+        rm -f "$prefix.fasta"
+    fi
+    printf '%s\t%s\trc=%s\t%s\n' "$now" "$(hostname)" "$rc" "$reason" >> "$prefix.failed"
+    log_event WARN "$label failed: $reason; no .done, so the next submit_all.sh runs it again ($prefix.helper.log)"
+    STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+    return 0
+}"""
+
 def stage_assemble(cfg: dict, layout: Layout, samples: List[Sample], hold: str) -> List[str]:
     assemblers: List[str] = cfg["assemblers"]
     threads_default = cfg["threads_per_assembler"]
@@ -1348,7 +1492,7 @@ def stage_assemble(cfg: dict, layout: Layout, samples: List[Sample], hold: str) 
     jobs_per = cfg["jobs_per_assembly_batch"]
     subsample_nums = ["01", "02", "03", "04"]
 
-    commands: List[tuple] = []  # (out_prefix, cmd_line, label)
+    commands: List[tuple] = []  # (out_prefix, cmd_line, label, assembler, organized copy)
     for s in samples:
         for sub in subsample_nums:
             reads = f"{layout.autocycler}/{s.sample}/sample_{sub}.fastq"
@@ -1363,7 +1507,8 @@ def stage_assemble(cfg: dict, layout: Layout, samples: List[Sample], hold: str) 
                     f"--genome_size {s.genome_length}"
                 )
                 label = f"{s.sample}_{asm}_{sub}"
-                commands.append((out_prefix, cmd, label))
+                organized = f"{layout.assemblies_fasta}/{s.sample}/{label}.fasta"
+                commands.append((out_prefix, cmd, label, asm, organized))
 
     batches = [commands[i : i + jobs_per] for i in range(0, len(commands), jobs_per)]
     names: List[str] = []
@@ -1376,37 +1521,13 @@ def stage_assemble(cfg: dict, layout: Layout, samples: List[Sample], hold: str) 
         body += conda_block(cfg["conda_env_autocycler"]) + "\n\n"
         body += log_setup(name, layout) + "\n\n"
         body += f"mkdir -p {layout.assemblies_flat}\n\n"
-        for out_prefix, cmd, label in batch:
-            body += textwrap.dedent(
-                f"""
-                if [ -s {out_prefix}.fasta ] || [ -f {out_prefix}.done ]; then
-                    log_event SKIP "{label} (already complete)"
-                else
-                    log_event OK "{label} starting"
-                    set +e
-                    {cmd}
-                    rc=$?
-                    set -e
-                    if [ $rc -ne 0 ]; then
-                        log_event WARN "{label} assembler exited with code $rc"
-                        STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
-                    elif [ ! -s {out_prefix}.fasta ]; then
-                        # rc=0 + no output usually means the assembler ran fine
-                        # but found nothing to assemble — typical for plassembler
-                        # on samples with no plasmids. Not a failure. Touch a
-                        # .done sentinel so future restarts don't re-run it.
-                        touch {out_prefix}.done
-                        log_event INFO "{label} completed with no output (e.g. plassembler with no plasmids)"
-                    else
-                        # Also drop a .done marker for samples that did produce
-                        # output, so the SKIP check on resume is uniform.
-                        touch {out_prefix}.done
-                        log_event OK "{label} done"
-                    fi
-                fi
-
-                """
-            )
+        batch_asms = sorted({asm for _, _, _, asm, _ in batch})
+        body += asm_missing_function() + "\n"
+        body += "declare -A ASM_MISSING\n"
+        body += f"for a in {' '.join(batch_asms)}; do ASM_MISSING[$a]=$(asm_missing \"$a\"); done\n\n"
+        body += RUN_ASSEMBLY_FUNCTION + "\n\n"
+        for out_prefix, cmd, label, asm, organized in batch:
+            body += f"run_assembly {label} {asm} {out_prefix} {organized} {cmd}\n"
         body += '\nlog_warn_errors_from "$STAGE_LOG"\n'
         write_script(layout.submit_dir / f"{name}.sh", body)
         names.append(name)
@@ -5944,7 +6065,49 @@ def stage_mijamp(cfg: dict, layout: Layout, samples: List[Sample], hold: str) ->
 # ---------------------------------------------------------------------------
 
 
-def write_submit_all(layout: Layout, ordered_jobs: List[List[str]]) -> None:
+def write_env_check(cfg: dict, layout: Layout) -> Optional[Path]:
+    """submit_dir/check_autocycler_env.sh: exits 0 when the autocycler env has everything the
+    configured s06 assemblers need (asm_missing) and autocycler itself. submit_all.sh runs it
+    before submitting anything, so a missing program shows up at once instead of after
+    basecalling; every s06 batch repeats the check on its own node."""
+    assemblers: List[str] = cfg["assemblers"]
+    if not assemblers:
+        return None
+    env = str(cfg["conda_env_autocycler"]).rstrip("/")
+    lines = [
+        "#!/bin/bash",
+        "# Auto-generated by generate_pipeline.py. Checks that the autocycler env has what the s06",
+        "# assemblers need; submit_all.sh runs it before submitting anything, and every",
+        "# s06_assemble batch repeats the check on its node. Exit 0 when nothing is missing.",
+        conda_block(env),
+        f'if [ "${{CONDA_DEFAULT_ENV:-}}" != "{env}" ] && [ "${{CONDA_PREFIX:-}}" != "{env}" ]; then',
+        f'    echo "[ERR] autocycler env {env}: could not be activated"',
+        "    exit 1",
+        "fi",
+        asm_missing_function(),
+        "rc=0",
+        "if command -v autocycler > /dev/null 2>&1; then",
+        f'    echo "[OK]  autocycler env {env}: autocycler"',
+        "else",
+        f'    echo "[ERR] autocycler env {env}: autocycler not found"; rc=1',
+        "fi",
+        f"for a in {' '.join(assemblers)}; do",
+        '    m=$(asm_missing "$a")',
+        '    if [ -n "$m" ]; then',
+        f'        echo "[ERR] autocycler env {env}: $a needs $m"; rc=1',
+        "    else",
+        f'        echo "[OK]  autocycler env {env}: $a"',
+        "    fi",
+        "done",
+        "exit $rc",
+    ]
+    out = layout.submit_dir / "check_autocycler_env.sh"
+    write_script(out, "\n".join(lines) + "\n")
+    return out
+
+
+def write_submit_all(layout: Layout, ordered_jobs: List[List[str]],
+                     env_check: Optional[Path] = None) -> None:
     lines = [
         "#!/bin/bash",
         "# Auto-generated by generate_pipeline.py",
@@ -5958,6 +6121,21 @@ def write_submit_all(layout: Layout, ordered_jobs: List[List[str]]) -> None:
         f"echo \"$(date -u +%Y-%m-%dT%H:%M:%SZ) [START] submit_all $(whoami)@$(hostname)\" >> {layout.root}/pipeline.log",
         "",
     ]
+    if env_check is not None:
+        lines += [
+            "# Check the autocycler env first (README, install step 2): an s06 assembler whose programs",
+            "# are missing would otherwise fail hours later, after basecalling. Each s06 batch repeats",
+            "# the check on its node; SKIP_ENV_CHECK=1 bash submit_all.sh skips this one.",
+            'if [ "${SKIP_ENV_CHECK:-0}" != 1 ]; then',
+            f"    if ! bash {env_check} > {layout.root}/autocycler_env_check.txt 2>&1; then",
+            f"        grep '^\\[ERR\\]' {layout.root}/autocycler_env_check.txt >&2 || cat {layout.root}/autocycler_env_check.txt >&2",
+            f"        echo \"$(date -u +%Y-%m-%dT%H:%M:%SZ) [FAIL] submit_all the autocycler env lacks programs the assemblers need (autocycler_env_check.txt); nothing submitted\" >> {layout.root}/pipeline.log",
+            "        echo \"Nothing submitted. Install what is missing (README, install step 2) or run: SKIP_ENV_CHECK=1 bash $0\" >&2",
+            "        exit 1",
+            "    fi",
+            "fi",
+            "",
+        ]
     for stage in ordered_jobs:
         for job in stage:
             lines.append(f"qsub {job}.sh")
@@ -6177,7 +6355,8 @@ def main() -> None:
     ] + [[n] for n in (n18c, n18d, n18e) if n] + [
         [n19], [n20], [n21],
     ]
-    write_submit_all(layout, ordered)
+    env_check = write_env_check(cfg, layout)
+    write_submit_all(layout, ordered, env_check)
     write_pipeline_status(layout)
 
     print(f"Generated pipeline at: {layout.root}")

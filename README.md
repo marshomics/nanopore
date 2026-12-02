@@ -167,7 +167,8 @@ for env in nanopore autocycler prokka gtdbtk3 mmseqs checkm2 mijamp sv snv clair
 done
 
 # autocycler env: every program the eight `autocycler helper` assemblers check for, the Raven
-# assembler (not the Python package `raven`), and the Plassembler database
+# assembler (not the Python package `raven`), and the Plassembler database (submit_all.sh and
+# every s06_assemble batch run the same check before they start assemblers)
 mamba run -n autocycler bash -c '
     for p in autocycler canu flye metaMDBG miniasm minipolish minimap2 racon necat nextDenovo \
              nextPolish plassembler chopper dnaapler fastp mash raven samtools unicycler; do
@@ -285,7 +286,9 @@ python3 generate_pipeline.py \
     --output-dir /ebio/abt3_scratch/jmarsh/nanopore/<run_name> \
     --config pipeline_config.yaml
 
-# 4. Submit. Every stage holds on the previous via -hold_jid.
+# 4. Submit. Every stage holds on the previous via -hold_jid. submit_all.sh first checks the
+#    autocycler env (submit_scripts/check_autocycler_env.sh, result in autocycler_env_check.txt)
+#    and submits nothing if a program the assemblers need is missing; SKIP_ENV_CHECK=1 skips it.
 bash <output-dir>/submit_all.sh
 
 # 5. Watch progress.
@@ -347,9 +350,9 @@ What each stage looks at to decide whether to skip:
 | `s03_rename`      | `fastq/<sample>.fastq` exists                                                   |
 | `s04_filter`      | `fastq_filtered/<sample>.fastq` exists                                          |
 | `s05_subsample`   | `autocycler/<sample>/sample_04.fastq` exists (all four subsamples present)      |
-| `s06_assemble_*`  | `autocycler/assemblies/<sample>_<asm>_<sub>.fasta` is non-empty, or `<sample>_<asm>_<sub>.done` exists (below) |
+| `s06_assemble_*`  | `autocycler/assemblies/<sample>_<asm>_<sub>.fasta` is non-empty, or `<sample>_<asm>_<sub>.done` records an assembly or Plassembler without plasmids (below) |
 | `s07_organize`    | `assemblies_fasta/<sample>/<file>.fasta` exists per file                        |
-| `s08_compress`    | `autocycler/<sample>/input_assemblies.fasta` exists                             |
+| `s08_compress`    | `autocycler/<sample>/input_assemblies.gfa` is non-empty                         |
 | `s09_cluster`     | `autocycler/<sample>/clustering/` exists                                        |
 | `s10_trim_resolve`| `cluster_*/5_final.gfa` exists (resolve); trimmed marker (trim)                 |
 | `s11_combine`     | `autocycler/<sample>/consensus_assembly.fasta` exists                           |
@@ -365,16 +368,25 @@ What each stage looks at to decide whether to skip:
 | `s02b_demux_bam`  | any `bams/*.bam` exists                                                         |
 | `s21_mijamp`      | `mijamp/<sample>/` exists and non-empty                                         |
 
-`autocycler helper` exits 0 even when its assembler fails, and `s06_assemble_*` then writes the
-`.done` marker for the empty result too (it exists for Plassembler when a sample has no plasmids),
-so a re-run skips that assembly. After fixing the `autocycler` env, delete the markers that have no
-assembly before running `submit_all.sh` again (this also repeats runs that rightly produced
-nothing, such as Plassembler on a sample without plasmids):
+`autocycler helper` exits 0 even when its assembler fails: it prints `<program> failed with
+status ...` and carries on. `s06_assemble_*` therefore keeps each run's helper output in
+`autocycler/assemblies/<sample>_<asm>_<sub>.helper.log` and writes `<sample>_<asm>_<sub>.done` only
+for a usable assembly (the marker says `assembly`) or for Plassembler finding no plasmids
+(`no plasmids`). Any other result (a nonzero exit, a failure line, no assembly) gets no `.done`; it
+gets a line in `<sample>_<asm>_<sub>.failed` (time, host, exit code, reason) and a `WARN` event, and
+a FASTA it left is renamed `.fasta.partial`. The next `submit_all.sh` runs these assemblies
+again. A failure that depends on the reads, such as NECAT on reads too short for its overlaps,
+fails again within a few minutes; to stop retrying one assembly, write a reason into its marker:
+`echo "skipped: <reason>" > <output-dir>/autocycler/assemblies/<sample>_<asm>_<sub>.done`.
 
-```bash
-cd <output-dir>/autocycler/assemblies
-for d in *.done; do [ -s "${d%.done}.fasta" ] || rm -v "$d"; done
-```
+Before each batch starts its assemblers it checks the autocycler env (the same check as
+`submit_all.sh`). An assembler whose programs are missing is not run: the batch logs a `FAIL` event
+naming what is missing and a `WARN` for each assembly it leaves, writes no marker, and runs the other
+assemblers. Install what is missing and run `submit_all.sh` again.
+
+Versions before this one also wrote an empty `.done` for failed runs. An empty `.done` without an
+assembly is therefore run again, except for Plassembler (no plasmids) and assemblies already copied
+to `autocycler/assemblies_fasta/<sample>/`.
 
 To **force** re-run for one sample, delete its output for the stage you
 want to redo. For example, to retry compress + everything downstream for

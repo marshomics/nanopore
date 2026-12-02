@@ -1,0 +1,316 @@
+{
+ "code": {
+  "cand_s19": "feafc79650f9a5fe3f69c13a6b25208146236920",
+  "head_s19": "ebc8304758b9f9d3ba01cd62e263bfeaeecc7892"
+ },
+ "runs": [
+  {
+   "root": "/ebio/abt3_scratch/jmarsh/nanopore/meghna_june/output",
+   "samples": [
+    {
+     "sample": "BW29427_SC_ara_C03",
+     "has_clustering": true,
+     "sections": [
+      [
+       44,
+       1
+      ]
+     ],
+     "gfa_count": 1,
+     "cand": 1,
+     "head": 1,
+     "cand_nolog": 1,
+     "cand_noclust": 1,
+     "cand_dup": 1,
+     "head_dup": 2
+    },
+    {
+     "sample": "BW29427_Wtara_C01",
+     "has_clustering": true,
+     "sections": [
+      [
+       45,
+       1
+      ]
+     ],
+     "gfa_count": 1,
+     "cand": 1,
+     "head": 1,
+     "cand_nolog": 1,
+     "cand_noclust": 1,
+     "cand_dup": 1,
+     "head_dup": 2
+    },
+    {
+     "sample": "SCS110_SC_ara_C4",
+     "has_clustering": true,
+     "sections": [
+      [
+       37,
+       2
+      ]
+     ],
+     "gfa_count": 2,
+     "cand": 2,
+     "head": 2,
+     "cand_nolog": 2,
+     "cand_noclust": 2,
+     "cand_dup": 2,
+     "head_dup": 4
+    },
+    {
+     "sample": "SCS110_Wtara_C01",
+     "has_clustering": true,
+     "sections": [
+      [
+       21,
+       1
+      ]
+     ],
+     "gfa_count": 1,
+     "cand": 1,
+     "head": 1,
+     "cand_nolog": 1,
+     "cand_noclust": 1,
+     "cand_dup": 1,
+     "head_dup": 2
+    }
+   ]
+  },
+  {
+   "root": "/ebio/abt3_scratch/jmarsh/nanopore/20261012_cm_conjugation/no_sample_id/output",
+   "samples": [
+    {
+     "sample": "Cminuta01",
+     "has_clustering": true,
+     "sections": [
+      [
+       17,
+       0
+      ]
+     ],
+     "gfa_count": 0,
+     "cand": 0,
+     "head": 0,
+     "cand_nolog": 0,
+     "cand_noclust": 0,
+     "cand_dup": 0,
+     "head_dup": 0
+    },
+    {
+     "sample": "Cminuta02",
+     "has_clustering": true,
+     "sections": [
+      [
+       25,
+       0
+      ]
+     ],
+     "gfa_count": 0,
+     "cand": 0,
+     "head": 0,
+     "cand_nolog": 0,
+     "cand_noclust": 0,
+     "cand_dup": 0,
+     "head_dup": 0
+    },
+    {
+     "sample": "Tube14_T002_conj",
+     "has_clustering": true,
+     "sections": [
+      [
+       10,
+       0
+      ]
+     ],
+     "gfa_count": 0,
+     "cand": 0,
+     "head": 0,
+     "cand_nolog": 0,
+     "cand_noclust": 0,
+     "cand_dup": 0,
+     "head_dup": 0
+    },
+    {
+     "sample": "Tube15_T002_conj",
+     "has_clustering": true,
+     "sections": [
+      [
+       14,
+       0
+      ]
+     ],
+     "gfa_count": 0,
+     "cand": 0,
+     "head": 0,
+     "cand_nolog": 0,
+     "cand_noclust": 0,
+     "cand_dup": 0,
+     "head_dup": 0
+    }
+   ]
+  },
+  {
+   "root": "/ebio/abt3_scratch/jmarsh/software/science/autocycler_compat/out",
+   "samples": [
+    {
+     "sample": "Tube15_T002_conj",
+     "has_clustering": true,
+     "sections": [
+      [
+       9,
+       0
+      ]
+     ],
+     "gfa_count": 0,
+     "cand": 0,
+     "head": 0,
+     "cand_nolog": 0,
+     "cand_noclust": 0,
+     "cand_dup": 0,
+     "head_dup": 0
+    }
+   ]
+  },
+  {
+   "root": "/ebio/abt3_scratch/jmarsh/software/science/autocycler_compat/multi/out",
+   "samples": [
+    {
+     "sample": "B4_no3",
+     "has_clustering": true,
+     "sections": [
+      [
+       31,
+       0
+      ]
+     ],
+     "gfa_count": 0,
+     "cand": 0,
+     "head": 0,
+     "cand_nolog": 0,
+     "cand_noclust": 0,
+     "cand_dup": 0,
+     "head_dup": 0
+    },
+    {
+     "sample": "BW29427_SC_ara_C03",
+     "has_clustering": true,
+     "sections": [
+      [
+       44,
+       1
+      ]
+     ],
+     "gfa_count": 1,
+     "cand": 1,
+     "head": 1,
+     "cand_nolog": 1,
+     "cand_noclust": 1,
+     "cand_dup": 1,
+     "head_dup": 2
+    }
+   ]
+  },
+  {
+   "root": "/ebio/abt3_scratch/jmarsh/nanopore/no_sample_id/output",
+   "samples": [
+    {
+     "sample": "B4_no1",
+     "has_clustering": true,
+     "sections": [],
+     "gfa_count": 0,
+     "cand": 0,
+     "head": null,
+     "cand_nolog": 0,
+     "cand_noclust": null,
+     "cand_dup": null,
+     "head_dup": null
+    },
+    {
+     "sample": "B4_no2",
+     "has_clustering": true,
+     "sections": [],
+     "gfa_count": 0,
+     "cand": 0,
+     "head": null,
+     "cand_nolog": 0,
+     "cand_noclust": null,
+     "cand_dup": null,
+     "head_dup": null
+    },
+    {
+     "sample": "B4_no3",
+     "has_clustering": true,
+     "sections": [],
+     "gfa_count": 0,
+     "cand": 0,
+     "head": null,
+     "cand_nolog": 0,
+     "cand_noclust": null,
+     "cand_dup": null,
+     "head_dup": null
+    },
+    {
+     "sample": "B4_no4",
+     "has_clustering": true,
+     "sections": [],
+     "gfa_count": 0,
+     "cand": 0,
+     "head": null,
+     "cand_nolog": 0,
+     "cand_noclust": null,
+     "cand_dup": null,
+     "head_dup": null
+    },
+    {
+     "sample": "M_millerae_c1",
+     "has_clustering": true,
+     "sections": [],
+     "gfa_count": 1,
+     "cand": 1,
+     "head": null,
+     "cand_nolog": 1,
+     "cand_noclust": null,
+     "cand_dup": null,
+     "head_dup": null
+    },
+    {
+     "sample": "M_millerae_c2",
+     "has_clustering": true,
+     "sections": [],
+     "gfa_count": 0,
+     "cand": 0,
+     "head": null,
+     "cand_nolog": 0,
+     "cand_noclust": null,
+     "cand_dup": null,
+     "head_dup": null
+    },
+    {
+     "sample": "M_wolinii_c1",
+     "has_clustering": true,
+     "sections": [],
+     "gfa_count": 0,
+     "cand": 0,
+     "head": null,
+     "cand_nolog": 0,
+     "cand_noclust": null,
+     "cand_dup": null,
+     "head_dup": null
+    },
+    {
+     "sample": "M_wolinii_c2",
+     "has_clustering": true,
+     "sections": [],
+     "gfa_count": 0,
+     "cand": 0,
+     "head": null,
+     "cand_nolog": 0,
+     "cand_noclust": null,
+     "cand_dup": null,
+     "head_dup": null
+    }
+   ]
+  }
+ ]
+}

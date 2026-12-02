@@ -3582,15 +3582,44 @@ def stage_aggregate(cfg: dict, layout: Layout, samples: List[Sample], hold: str)
             return d
 
         def load_plassembler_clusters():
-            \"\"\"Parse stdout/s09_cluster.log to count qc_pass clusters that
-            had plassembler-derived source contigs, per sample. Used to decide
-            whether a consensus should be split into chromosome + plasmid(s)
-            in the report. Without Plassembler validation, multi-contig
-            consensuses are treated as one main assembly.\"\"\"
-            log_path = ROOT / "stdout" / "s09_cluster.log"
+            \"\"\"Per sample, the number of qc_pass clusters with at least one contig from
+            a Plassembler assembly. The report splits a consensus into chromosome +
+            plasmid(s) only for samples with such a cluster; without Plassembler
+            validation, a multi-contig consensus is shown as one main assembly.
+            Read from the cluster GFAs: each path (P line) of
+            autocycler/<sample>/clustering/qc_pass/cluster_*/1_untrimmed.gfa names its
+            source assembly in an FN:Z: tag (<sample>_plassembler_<NN>.fasta for
+            Plassembler). A sample whose clustering folder is gone falls back to its
+            last clustering section in stdout/s09_cluster.log.\"\"\"
+            plassembler_fn = re.compile(r'_plassembler_\\d+\\.fasta$')
             result = {{}}
-            if not log_path.exists():
+            for s in SAMPLES:
+                clustering = ROOT / "autocycler" / s / "clustering"
+                if not clustering.is_dir():
+                    continue
+                n = 0
+                for cdir in sorted((clustering / "qc_pass").glob("cluster_*")):
+                    gfa = cdir / "1_untrimmed.gfa"
+                    if not gfa.is_file():
+                        continue
+                    with open(gfa, errors="ignore") as fh:
+                        for line in fh:
+                            if not line.startswith("P\\t"):
+                                continue
+                            tags = line.rstrip("\\n").split("\\t")[4:]
+                            fn = next((t[5:] for t in tags if t.startswith("FN:Z:")), None)
+                            if (plassembler_fn.search(fn) if fn is not None
+                                    else "_plassembler_" in line):
+                                n += 1
+                                break
+                result[s] = n
+            log_path = ROOT / "stdout" / "s09_cluster.log"
+            missing = [s for s in SAMPLES if s not in result]
+            if not missing or not log_path.exists():
                 return result
+            # Fallback: the s09 log. A sample's count restarts at each of its clustering
+            # sections, so clustering a sample again does not count its clusters twice.
+            last = {{}}
             current_sample = None
             in_cluster = False
             has_plass = False
@@ -3599,7 +3628,7 @@ def stage_aggregate(cfg: dict, layout: Layout, samples: List[Sample], hold: str)
                 m = re.search(r'--autocycler_dir\\s+\\S+/([^/\\s]+)\\s*$', stripped)
                 if m:
                     current_sample = m.group(1)
-                    result.setdefault(current_sample, 0)
+                    last[current_sample] = 0
                     in_cluster = False
                     has_plass = False
                     continue
@@ -3613,12 +3642,15 @@ def stage_aggregate(cfg: dict, layout: Layout, samples: List[Sample], hold: str)
                     has_plass = True
                 elif stripped.startswith("passed QC"):
                     if has_plass and current_sample:
-                        result[current_sample] = result.get(current_sample, 0) + 1
+                        last[current_sample] += 1
                     in_cluster = False
                     has_plass = False
                 elif stripped.startswith("failed QC"):
                     in_cluster = False
                     has_plass = False
+            for s in missing:
+                if s in last:
+                    result[s] = last[s]
             return result
 
         checkm2     = load_checkm2()
@@ -3637,8 +3669,8 @@ def stage_aggregate(cfg: dict, layout: Layout, samples: List[Sample], hold: str)
             c_n, c_len, c_long = fasta_stats(cons)
             # Split consensus into chromosome (largest contig) + plasmid contigs,
             # but ONLY treat non-largest contigs as plasmids if Plassembler
-            # validated at least one plasmid cluster for this sample (parsed
-            # from the s09_cluster log). Otherwise the consensus is shown as a
+            # validated at least one plasmid cluster for this sample (counted
+            # from the cluster GFAs). Otherwise the consensus is shown as a
             # single main assembly even if it has multiple contigs.
             contigs_sorted = fasta_per_contig(cons)
             has_plassembler_plasmid = plass_clust.get(s, 0) > 0

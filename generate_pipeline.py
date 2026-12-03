@@ -2125,15 +2125,42 @@ def stage_annotate(cfg: dict, layout: Layout, samples: List[Sample], hold: str) 
     runs first inside this stage and writes annotation_plan.tsv. The
     type-strain proteomes come from a LOCAL directory built offline by
     build_type_strain_db.py (the cluster has no internet access).
+
+    Bakta runs in this stage's env (conda_env_bakta). Prokka runs in
+    conda_env_prokka, which defaults to the same env: current Bakta (>= 1.12)
+    and Prokka 1.15.6 cannot be installed in one env (README, install step 3),
+    so a new install names a separate Prokka env there, while an older env
+    holding both keeps working without the key.
     """
     name = "s18_annotate"
     body = sge_header(
         name, layout.stdout_dir, cfg["sge_h_rt_cpu"], cfg["sge_h_vmem_cpu"],
         cfg["sge_pe_parallel"], cfg["email"], hold_jid=hold,
     )
-    # Bakta and Prokka live in the same conda env.
-    body += conda_block(cfg["conda_env_bakta"]) + "\n\n"
+    bakta_env = str(cfg["conda_env_bakta"])
+    prokka_env = str(cfg.get("conda_env_prokka") or bakta_env)
+    body += conda_block(bakta_env) + "\n\n"
     body += log_setup(name, layout) + "\n\n"
+    if prokka_env.rstrip("/") == bakta_env.rstrip("/"):
+        body += textwrap.dedent(
+            """
+            # Prokka runs in this stage's env (conda_env_prokka unset or equal to conda_env_bakta).
+            run_prokka() { prokka "$@"; }
+            """
+        ).strip() + "\n\n"
+    else:
+        body += textwrap.dedent(
+            f"""
+            # Prokka runs in its own env (conda_env_prokka), activated in a subshell so that the
+            # stage keeps conda_env_bakta for Bakta; exit 127 if that env cannot be activated.
+            run_prokka() {{
+                (
+                    OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 mamba activate {prokka_env} > /dev/null 2>&1 || exit 127
+                    prokka "$@"
+                )
+            }}
+            """
+        ).strip() + "\n\n"
 
     # Standalone resolver, written once next to the submit scripts.
     plan_py = layout.submit_dir / "_resolve_annotation_plan.py"
@@ -2254,7 +2281,7 @@ def stage_annotate(cfg: dict, layout: Layout, samples: List[Sample], hold: str) 
             set +e
             if [ "$tool" = "prokka" ]; then
                 log_event OK "$gid: prokka (Archaea, ${{gtdb_sp:-unclassified}}, proteins=$psrc)"
-                prokka \\
+                run_prokka \\
                     --outdir "$out_dir" \\
                     --prefix "$gid" \\
                     --locustag "$gid" \\
@@ -2299,7 +2326,7 @@ def stage_annotate(cfg: dict, layout: Layout, samples: List[Sample], hold: str) 
                 rm -rf "$out_dir"; mkdir -p "$out_dir"
                 set +e
                 if [ "$tool" = "prokka" ]; then
-                    prokka \\
+                    run_prokka \\
                         --outdir "$out_dir" \\
                         --prefix "$gid" \\
                         --locustag "$gid" \\

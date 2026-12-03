@@ -93,8 +93,12 @@ plassembler download -d "$CONDA_PREFIX/plassembler_db"
 #   cp /ebio/abt3_scratch/jmarsh/dbs/plassembler_db/plsdb_2023_11_03_v2.* "$CONDA_PREFIX/plassembler_db/"
 mamba deactivate
 
-# === 3. prokka — Bakta annotation ===
-# Env name is 'prokka' for back-compat; the actual tool installed is Bakta.
+# === 3. prokka — Bakta annotation; prokka_archaea — Prokka annotation ===
+# s18_annotate annotates Bacteria with Bakta and Archaea with Prokka, and the two need separate
+# envs: Bakta 1.12 requires blast >= 2.17, beside which Prokka 1.15.6's perl-bioperl cannot be
+# installed (2026-12: mamba finds no solution for bakta=1.12.2 prokka=1.15.6 with either channel
+# order, and an unpinned `bakta prokka` installs Bakta 1.9.4, which cannot read the version 6
+# database). The Bakta env keeps the name 'prokka' for back-compat (conda_env_bakta: prokka).
 mamba create -n prokka $CHANNELS --yes \
     bakta
 
@@ -103,6 +107,11 @@ mamba run -n prokka bakta_db download \
     --output "$DB_DIR/bakta" --type full
 # Update `bakta_db:` in pipeline_config.yaml to:
 #   $DB_DIR/bakta/db
+
+# Prokka in its own env; then add `conda_env_prokka: prokka_archaea` to pipeline_config.yaml.
+# Without that key Prokka is run from conda_env_bakta, which works only if that env holds both.
+mamba create -n prokka_archaea -c conda-forge -c bioconda --yes \
+    prokka
 
 # === 4. gtdbtk3 — GTDB-Tk classification ===
 mamba create -n gtdbtk3 $CHANNELS --yes \
@@ -158,7 +167,7 @@ for f in pileup.pt full_alignment.pt; do curl -fsSL -o $M/$f $URL$f; done
 mamba create -n phava -c conda-forge -c bioconda --yes "phava=0.2.3"
 
 # === Verify everything is callable ===
-for env in nanopore autocycler prokka gtdbtk3 mmseqs checkm2 mijamp sv snv clair3 phava; do
+for env in nanopore autocycler prokka prokka_archaea gtdbtk3 mmseqs checkm2 mijamp sv snv clair3 phava; do
     if mamba env list | grep -q "^$env "; then
         echo "[OK]  env $env exists"
     else
@@ -756,7 +765,10 @@ After GTDB-Tk classifies every assembly (consensuses and MetaBAT2 bins alike),
 | Archaea        | Prokka    | `--kingdom Archaea`                      |
 | unclassified   | Bakta     | safer general-purpose default            |
 
-Both tools live in the same conda env (`conda_env_bakta`, default `prokka`).
+Bakta runs in `conda_env_bakta` (default `prokka`) and Prokka in `conda_env_prokka`, which
+defaults to `conda_env_bakta`. Current releases of the two cannot share an env (install step 3),
+so a new install sets `conda_env_prokka: prokka_archaea`; an older env that holds both tools
+keeps working without the key.
 
 Every genome gets `--proteins <RefSeq type-strain proteome>` for the species
 GTDB-Tk assigned. Resolution cascades:
@@ -1514,6 +1526,7 @@ in `phava_validation/`.
 - The conda envs named in `pipeline_config.yaml` exist and contain the
   expected tools: `nanopore` → dorado + chopper + flye, `autocycler` →
   autocycler plus every assembler in `assemblers:`, `prokka` → Bakta,
+  `conda_env_prokka` (`prokka_archaea` in install step 3; default `conda_env_bakta`) → Prokka,
   `gtdbtk3` → GTDB-Tk (with `GTDBTK_DATA_PATH` set), `mmseqs` → minimap2 +
   samtools + metabat2 + pandas/matplotlib, `checkm2` → CheckM2, and (if
   using MIJAMP) `mijamp` → pandas, meme, ont-modkit, minimap2, samtools,

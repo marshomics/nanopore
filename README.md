@@ -303,7 +303,9 @@ python3 generate_pipeline.py \
 
 # 4. Submit. Every stage holds on the previous via -hold_jid. submit_all.sh first checks the
 #    autocycler env (submit_scripts/check_autocycler_env.sh, result in autocycler_env_check.txt)
-#    and submits nothing if a program the assemblers need is missing; SKIP_ENV_CHECK=1 skips it.
+#    and the annotation envs, bakta in conda_env_bakta and prokka in conda_env_prokka
+#    (submit_scripts/check_annotation_env.sh, result in annotation_env_check.txt), and submits
+#    nothing if either check finds something missing; SKIP_ENV_CHECK=1 skips both.
 bash <output-dir>/submit_all.sh
 
 # 5. Watch progress.
@@ -792,8 +794,9 @@ samplesheet for isolate consensuses and from GTDB-Tk for bins.
 
 ### Genomes whose annotator is missing
 
-Before the first genome, `s18_annotate` checks on its node that `bakta` runs in `conda_env_bakta` and
-`prokka` in `conda_env_prokka` (`<tool> --version`) and logs the versions. If one is missing it logs a
+`submit_all.sh` checks at submission that `bakta` runs in `conda_env_bakta` and `prokka` in
+`conda_env_prokka` (`check_annotation_env.sh`, see "Running"). Before the first genome,
+`s18_annotate` repeats the check on its node and logs the versions. If one is missing it logs a
 `WARN` once, for example `prokka is not installed in conda env 'prokka' (conda_env_prokka unset, so
 conda_env_bakta): the 25 genomes routed to Prokka (Archaea) are not annotated ...`, and
 `<genome>: not annotated, ...` for each of its genomes, which count as per-sample failures and are not
@@ -802,8 +805,9 @@ since that cannot help; other failures with `--proteins` still are.
 
 To annotate those genomes once the tool is installed:
 
-1. Install it (install step 3; for Prokka also set `conda_env_prokka`) and regenerate the scripts with
-   the same `generate_pipeline.py` arguments.
+1. Install it (install step 3; for Prokka also set `conda_env_prokka`), regenerate the scripts with
+   the same `generate_pipeline.py` arguments, and check both annotators:
+   `bash <output-dir>/submit_scripts/check_annotation_env.sh` prints an `[OK]` line for each.
 2. Move aside the results of the stages that read the annotation, so they are made again with it.
    `s18b_sv` and `s18c_snv` skip while `sv/` and `snv/` hold finished results (`events.tsv` or
    `comparisons.tsv` with `.complete`), and `s18d_minor` and `s18e_phava` skip every sample with

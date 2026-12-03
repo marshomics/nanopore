@@ -17,6 +17,9 @@ Subcommands
              its checksum in info.json
   is-installed  exit 0 if the consensus file is the installed polished genome
   describe   one-line summary of a polished sample (for pipeline.log)
+  model      the polishing model `dorado polish --bacteria` picks for reads of a basecall model,
+             and whether it is in a models folder; dorado resolves it on a header-only BAM
+             with a read-only empty models folder of its own, so nothing is downloaded
 
 Read selection is by a keyed hash of the read name, so a read is either in or out of
 a subsample regardless of file order, and subsamples at increasing depth are nested.
@@ -31,8 +34,12 @@ import json
 import os
 import random
 import re
+import shutil
+import struct
 import subprocess
 import sys
+import tempfile
+import zlib
 
 VERSION = '1.1'
 COMP = str.maketrans('ACGTNacgtn', 'TGCANtgcan')
@@ -708,6 +715,76 @@ def cmd_is_installed(a):
     sys.exit(0 if ok else 1)
 
 
+# --------------------------------------------------------------------------- model
+RESOLVED_RE = re.compile(r'Resolved model from input data: (\S+)')
+BGZF_EOF = bytes.fromhex('1f8b08040000000000ff0600424302001b0003000000000000000000')
+MODEL_FILES = ('config.toml', 'weights.pt')
+
+
+def _bgzf_block(data):
+    co = zlib.compressobj(6, zlib.DEFLATED, -15)
+    cdata = co.compress(data) + co.flush()
+    return (b'\x1f\x8b\x08\x04\x00\x00\x00\x00\x00\xff\x06\x00BC\x02\x00' + struct.pack('<H', len(cdata) + 25)
+            + cdata + struct.pack('<II', zlib.crc32(data) & 0xffffffff, len(data) & 0xffffffff))
+
+
+def write_header_bam(path, text, refs):
+    """A BAM with a header and no records, and its .bai (written here, no samtools needed)."""
+    raw = b'BAM\x01' + struct.pack('<i', len(text.encode())) + text.encode() + struct.pack('<i', len(refs))
+    for name, length in refs:
+        n = name.encode() + b'\x00'
+        raw += struct.pack('<i', len(n)) + n + struct.pack('<i', length)
+    with open(path, 'wb') as fh:
+        fh.write(_bgzf_block(raw) + BGZF_EOF)
+    with open(path + '.bai', 'wb') as fh:
+        fh.write(b'BAI\x01' + struct.pack('<i', len(refs)) + b''.join(struct.pack('<ii', 0, 0) for _ in refs))
+
+
+def cmd_model(a):
+    """Print `OK <model> <dir>/<model>` (exit 0), `MISSING <model> <dir>` (exit 1) or `ERROR <reason>`
+    (exit 2). dorado polish runs on a header-only BAM whose read group carries the basecall model, with
+    --models-directory pointing at an empty read-only folder in a temporary folder: dorado logs the
+    model it resolved and then cannot prepare a download, so it stops without fetching anything and
+    the models folder being checked is only read."""
+    def done(kind, msg, rc):
+        print(f'{kind} {msg}')
+        sys.exit(rc)
+    if not (os.path.isfile(a.dorado) and os.access(a.dorado, os.X_OK)):
+        done('ERROR', f'dorado not found or not executable: {a.dorado}', 2)
+    tmp = tempfile.mkdtemp(prefix='polish_model_')
+    probe = os.path.join(tmp, 'models')
+    try:
+        os.mkdir(probe)
+        seq = 'ACGT' * 250
+        fasta, bam = os.path.join(tmp, 'draft.fasta'), os.path.join(tmp, 'probe.bam')
+        with open(fasta, 'w') as fh:
+            fh.write(f'>probe\n{seq}\n')
+        write_header_bam(bam, f'@HD\tVN:1.6\tSO:coordinate\n@SQ\tSN:probe\tLN:{len(seq)}\n'
+                              f'@RG\tID:probe\tPL:ONT\tDS:basecall_model={a.basecall_model}\tSM:probe\n',
+                         [('probe', len(seq))])
+        os.chmod(probe, 0o555)
+        cmd = [a.dorado, 'polish', bam, fasta, '--bacteria', '--models-directory', probe, '-x', 'cpu', '-t', '1',
+               '-o', os.path.join(tmp, 'out'), '--vcf', '--any-bam', '-v']
+        try:
+            r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=a.timeout)
+        except subprocess.TimeoutExpired:
+            done('ERROR', f'dorado polish named no model within {a.timeout} s', 2)
+        log = r.stdout.decode('utf-8', 'replace')
+        m = RESOLVED_RE.search(log)
+        if not m:
+            last = ' | '.join(x.strip() for x in log.strip().splitlines()[-3:])
+            done('ERROR', f'dorado polish named no model (exit {r.returncode}): {last[:300]}', 2)
+        model = m.group(1)
+        d = os.path.join(a.models_dir, model)
+        if all(os.path.isfile(os.path.join(d, f)) and os.path.getsize(os.path.join(d, f)) > 0 for f in MODEL_FILES):
+            done('OK', f'{model} {d}', 0)
+        done('MISSING', f'{model} {a.models_dir}', 1)
+    finally:
+        if os.path.isdir(probe):
+            os.chmod(probe, 0o755)
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 # --------------------------------------------------------------------------- main
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -756,11 +833,14 @@ def main():
     p.add_argument('--info', required=True); p.add_argument('--consensus', required=True)
     p.add_argument('--as-draft', action='store_true')
     p = sp.add_parser('describe'); p.add_argument('--info', required=True)
+    p = sp.add_parser('model')
+    p.add_argument('--dorado', required=True); p.add_argument('--basecall-model', required=True)
+    p.add_argument('--models-dir', required=True); p.add_argument('--timeout', type=int, default=120)
     a = ap.parse_args()
     {'stats': cmd_stats, 'subsample': cmd_subsample, 'rgheader': cmd_rgheader, 'changes': cmd_changes,
      'diff': cmd_diff, 'inject': cmd_inject, 'assess': cmd_assess, 'rgmode': cmd_rgmode,
      'finalize': cmd_finalize, 'install': cmd_install, 'is-installed': cmd_is_installed,
-     'describe': cmd_describe}[a.cmd](a)
+     'describe': cmd_describe, 'model': cmd_model}[a.cmd](a)
 
 
 if __name__ == '__main__':

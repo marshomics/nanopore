@@ -158,9 +158,14 @@ mamba create -n clair3 $CHANNELS --yes "clair3>=2.0.2"
 M=$SOFTWARE_DIR/clair3_models/r1041_e82_400bps_sup_v520; mkdir -p $M
 URL=https://www.bio8.cs.hku.hk/clair3/clair3_models_rerio_pytorch/r1041_e82_400bps_sup_v520/
 for f in pileup.pt full_alignment.pt; do curl -fsSL -o $M/$f $URL$f; done
-# Set `snv_clair3_model:` in pipeline_config.yaml to $M. The dorado polishing models
-# are looked up in `polish_models_dir:` (default: the folder holding basecall_model);
-# fetch them with `<dorado_bin> download --model dna_r10.4.1_e8.2_400bps_polish_bacterial_methylation_v5.0.0`.
+# Set `snv_clair3_model:` in pipeline_config.yaml to $M. s12b_polish and s18c_snv run
+# `dorado polish --bacteria`, whose model depends on the dorado version (2.1.2 picks
+# dna_r10.4.1_e8.2_400bps_polish_bacterial_methylation_v5.0.0, 2.2.0 picks
+# dna_r10.4.1_e8.2_400bps_polish_bacterial_methylation@v2.0). It is looked up in
+# `polish_models_dir:` (default: the folder holding basecall_model). Once a run is generated,
+# `bash <output-dir>/submit_scripts/check_polish_model.sh` names the model your dorado needs and,
+# if it is missing, prints the `dorado download --model ... --models-directory ...` command;
+# run that on a machine with internet (compute nodes may have none).
 
 # === 11. phava — phase variation (s18e_phava) ===
 # (conda-forge before bioconda, as this env was built and tested; PhaVa's own test: `phava test`)
@@ -304,8 +309,10 @@ python3 generate_pipeline.py \
 # 4. Submit. Every stage holds on the previous via -hold_jid. submit_all.sh first checks the
 #    autocycler env (submit_scripts/check_autocycler_env.sh, result in autocycler_env_check.txt)
 #    and the annotation envs, bakta in conda_env_bakta and prokka in conda_env_prokka
-#    (submit_scripts/check_annotation_env.sh, result in annotation_env_check.txt), and submits
-#    nothing if either check finds something missing; SKIP_ENV_CHECK=1 skips both.
+#    (submit_scripts/check_annotation_env.sh, result in annotation_env_check.txt), and, when
+#    s12b_polish or s18c_snv will run dorado polish, that dorado's polishing model is in
+#    polish_models_dir (submit_scripts/check_polish_model.sh, result in polish_model_check.txt);
+#    it submits nothing if a check finds something missing; SKIP_ENV_CHECK=1 skips the checks.
 bash <output-dir>/submit_all.sh
 
 # 5. Watch progress.
@@ -1098,7 +1105,10 @@ data or a single assembler, or run it in review mode to see where dorado disagre
    read group built from `basecall_model`.
 3. **Polishing.** `dorado polish --bacteria --any-bam --vcf` on `polish_device` (CPU by default:
    2–5 minutes per 3-Mb genome at 100× with 16 threads on this cluster, most of it one pass over
-   the sample's reads).
+   the sample's reads). Before the first sample it polishes, the stage checks that the model dorado
+   picks is in `polish_models_dir` (as `check_polish_model.sh` does at submission). A missing model is
+   downloaded once into that folder, as dorado would; if that fails (no internet) the stage logs one
+   `WARN` with the `dorado download` command and leaves the consensus genomes unpolished.
 4. **Change table.** Every record of dorado's VCF (PASS and LowQual: dorado applies both) is listed
    in `changes.tsv`, and applying the table to the draft must reproduce dorado's consensus exactly;
    otherwise nothing is installed. For each change, the table gives the reads whose sequence over the
@@ -1152,7 +1162,7 @@ the pre-specified rules (`snv_validation/RULES.md`) and the result tables are in
 | `polish_depth` | `100` | fold coverage of the read subsample used for polishing (rule R1: 100) |
 | `polish_device` | `cpu` | `cpu`, or `cuda:all` on a GPU node (the job then requests a GPU) |
 | `polish_threads` | `16` | threads for minimap2 and dorado polish (SGE slots) |
-| `polish_models_dir` | `""` | folder with the dorado polishing models; empty = the folder holding `basecall_model` |
+| `polish_models_dir` | `""` | folder with the dorado polishing models; empty = the folder holding `basecall_model`; must hold the model your dorado picks (`check_polish_model.sh`) |
 | `polish_max_length_change` | `0.001` | refuse a polished genome whose length differs from the draft by more than this fraction |
 | `polish_install` | `true` | `false` = review mode: write polished genome and change table, keep the consensus |
 | `polish_replace_existing` | `false` | allow replacing a consensus that s13 mapping or annotation already used |
@@ -1193,7 +1203,9 @@ against external genomes listed in `snv_references` (`reference`). The caller co
    Clair3 diploid model, a heterozygous call becomes the ALT allele if its allele fraction is
    ≥ `snv_clair3_min_af` (0.65) and is dropped otherwise; `DP` = `dorado polish --bacteria --vcf`;
    `INT` / `UNI` = intersection / union of C3AF and DP. PASS calls only, normalised with
-   `bcftools norm -m -any`.
+   `bcftools norm -m -any`. With `DP`, `INT` or `UNI` the polishing model is checked before the first
+   comparison, as in s12b: when it is missing and cannot be downloaded on the node, one `WARN` gives the
+   `dorado download` command and no comparison is run.
 4. **Annotation.** For every call: reads supporting the reference and the alternative allele on each
    strand (exact match of the read over the call ±5 bp, widened to whole homopolymer runs), whether it
    lies in a repeat (self-alignment ≥ 300 bp at ≥ 85 % identity), the homopolymer length, the gene and

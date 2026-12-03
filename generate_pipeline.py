@@ -1916,6 +1916,39 @@ SNV_DEFAULT_DEPTH = 25
 POLISH_ENGINE = Path(__file__).resolve().parent / "polish_tools.py"
 
 
+def polish_model_fn(model_name: str, stage: str, unit: str, consequence: str, log_path: str) -> str:
+    """Shell function ensure_polish_model for s12b_polish and s18c_snv, called before the first
+    sample or comparison that runs dorado polish. polish_tools.py model names the polishing model
+    this dorado picks for basecall_model reads and looks for it in $MODELS without downloading. A
+    missing model is downloaded once into $MODELS, as dorado polish itself would; when that fails
+    (a node without internet) the stage logs one WARN with the download command and stops, instead
+    of every sample or comparison failing on the same download. Needs $PT, $DORADO and $MODELS."""
+    return textwrap.dedent(f"""\
+        POLISH_MODEL_CHECKED=0
+        ensure_polish_model() {{  # once, before the first {unit} that runs dorado polish
+            [ "$POLISH_MODEL_CHECKED" = 1 ] && return 0
+            POLISH_MODEL_CHECKED=1
+            local pm pm_model
+            pm=$(python3 "$PT" model --dorado "$DORADO" --basecall-model "{model_name}" --models-dir "$MODELS" 2>&1 | tail -n 1)
+            if [ "${{pm%% *}}" = MISSING ]; then
+                pm_model=${{pm#MISSING }}; pm_model=${{pm_model%% *}}
+                "$DORADO" download --model "$pm_model" --models-directory "$MODELS" > "{log_path}" 2>&1
+                pm=$(python3 "$PT" model --dorado "$DORADO" --basecall-model "{model_name}" --models-dir "$MODELS" 2>&1 | tail -n 1)
+                if [ "${{pm%% *}}" != OK ]; then
+                    log_event WARN "dorado $("$DORADO" --version 2>&1 | tail -n 1) needs the polishing model $pm_model, which is not in $MODELS (polish_models_dir), and downloading it on this node failed ($(grep -v '^[[:space:]]*$' "{log_path}" | tail -n 1 | cut -c1-200)); {consequence}. On a machine with internet run: $DORADO download --model $pm_model --models-directory $MODELS, then submit {stage} again"
+                    STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+                    exit 0
+                fi
+                log_event OK "downloaded the polishing model $pm_model into $MODELS"
+            fi
+            case "$pm" in
+                "OK "*) log_event OK "dorado polishing model ${{pm#OK }}" ;;
+                *) log_event WARN "could not tell which polishing model dorado picks (${{pm#ERROR }}); dorado looks for it in $MODELS as before" ;;
+            esac
+        }}
+        """)
+
+
 def stage_polish(cfg: dict, layout: Layout, samples: List[Sample], hold: str) -> str | None:
     """Polish each Autocycler consensus with `dorado polish --bacteria` (s12b).
 
@@ -2002,8 +2035,6 @@ def stage_polish(cfg: dict, layout: Layout, samples: List[Sample], hold: str) ->
             exit 0
         fi
         DORADO_VERSION=$("$DORADO" --version 2>&1 | tail -1)
-        ls -d "$MODELS"/*polish* >/dev/null 2>&1 \\
-            || log_event WARN "no polishing model under $MODELS (polish_models_dir); dorado will try to download one"
         log_event OK "dorado $DORADO_VERSION; polishing at {depth}x on {device} with {threads} threads{'' if install else '; review mode (polish_install: false): consensus genomes are not replaced'}"
 
         # One sample: everything happens in polish/<sample>.tmp, which replaces
@@ -2047,6 +2078,8 @@ def stage_polish(cfg: dict, layout: Layout, samples: List[Sample], hold: str) ->
         }}
         """
     )
+    body += "\n" + polish_model_fn(model_name, "s12b_polish", "sample", "consensus genomes left unpolished",
+                                   "$POLISH_DIR/polish_model_download.log")
     for s in samples:
         cons = f"{layout.consensus}/{s.sample}.fasta"
         reads = f"{layout.fastq_filtered}/{s.sample}.fastq"
@@ -2063,6 +2096,7 @@ def stage_polish(cfg: dict, layout: Layout, samples: List[Sample], hold: str) ->
                     log_event WARN "{s.sample}: filtered reads missing; not polished"
                     STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
                 else
+                    ensure_polish_model
                     t_s=$(date +%s)
                     if polish_sample "{s.sample}" {cons} {reads}; then
                         log_event OK "{s.sample} polished at {depth}x for review (consensus unchanged): $(python3 "$PT" describe --info "$POLISH_DIR/{s.sample}/info.json") in $(( $(date +%s) - t_s )) s"
@@ -2091,6 +2125,7 @@ def stage_polish(cfg: dict, layout: Layout, samples: List[Sample], hold: str) ->
                 log_event WARN "{s.sample}: filtered reads missing; not polished"
                 STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
             else
+                ensure_polish_model
                 t_s=$(date +%s)
                 if ! polish_sample "{s.sample}" {cons} {reads}; then
                     log_event WARN "{s.sample}: polishing failed, consensus left unpolished; logs in $POLISH_DIR/{s.sample}.tmp: $(tail -n 3 "$POLISH_DIR/{s.sample}.tmp/polish.log" "$POLISH_DIR/{s.sample}.tmp/dorado_polish.log" 2>/dev/null | tr '\\n' ' ' | cut -c1-400)"
@@ -3110,6 +3145,7 @@ def stage_snv(cfg: dict, layout: Layout, samples: List[Sample], hold: str) -> st
         ST={st_engine}
         PT={pt_engine}
         DORADO={cfg['dorado_binary']}
+        MODELS={models_dir}
         mkdir -p "$SNV_DIR"
         if [ -s "$SNV_DIR/comparisons.tsv" ] && [ -f "$SNV_DIR/.complete" ]; then
             log_event SKIP "results already in $SNV_DIR (delete that directory to re-run)"
@@ -3149,6 +3185,10 @@ def stage_snv(cfg: dict, layout: Layout, samples: List[Sample], hold: str) -> st
         : > "$SNV_DIR/references.tsv"
         """
     )
+    if uses_dorado:
+        body += polish_model_fn(model_name, "s18c_snv", "comparison", "comparisons not run",
+                                "$SNV_DIR/polish_model_download.log")
+    ensure = "ensure_polish_model\n" + " " * 12 if uses_dorado else ""
     body += ref_lines
     for s in samples:
         cons = f"{layout.consensus}/{s.sample}.fasta"
@@ -3194,11 +3234,11 @@ def stage_snv(cfg: dict, layout: Layout, samples: List[Sample], hold: str) -> st
                 continue
             fi
             rm -rf "$SNV_DIR/$cmp"
-            t_c=$(date +%s)
+            {ensure}t_c=$(date +%s)
             if python3 "$ST" run --plan "$SNV_DIR/plan.tsv" --comparison "$cmp" --outdir "$SNV_DIR/$cmp" \\
                     --depth {depth} --caller {caller} --threads {threads} --af {min_af} --polish-tools "$PT" \\
                     --stats-dir "$SNV_DIR/_read_stats" --basecall-model "{model_name}" --clair3-prefix "$CL3" \\
-                    --clair3-model "{clair3_model}" --dorado "$DORADO" --models-dir "{models_dir}" --device cpu \\
+                    --clair3-model "{clair3_model}" --dorado "$DORADO" --models-dir "$MODELS" --device cpu \\
                     > "$SNV_DIR/$cmp.log" 2>&1; then
                 log_event OK "$cmp: $(tail -1 "$SNV_DIR/$cmp.log" | cut -c1-200) in $(( $(date +%s) - t_c )) s"
             else
@@ -6269,9 +6309,59 @@ def write_annotation_env_check(cfg: dict, layout: Layout) -> Path:
     return out
 
 
+def needs_polish_model(cfg: dict) -> bool:
+    """True when s12b_polish or s18c_snv will run dorado polish."""
+    snv_dorado = (bool(cfg.get("snv_enabled", False))
+                  and str(cfg.get("snv_caller", SNV_DEFAULT_CALLER)) in ("DP", "INT", "UNI"))
+    return bool(cfg.get("polish_enabled", False)) or snv_dorado
+
+
+def write_polish_model_check(cfg: dict, layout: Layout) -> Optional[Path]:
+    """submit_dir/check_polish_model.sh, when s12b_polish or s18c_snv will run dorado polish: exits 0
+    when the polishing model this dorado picks for basecall_model reads is in polish_models_dir. The
+    model depends on the dorado version (2.1.2 picks ..._polish_bacterial_methylation_v5.0.0, 2.2.0
+    ...@v2.0) and compute nodes may not reach the internet to fetch it, so submit_all.sh checks before
+    submitting anything. The check never downloads (polish_tools.py model); its [ERR] line gives the
+    command that does. The two stages repeat the check before their first dorado run."""
+    if not needs_polish_model(cfg):
+        return None
+    env = cfg.get("conda_env_snv", "snv")
+    model_name = Path(str(cfg["basecall_model"])).name
+    models_dir = str(cfg.get("polish_models_dir") or Path(str(cfg["basecall_model"])).parent)
+    engine = layout.submit_dir / "_polish_tools.py"
+    shutil.copyfile(POLISH_ENGINE, engine)
+    engine.chmod(engine.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    lines = [
+        "#!/bin/bash",
+        "# Auto-generated by generate_pipeline.py. Checks that the dorado polishing model that s12b_polish and",
+        "# s18c_snv need is in polish_models_dir; submit_all.sh runs it before submitting anything. Exit 0 when it",
+        "# is there. It never downloads: the [ERR] line gives the command that does (it needs internet).",
+        ". ~/.bashrc",
+        f"DORADO={cfg['dorado_binary']}",
+        f"MODELS={models_dir}",
+        'if [ ! -x "$DORADO" ]; then echo "[ERR] dorado not found at $DORADO (dorado_binary)"; exit 1; fi',
+        f'OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 mamba activate "{env}" > /dev/null 2>&1 \\',
+        f'    || {{ echo "[ERR] conda_env_snv env {env} could not be activated"; exit 1; }}',
+        f'pm=$(python3 {engine} model --dorado "$DORADO" --basecall-model "{model_name}" --models-dir "$MODELS" 2>&1 | tail -n 1)',
+        'ver=$("$DORADO" --version 2>&1 | tail -n 1)',
+        'case "$pm" in',
+        '    "OK "*) echo "[OK]  dorado $ver polishing model ${pm#OK }"; exit 0 ;;',
+        '    "MISSING "*)',
+        '        m=${pm#MISSING }; m=${m%% *}',
+        '        echo "[ERR] dorado $ver ($DORADO) needs the polishing model $m, which is not in $MODELS (polish_models_dir); download it (needs internet): $DORADO download --model $m --models-directory $MODELS"',
+        '        exit 1 ;;',
+        '    *) echo "[WARN] could not tell which polishing model dorado picks (${pm#ERROR }); s12b_polish and s18c_snv check again before polishing"; exit 0 ;;',
+        "esac",
+    ]
+    out = layout.submit_dir / "check_polish_model.sh"
+    write_script(out, "\n".join(lines) + "\n")
+    return out
+
+
 def write_submit_all(layout: Layout, ordered_jobs: List[List[str]],
                      env_check: Optional[Path] = None,
-                     annotation_check: Optional[Path] = None) -> None:
+                     annotation_check: Optional[Path] = None,
+                     polish_check: Optional[Path] = None) -> None:
     lines = [
         "#!/bin/bash",
         "# Auto-generated by generate_pipeline.py",
@@ -6292,11 +6382,15 @@ def write_submit_all(layout: Layout, ordered_jobs: List[List[str]],
     if annotation_check is not None:
         checks.append((annotation_check, "annotation_env_check.txt",
                        "the annotation envs cannot run Bakta or Prokka", "install step 3"))
+    if polish_check is not None:
+        checks.append((polish_check, "polish_model_check.txt",
+                       "the dorado polishing model is not in polish_models_dir", "install step 10"))
     if checks:
         lines += [
-            "# Check the conda envs first: an s06 assembler or an annotator whose programs are missing",
-            "# would otherwise fail hours later, after basecalling. The s06 batches and s18_annotate",
-            "# repeat their checks on their nodes; SKIP_ENV_CHECK=1 bash submit_all.sh skips these.",
+            "# Check the conda envs first: an s06 assembler, an annotator or a dorado polishing model",
+            "# that is missing would otherwise fail hours later, after basecalling. The s06 batches,",
+            "# s18_annotate, s12b_polish and s18c_snv repeat their checks on their nodes;",
+            "# SKIP_ENV_CHECK=1 bash submit_all.sh skips these.",
             'if [ "${SKIP_ENV_CHECK:-0}" != 1 ]; then',
             "    env_failed=0",
         ]
@@ -6538,7 +6632,8 @@ def main() -> None:
     ]
     env_check = write_env_check(cfg, layout)
     annotation_check = write_annotation_env_check(cfg, layout)
-    write_submit_all(layout, ordered, env_check, annotation_check)
+    polish_check = write_polish_model_check(cfg, layout)
+    write_submit_all(layout, ordered, env_check, annotation_check, polish_check)
     write_pipeline_status(layout)
 
     print(f"Generated pipeline at: {layout.root}")

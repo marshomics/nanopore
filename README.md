@@ -239,16 +239,22 @@ whichever annotator runs for that sample:
   work**, for both Bakta and Prokka — the same column covers bacterial and
   archaeal samples, so you do not need to know in advance which tool will be
   chosen.
-- **Plain FASTA headers are fine; the pipeline reformats them if needed.**
+- **Plain FASTA headers are fine; the pipeline reformats them for each tool.**
   Bakta requires headers shaped `>SeqID gene~~~product~~~dbxrefs` (a space
   after the ID, then three `~~~`-separated fields) and silently discards
   every record that isn't (`skipped incorrectly formatted user proteins: N,
-  imported: 0`, followed by a diamond crash). A normal RefSeq header such as
-  `>WP_000123456.1 chorismate mutase [Escherichia coli]` therefore has to be
-  rewritten. The annotation stage detects this and writes a converted copy to
-  `<output>/bakta/proteins_prepared/`, which is cached and reused. Anything
-  already in Bakta's format is used as-is, and Prokka gets the file as-is
-  because it tolerates plain FASTA.
+  imported: 0`, followed by a diamond crash). Prokka reads
+  `>SeqID EC~~~gene~~~product~~~COG` and otherwise takes all the text after the
+  ID as the product, so a normal RefSeq header such as
+  `>WP_000123456.1 chorismate mutase [Escherichia coli]` would put
+  `[Escherichia coli]` into every product it takes from the reference. The
+  annotation stage therefore writes a converted copy for the tool that annotates
+  the genome: the organism tag (nested brackets included) and RefSeq's
+  `MULTISPECIES: ` prefix are removed, and a file in one tool's format is
+  rearranged for the other. The copy is
+  `<output>/bakta/proteins_prepared/<name>.<hash>.<tool>.faa`, cached per source
+  file (path, size and modification time); a file already in the tool's own
+  format is used as-is.
 - **GenBank is converted for Bakta and passed straight to Prokka.** Bakta 1.12
   reads `--proteins` as FASTA first and exits if that fails, and Biopython
   ≥ 1.87 fails on any GenBank file, so a GenBank reference handed directly to
@@ -455,7 +461,7 @@ to apply a stricter threshold to already-filtered samples, delete the
 ├── bakta/                         # s18_annotate
 │   ├── <genome_id>/               # Bakta (Bacteria) or Prokka (Archaea) output
 │   ├── annotation_plan.tsv        # annotator and --proteins chosen per genome
-│   └── proteins_prepared/         # --proteins references converted for Bakta (cached)
+│   └── proteins_prepared/         # --proteins references converted for Bakta or Prokka (cached)
 ├── reports/
 │   ├── metrics.tsv                # s19_aggregate — long-format per-assembly metrics
 │   ├── plots/*.png                # s20_report — publication-ready figures

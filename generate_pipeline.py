@@ -4192,14 +4192,22 @@ def genbank_cds_proteins(path):
         yield rec
 
 
-def genbank_to_bakta_fasta(p, workdir):
-    """Write Bakta short-format FASTA (>locus_tag gene~~~product~~~dbxrefs)
-    from the CDS translations of a GenBank file; cached per path/size/mtime."""
+def converted_path(p, workdir, tool):
+    """Where a converted --proteins copy of p is cached: <stem>.<hash>.<tool>.faa in
+    workdir, the hash taken over the source's resolved path, size and modification
+    time, so two references with the same file name, or a reference edited in place,
+    never share a copy."""
     workdir = Path(workdir)
     workdir.mkdir(parents=True, exist_ok=True)
     st = p.stat()
     key = f"{p.resolve()}:{st.st_size}:{st.st_mtime_ns}"
-    out = workdir / f"{p.stem}.{hashlib.md5(key.encode()).hexdigest()[:10]}.bakta.faa"
+    return workdir / f"{p.stem}.{hashlib.md5(key.encode()).hexdigest()[:10]}.{tool}.faa"
+
+
+def genbank_to_bakta_fasta(p, workdir):
+    """Write Bakta short-format FASTA (>locus_tag gene~~~product~~~dbxrefs)
+    from the CDS translations of a GenBank file; cached per path/size/mtime."""
+    out = converted_path(p, workdir, "bakta")
     if out.is_file() and out.stat().st_size > 0:
         return str(out), "genbank-converted-cached"
     n = 0
@@ -4218,8 +4226,50 @@ def genbank_to_bakta_fasta(p, workdir):
     return str(out), f"genbank-converted({n})"
 
 
+def strip_organism(desc):
+    """Product name of a RefSeq/NCBI protein description: the trailing
+    '[Organism name]' (nested brackets included, as in '[[Clostridium] scindens]')
+    and the 'MULTISPECIES: ' prefix are not part of the product and are removed."""
+    desc = desc.strip()
+    if desc.endswith("]"):
+        depth = 0
+        for i in range(len(desc) - 1, -1, -1):
+            if desc[i] == "]":
+                depth += 1
+            elif desc[i] == "[":
+                depth -= 1
+                if depth == 0:
+                    desc = desc[:i].rstrip()
+                    break
+    return re.sub(r"^MULTISPECIES:\s*", "", desc).strip()
+
+
+def parse_protein_header(sid, desc):
+    """(ec, gene, product, dbxrefs, cog) of one FASTA header (ID, then the text after it).
+
+    Three shapes are recognised: Prokka's 'EC~~~gene~~~product~~~COG', Bakta's
+    'gene~~~product~~~dbxrefs' (comma-separated), and anything else as a plain
+    RefSeq/NCBI description, whose organism tag and MULTISPECIES prefix are removed
+    and which gets the dbxref RefSeq:<ID>."""
+    fields = desc.split("~~~")
+    if len(fields) == 4:
+        ec, gene, product, cog = (f.strip() for f in fields)
+        dbx = ["EC:" + ec] if ec else []
+    elif len(fields) == 3:
+        gene, product, dbx_text = (f.strip() for f in fields)
+        dbx = [x.strip() for x in dbx_text.split(",") if x.strip()]
+        ec = next((x[3:] for x in dbx if x.startswith("EC:")), "")
+        cog = next((x[4:] for x in dbx if x.startswith("COG:")), "")
+    else:
+        ec, gene, cog = "", "", ""
+        # '~~~' inside a product would corrupt the field split
+        product = strip_organism(desc).replace("~~~", " ")
+        dbx = ["RefSeq:" + sid]
+    return ec, gene, product or "hypothetical protein", dbx, cog
+
+
 def prepare_proteins(src, tool, workdir):
-    """Return a --proteins path that the chosen annotator will actually accept.
+    """Return a --proteins path that the chosen annotator will read correctly.
 
     Bakta's parser (bakta/expert/protein_sequences.py) is:
 
@@ -4237,15 +4287,21 @@ def prepare_proteins(src, tool, workdir):
         ERROR - EXPERT_AA_SEQ - provided user proteins file Fasta format not valid!
         IndexError: list index out of range
 
-    A plain RefSeq header ('>WP_000123456.1 chorismate mutase
-    [Escherichia coli]') therefore has to be rewritten. GenBank input passes
-    straight through to Prokka; for Bakta its CDS translations are converted
-    to the short format above (genbank_to_bakta_fasta), because Bakta 1.12
-    with Biopython >= 1.87 rejects GenBank given to --proteins. Prokka also
-    tolerates plain FASTA.
+    Prokka (checked in 1.15.6) reads the text after the ID as 'EC~~~gene~~~product~~~COG'
+    and otherwise uses all of it as the /product, which its cleanup leaves alone, so
+    a plain RefSeq header ('>WP_000123456.1 chorismate mutase [Escherichia coli]')
+    would put '[Escherichia coli]' into every product taken from the reference.
 
-    Converted files are cached in workdir, so this costs one pass the first
-    time and nothing on resume.
+    A FASTA reference is therefore rewritten for either tool unless its first
+    header already has that tool's shape: the organism tag and the MULTISPECIES
+    prefix are removed from plain descriptions, and Bakta- and Prokka-format
+    records are rearranged for the other tool. GenBank input passes straight
+    through to Prokka (prokka-genbank_to_fasta_db); for Bakta its CDS translations
+    are converted to the short format above (genbank_to_bakta_fasta), because
+    Bakta 1.12 with Biopython >= 1.87 rejects GenBank given to --proteins.
+
+    Converted files are cached in workdir per source file (converted_path), so
+    this costs one pass the first time and nothing on resume.
     """
     if not src:
         return "", "none"
@@ -4268,8 +4324,7 @@ def prepare_proteins(src, tool, workdir):
             if head.startswith("LOCUS"):
                 return genbank_to_bakta_fasta(p, workdir)
         return str(p), "genbank"
-    # Prokka copes with plain FASTA (description becomes /product).
-    if tool != "bakta":
+    if tool not in ("bakta", "prokka"):
         return str(p), "asis"
 
     first = ""
@@ -4280,14 +4335,13 @@ def prepare_proteins(src, tool, workdir):
                 break
     if not first:
         return "", "empty"
-    # Already in Bakta's shape? Needs a space, then exactly 3 '~~~' fields.
+    # Already in the tool's shape? A space after the ID, then exactly 3 (Bakta)
+    # or 4 (Prokka) '~~~' fields.
     head, sep, rest = first.partition(" ")
-    if sep and len(rest.split("~~~")) == 3:
+    if sep and len(rest.split("~~~")) == (3 if tool == "bakta" else 4):
         return str(p), "asis"
 
-    workdir = Path(workdir)
-    workdir.mkdir(parents=True, exist_ok=True)
-    out = workdir / (p.stem + ".bakta.faa")
+    out = converted_path(p, workdir, tool)
     if out.is_file() and out.stat().st_size > 0:
         return str(out), "converted-cached"
 
@@ -4296,18 +4350,14 @@ def prepare_proteins(src, tool, workdir):
     with p.open(errors="ignore") as fin, tmp.open("w") as fo:
         for line in fin:
             if line.startswith(">"):
-                hdr = line[1:].strip()
-                sid, _, desc = hdr.partition(" ")
-                # drop a trailing '[Organism name]' and RefSeq's
-                # 'MULTISPECIES: ' prefix, neither of which is a product name
-                desc = re.sub(r"\s*\[[^\]]*\]\s*$", "", desc)
-                desc = re.sub(r"^MULTISPECIES:\s*", "", desc).strip()
-                # '~~~' inside a product would corrupt the field split
-                desc = desc.replace("~~~", " ")
-                if not desc:
-                    desc = "hypothetical protein"
-                # >SeqID<space>gene~~~product~~~dbxrefs   (gene left empty)
-                fo.write(f">{sid} ~~~{desc}~~~RefSeq:{sid}\n")
+                sid, _, desc = line[1:].strip().partition(" ")
+                ec, gene, product, dbx, cog = parse_protein_header(sid, desc)
+                if tool == "bakta":
+                    # >SeqID<space>gene~~~product~~~dbxrefs
+                    fo.write(f">{sid} {gene}~~~{product}~~~{','.join(dbx)}\n")
+                else:
+                    # >SeqID<space>EC~~~gene~~~product~~~COG
+                    fo.write(f">{sid} {ec}~~~{gene}~~~{product}~~~{cog}\n")
                 n += 1
             else:
                 fo.write(line)
@@ -4406,7 +4456,7 @@ def main():
             else:
                 if prepared != proteins:
                     sys.stderr.write(
-                        f"{gid}: reformatted proteins for bakta ({how}): "
+                        f"{gid}: reformatted proteins for {tool} ({how}): "
                         f"{prepared}\n")
                     src = f"{src}+reformatted"
                 proteins = prepared

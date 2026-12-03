@@ -1,0 +1,27 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -o precheck.log
+#$ -pe parallel 4
+#$ -l h_vmem=8G,h_rt=2:00:00
+# The pipeline's s10 (autocycler trim -c, autocycler resolve -c) and s11 (autocycler combine) commands,
+# run on the sweep copies (sweep2/<sample>_m<n>) for the candidate minimums; prints each consensus.
+W=/ebio/abt3_scratch/jmarsh/software/science/recluster
+AC=/ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env/bin/autocycler
+echo "START $(date -u +%FT%TZ) $(hostname) $($AC --version)"
+cd $W/sweep2
+for d in G0361_i1_m5 G0361_i1_m6 G0065_i2_m4 G0032_i2_m7; do
+  rm -f $d/consensus_assembly.*
+  for c in $d/clustering/qc_pass/cluster_*; do
+    rm -f $c/2_trimmed.* $c/3_*.gfa $c/4_*.gfa $c/5_final.gfa
+    $AC trim -c $c > $c.trim.log 2>&1; t=$?
+    $AC resolve -c $c > $c.resolve.log 2>&1; r=$?
+    echo "PRE $d $(basename $c) trim=$t resolve=$r"
+  done
+  $AC combine -a $d -i $d/clustering/qc_pass/cluster_*/5_final.gfa > $d.combine.log 2>&1
+  echo "PRE $d combine=$?"
+  grep '^>' $d/consensus_assembly.fasta | sed "s/^/PRECONTIG $d /"
+  grep -E '^(consensus_assembly_bases|consensus_assembly_unitigs|consensus_assembly_fully_resolved)' $d/consensus_assembly.yaml | sed "s/^/PREYAML $d /"
+done
+echo "END $(date -u +%FT%TZ)"

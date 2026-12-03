@@ -1,0 +1,29 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -o readcheck.log
+#$ -pe parallel 8
+#$ -l h_vmem=3G,h_rt=4:00:00
+# G0032_i2: reads for the integrated and the excised state of the 15 kb element. References: INT, the
+# min-3 consensus chromosome (element integrated at 751,751-767,656); EMPTY, INT without 751,751-767,656;
+# CIRC, the element circle of the min-7 consensus (contig 19) turned so that its junction is at 7,535.
+# A read supports a junction when its alignment covers 1 kb on both sides of it (unique read names).
+W=/ebio/abt3_scratch/jmarsh/software/science/recluster; MM=/tmp/global2/jmarsh/code/conda_envs/mmseqs/bin
+FQ=/ebio/abt3_scratch/<user>/output/20250430_1510/fastq_filtered/G0032_i2.fastq
+echo "START $(date -u +%FT%TZ) $(hostname) minimap2 $($MM/minimap2 --version)"
+cd $W/ident/g032
+L=751751; RR=767656; H=7535
+seq() { $MM/samtools faidx "$@" | grep -v '>' | tr -d '\n'; }
+{ echo '>INT'; seq m3.fa 1; echo; echo '>EMPTY'; seq m3.fa 1:1-$L; seq m3.fa 1:$((RR+1))-2050018; echo
+  echo '>CIRC'; seq m7.fa 19:$((H+1))-15070; seq m7.fa 19:1-$H; echo; } > refs.fa
+$MM/samtools faidx refs.fa; cut -f1,2 refs.fa.fai | sed 's/^/REFLEN /'
+$MM/minimap2 -t 8 -x map-ont --secondary=no refs.fa $FQ 2> map.err > reads.paf; mrc=$?
+echo "MAPPED $(cut -f1 reads.paf | sort -u | wc -l) reads with alignments; minimap2 exit $mrc"
+span() {  # name ref junction
+  awk -v r=$2 -v j=$3 '$6==r && $8<=j-1000 && $9>=j+1000 {print $1}' reads.paf | sort -u | wc -l | sed "s/^/SPAN $1 $2:$3 reads=/"
+}
+span int_left INT $L; span int_right INT $RR; span empty_site EMPTY $L; span circle_junction CIRC $H
+span depth_int_100k INT 100000; span depth_empty_100k EMPTY 100000
+span depth_int_1500k INT 1500000; span depth_empty_1500k EMPTY $((1500000-(RR-L)))
+echo "END $(date -u +%FT%TZ)"

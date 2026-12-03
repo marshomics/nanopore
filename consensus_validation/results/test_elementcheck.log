@@ -1,0 +1,47 @@
+INPUT SYN INT = /tmp/ec_test_plus/int.fasta contig chr; circle = /tmp/ec_test_plus/circ.fasta contig c
+ELEMENTALN SYN circle 6070-15070 + INT 150000-159000 id=1.0000
+ELEMENTALN SYN circle 0-6906 + INT 159000-165906 id=1.0000
+CORECHECK SYN core of the circle and both core copies in INT identical: True
+ELEMENT SYN INT 315070 bp, circle 15070 bp, locus 150000-165906 (15906 bp), core 836 bp (INT 150000-150836 and 165070-165906; circle 6070-6906, strand +), EMPTY 300000 bp
+MAPPED SYN_control 100 reads with alignments
+SPAN SYN_control int_left INT:149000-151836 reads=25
+SPAN SYN_control int_right INT:164070-166906 reads=25
+SPAN SYN_control empty_site EMPTY:149000-151836 reads=25
+SPAN SYN_control circle CIRC:6117-8953 reads=25
+SPAN SYN_control background_int_100k INT:99000-101836 reads=0
+SPAN SYN_control background_empty_100k EMPTY:99000-101836 reads=0
+DEPTH SYN_control chromosome 0.9x element 20.9x element/chromosome 23.35
+ 
+TEST strand +: exit 0: PASS
+TEST strand +: locus = 150000-165905 (+-5 bp): PASS
+TEST strand +: core = 835 (+5 bp): PASS
+TEST strand +: EMPTY = original chromosome: PASS
+TEST strand +: CIRC is the circle turned: PASS
+TEST strand +: core centred in CIRC (+-5 bp): PASS
+TEST strand +: CORECHECK True: PASS
+TEST strand +: junction counts 25: PASS
+TEST strand +: background counts 0: PASS
+INPUT SYN INT = /tmp/ec_test_minus/int.fasta contig chr; circle = /tmp/ec_test_minus/circ.fasta contig c
+ELEMENTALN SYN circle 0-6908 - INT 149997-156905 id=1.0000
+ELEMENTALN SYN circle 6070-15070 - INT 156905-165905 id=1.0000
+CORECHECK SYN core of the circle and both core copies in INT identical: True
+ELEMENT SYN INT 315070 bp, circle 15070 bp, locus 149997-165905 (15908 bp), core 838 bp (INT 149997-150835 and 165067-165905; circle 6070-6908, strand -), EMPTY 300000 bp
+MAPPED SYN_control 100 reads with alignments
+SPAN SYN_control int_left INT:148997-151835 reads=25
+SPAN SYN_control int_right INT:164067-166905 reads=25
+SPAN SYN_control empty_site EMPTY:148997-151835 reads=25
+SPAN SYN_control circle CIRC:6116-8954 reads=25
+SPAN SYN_control background_int_100k INT:99000-101838 reads=0
+SPAN SYN_control background_empty_100k EMPTY:99000-101838 reads=0
+DEPTH SYN_control chromosome 0.9x element 20.9x element/chromosome 23.35
+ 
+TEST strand -: exit 0: PASS
+TEST strand -: locus = 150000-165905 (+-5 bp): PASS
+TEST strand -: core = 835 (+5 bp): PASS
+TEST strand -: EMPTY = original chromosome: PASS
+TEST strand -: CIRC is the circle turned: PASS
+TEST strand -: core centred in CIRC (+-5 bp): PASS
+TEST strand -: CORECHECK True: PASS
+TEST strand -: junction counts 25: PASS
+TEST strand -: background counts 0: PASS
+ALL PASS

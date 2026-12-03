@@ -1,0 +1,13 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -o k6.log
+#$ -pe parallel 4
+#$ -l h_vmem=8G,h_rt=2:00:00
+# K6: the README's scratch-copy commands (tip tree) for the values the README and the report name
+W=/ebio/abt3_scratch/jmarsh/software/science/recluster; NPY=/tmp/global2/jmarsh/code/conda_envs/nanopore/bin/python
+echo "START $(date -u +%FT%TZ) $(hostname) $($W/../autocycler_env_test/env/bin/autocycler --version)"
+$NPY $W/scripts/readme_scratch.py $W/trees/5ec8316/README.md /ebio/abt3_scratch/<user>/output/20250430_1510 $W/evidence \
+  G0032_i2:3 G0032_i2:4 G0032_i2:5 G0032_i2:6 G0032_i2:7 G0065_i2:3 G0065_i2:4 G0361_i1:4 G0361_i1:5 G0361_i1:6
+echo "END $(date -u +%FT%TZ)"

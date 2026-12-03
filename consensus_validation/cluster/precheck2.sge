@@ -1,0 +1,41 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -o precheck2.log
+#$ -pe parallel 4
+#$ -l h_vmem=8G,h_rt=1:00:00
+# s10/s11 commands on two more sweep copies, then overlap checks of the consensus genomes:
+# contigs of one consensus aligned to each other (SELF, >= 1 kb), and G0361_i1 consensus genomes aligned
+# to the one complete contig of its assemblies (nextdenovo_03 ctg000000, 2,066,946 bp; REF = bases covered).
+W=/ebio/abt3_scratch/jmarsh/software/science/recluster
+AC=/ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env/bin/autocycler
+MM=/tmp/global2/jmarsh/code/conda_envs/mmseqs/bin
+echo "START $(date -u +%FT%TZ) $(hostname) $($AC --version) $($MM/minimap2 --version)"
+cd $W/sweep2
+for d in G0032_i2_m3 G0361_i1_m4; do
+  rm -f $d/consensus_assembly.*
+  for c in $d/clustering/qc_pass/cluster_*; do
+    rm -f $c/2_trimmed.* $c/3_*.gfa $c/4_*.gfa $c/5_final.gfa
+    $AC trim -c $c > $c.trim.log 2>&1; t=$?
+    $AC resolve -c $c > $c.resolve.log 2>&1; r=$?
+    echo "PRE $d $(basename $c) trim=$t resolve=$r"
+  done
+  $AC combine -a $d -i $d/clustering/qc_pass/cluster_*/5_final.gfa > $d.combine.log 2>&1
+  echo "PRE $d combine=$?"
+  grep '^>' $d/consensus_assembly.fasta | sed "s/^/PRECONTIG $d /"
+  grep -E '^(consensus_assembly_bases|consensus_assembly_unitigs|consensus_assembly_fully_resolved)' $d/consensus_assembly.yaml | sed "s/^/PREYAML $d /"
+done
+for d in G0032_i2_m3 G0032_i2_m7 G0361_i1_m4 G0361_i1_m5 G0361_i1_m6 G0065_i2_m4; do
+  $MM/minimap2 -t 4 -x asm5 -c -X $d/consensus_assembly.fasta $d/consensus_assembly.fasta 2>/dev/null > $d.self.paf
+  awk -v d=$d '$1!=$6 && $11>=1000 {printf "SELF %s %s(%d) %d-%d %s %s(%d) %d-%d id=%.4f len=%d\n",d,$1,$2,$3,$4,$5,$6,$7,$8,$9,$10/$11,$11}' $d.self.paf
+  echo "SELFN $d $(awk '$1!=$6 && $11>=1000' $d.self.paf | wc -l)"
+done
+for d in G0361_i1_m4 G0361_i1_m5 G0361_i1_m6; do
+  $MM/minimap2 -t 4 -x asm5 -c --secondary=no $W/ident/g361/ref_2067k.fa $d/consensus_assembly.fasta 2>/dev/null > $d.vs_ref.paf
+  awk '$11>=1000 {print $8"\t"$9"\t"$10"\t"$11}' $d.vs_ref.paf | sort -k1,1n | awk -v d=$d '
+    {al+=$4; m+=$3; if ($1>e) {cov+=e-s; s=$1; e=$2} else if ($2>e) e=$2}
+    NR==1 {s=$1; e=$2; cov=0}
+    END {cov+=e-s; printf "REF %s covered=%d of 2066946 (%.1f%%) aligned=%d (%.2fx of covered) identity=%.4f\n",d,cov,100*cov/2066946,al,al/cov,m/al}'
+done
+echo "END $(date -u +%FT%TZ)"

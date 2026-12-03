@@ -1,0 +1,23 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -o sweep.log
+#$ -pe parallel 2
+#$ -l h_vmem=8G,h_rt=4:00:00
+# autocycler cluster (0.8.1) on scratch copies of each sample's input_assemblies.gfa with a range of
+# --min_assemblies values; prints the clusters that pass (median length x contigs)
+W=/ebio/abt3_scratch/jmarsh/software/science/recluster; AC=/ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env/bin/autocycler
+R=/ebio/abt3_scratch/<user>/output/20250430_1510
+echo "START $(date -u +%FT%TZ) $(hostname) $($AC --version)"
+mkdir -p $W/sweep2 && cd $W/sweep2
+for gn in G0032_i2:3,4,5,6,7,8 G0065_i2:3,4,5,6,7,8 G0361_i1:2,3,4,5,6,8; do
+  g=${gn%%:*}
+  for n in $(echo ${gn##*:} | tr , ' '); do
+    d=${g}_m$n; rm -rf $d; mkdir $d; cp $R/autocycler/$g/input_assemblies.gfa $R/autocycler/$g/input_assemblies.yaml $d/
+    $AC cluster -a $d --min_assemblies $n > $d.log 2>&1; rc=$?
+    printf 'SWEEP %s %s rc=%s pass=%s ::' $g $n $rc "$(grep -m1 pass_cluster_count $d/clustering/clustering.yaml | cut -d' ' -f2)"
+    for y in $d/clustering/qc_pass/cluster_*/1_untrimmed.yaml; do printf ' %s x%s;' $(grep -m1 untrimmed_cluster_median $y | cut -d' ' -f2) $(grep -m1 untrimmed_cluster_size $y | cut -d' ' -f2); done; echo
+  done
+done
+echo "END $(date -u +%FT%TZ)"

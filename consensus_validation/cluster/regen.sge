@@ -1,0 +1,22 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -o regen.log
+#$ -pe parallel 1
+#$ -l h_vmem=4G,h_rt=2:00:00
+# The December run generated from its own pod5 folder, sample table and config by d4c3ed2 and the candidate,
+# and by the candidate with autocycler_min_assemblies for three samples (cfg_dec_set.yaml)
+W=/ebio/abt3_scratch/jmarsh/software/science/recluster; NPY=/tmp/global2/jmarsh/code/conda_envs/nanopore/bin/python
+POD5=/ebio/abt3_projects2/Gut_nanopore/data/raw_data/20250430_1510_P2S-02398-B_PAY77961_c7fdc6c5/pod5
+G=$W/regen; mkdir -p $G
+for v in d4c3ed2:cfg_dec 5ec8316:cfg_dec 5ec8316:cfg_dec_set; do
+  tree=${v%%:*}; cfg=${v##*:}; out=$G/out; rm -rf $out
+  $NPY $W/trees/$tree/generate_pipeline.py --pod5-dir $POD5 --samplesheet $W/ss/ss_dec.tsv --output-dir $out --config $W/cfg/$cfg.yaml > $G/gen_${tree}_$cfg.log 2>&1; rc=$?
+  n=0; bad=0; for f in $out/submit_all.sh $out/submit_scripts/*.sh; do n=$((n+1)); bash -n $f > /dev/null 2>&1 || bad=$((bad+1)); done
+  echo "GEN $tree $cfg rc=$rc scripts=$n bashn_fail=$bad blob=$(git hash-object $W/trees/$tree/generate_pipeline.py)"
+  ( cd $out && find . -type f ! -name pipeline.log -printf '%P\n' | sort | while read f; do echo "$f $(sed "s|$out|<OUT>|g" "$f" | sha256sum | cut -c1-64)"; done ) > $G/files_${tree}_$cfg.txt
+  grep -oE 'autocycler cluster --autocycler_dir \S+( --min_assemblies [0-9]+)?$' $out/submit_scripts/s09_cluster.sh | sed "s|$out|<OUT>|" > $G/s09_${tree}_$cfg.txt
+  mv $out $G/${tree}_$cfg
+done
+echo END

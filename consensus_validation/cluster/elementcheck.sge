@@ -1,0 +1,33 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -o elementcheck.log
+#$ -pe parallel 8
+#$ -l h_vmem=3G,h_rt=4:00:00
+# G0065_i2 at --min_assemblies 3 (s10/s11 commands on the sweep copy), then elementcheck.py for the 57 kb
+# element of G0065_i2 and the 15 kb element of G0032_i2, and both again with synthetic control reads.
+W=/ebio/abt3_scratch/jmarsh/software/science/recluster
+AC=/ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env/bin/autocycler
+NPY=/tmp/global2/jmarsh/code/conda_envs/nanopore/bin/python
+echo "START $(date -u +%FT%TZ) $(hostname) $($AC --version)"
+cd $W/sweep2
+d=G0065_i2_m3; rm -f $d/consensus_assembly.*
+for c in $d/clustering/qc_pass/cluster_*; do
+  rm -f $c/2_trimmed.* $c/3_*.gfa $c/4_*.gfa $c/5_final.gfa
+  $AC trim -c $c > $c.trim.log 2>&1; t=$?; $AC resolve -c $c > $c.resolve.log 2>&1; r=$?
+  echo "PRE $d $(basename $c) trim=$t resolve=$r"
+done
+$AC combine -a $d -i $d/clustering/qc_pass/cluster_*/5_final.gfa > $d.combine.log 2>&1; echo "PRE $d combine=$?"
+grep '^>' $d/consensus_assembly.fasta | sed "s/^/PRECONTIG $d /"
+grep -E '^(consensus_assembly_bases|consensus_assembly_unitigs|consensus_assembly_fully_resolved)' $d/consensus_assembly.yaml | sed "s/^/PREYAML $d /"
+$NPY $W/scripts/elementcheck.py G0065_i2 $W/sweep2/G0065_i2_m3/consensus_assembly.fasta longest \
+     $W/sweep2/G0065_i2_m4/consensus_assembly.fasta 2 $W/ident/g065 8
+$NPY $W/scripts/elementcheck.py G0032_i2 $W/sweep2/G0032_i2_m3/consensus_assembly.fasta 1 \
+     $W/sweep2/G0032_i2_m7/consensus_assembly.fasta 19 $W/ident/g032_generic 8
+# positive controls: synthetic error-free reads across each junction (expected 25 each, backgrounds 0)
+$NPY $W/scripts/elementcheck.py G0065_i2 $W/sweep2/G0065_i2_m3/consensus_assembly.fasta longest \
+     $W/sweep2/G0065_i2_m4/consensus_assembly.fasta 2 $W/ident/g065_control 8 control
+$NPY $W/scripts/elementcheck.py G0032_i2 $W/sweep2/G0032_i2_m3/consensus_assembly.fasta 1 \
+     $W/sweep2/G0032_i2_m7/consensus_assembly.fasta 19 $W/ident/g032_control 8 control
+echo "END $(date -u +%FT%TZ)"

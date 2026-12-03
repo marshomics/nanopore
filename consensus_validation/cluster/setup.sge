@@ -1,0 +1,10 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -o setup.log
+#$ -pe parallel 2
+#$ -l h_vmem=4G,h_rt=4:00:00
+echo "START $(date -u +%FT%TZ) $(hostname)"
+/tmp/global2/jmarsh/code/conda_envs/nanopore/bin/python /ebio/abt3_scratch/jmarsh/software/science/recluster/scripts/setup.py
+echo "END $(date -u +%FT%TZ) rc=$?"

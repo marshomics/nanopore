@@ -1,0 +1,11 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -o collect.log
+#$ -pe parallel 4
+#$ -l h_vmem=8G,h_rt=4:00:00
+# evidence/consensus.json from every step's files (collect_consensus.py)
+echo "START $(date -u +%FT%TZ) $(hostname)"
+/tmp/global2/jmarsh/code/conda_envs/nanopore/bin/python /ebio/abt3_scratch/jmarsh/software/science/recluster/scripts/collect_consensus.py; rc=$?
+echo "END $(date -u +%FT%TZ) rc=$rc"   # rc taken before $(date) runs, which would reset $?

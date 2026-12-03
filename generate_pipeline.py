@@ -2139,9 +2139,12 @@ def stage_annotate(cfg: dict, layout: Layout, samples: List[Sample], hold: str) 
     )
     bakta_env = str(cfg["conda_env_bakta"])
     prokka_env = str(cfg.get("conda_env_prokka") or bakta_env)
+    prokka_key = ("conda_env_prokka" if cfg.get("conda_env_prokka")
+                  else "conda_env_prokka unset, so conda_env_bakta")
     body += conda_block(bakta_env) + "\n\n"
     body += log_setup(name, layout) + "\n\n"
     if prokka_env.rstrip("/") == bakta_env.rstrip("/"):
+        prokka_probe = "tool_version prokka"
         body += textwrap.dedent(
             """
             # Prokka runs in this stage's env (conda_env_prokka unset or equal to conda_env_bakta).
@@ -2149,6 +2152,8 @@ def stage_annotate(cfg: dict, layout: Layout, samples: List[Sample], hold: str) 
             """
         ).strip() + "\n\n"
     else:
+        prokka_probe = (f"OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 "
+                        f"mamba activate {prokka_env} > /dev/null 2>&1 && tool_version prokka")
         body += textwrap.dedent(
             f"""
             # Prokka runs in its own env (conda_env_prokka), activated in a subshell so that the
@@ -2229,6 +2234,32 @@ def stage_annotate(cfg: dict, layout: Layout, samples: List[Sample], hold: str) 
             log_event WARN "$(wc -l < {missing}) species have no local type-strain proteome. See {missing} — run build_type_strain_db.py on an internet-connected machine, rsync the result over, and re-run this stage."
         fi
 
+        # Can each annotator run here? A genome whose annotator is missing is reported and left
+        # for the next run (README "Annotation: Bakta, Prokka, and --proteins") rather than
+        # attempted, and retried without --proteins, with a command that is not there.
+        tool_version() {{  # <program>: its first --version line; fails when missing or not runnable
+            command -v "$1" > /dev/null 2>&1 || return 1
+            local v
+            v=$("$1" --version 2>&1) || return 1
+            printf '%s\\n' "$v" | head -n 1
+        }}
+        set +e
+        BAKTA_VERSION=$(tool_version bakta) || BAKTA_VERSION=""
+        PROKKA_VERSION=$({prokka_probe}) || PROKKA_VERSION=""
+        set -e
+        n_bakta=$(awk -F'\\t' 'NR > 1 && $5 == "bakta"' {plan} | wc -l)
+        n_prokka=$(awk -F'\\t' 'NR > 1 && $5 == "prokka"' {plan} | wc -l)
+        if [ -n "$BAKTA_VERSION" ]; then
+            log_event OK "bakta: $BAKTA_VERSION (conda env {bakta_env})"
+        elif [ "$n_bakta" -gt 0 ]; then
+            log_event WARN "bakta is not installed in conda env '{bakta_env}' (conda_env_bakta): the $n_bakta genomes routed to Bakta are not annotated. Install it (README, install step 3) and run submit_all.sh again."
+        fi
+        if [ -n "$PROKKA_VERSION" ]; then
+            log_event OK "prokka: $PROKKA_VERSION (conda env {prokka_env})"
+        elif [ "$n_prokka" -gt 0 ]; then
+            log_event WARN "prokka is not installed in conda env '{prokka_env}' ({prokka_key}): the $n_prokka genomes routed to Prokka (Archaea) are not annotated. Install Prokka in its own env, name it in conda_env_prokka (README, install step 3) and run submit_all.sh again."
+        fi
+
         # Walk the plan. Process substitution (not a pipe) so the loop runs in
         # this shell and STAGE_FAIL_COUNT survives.
         while IFS=$'\\t' read -r gid fasta atype domain tool genus epithet strain gram plasmid gtdb_sp proteins psrc out_dir; do
@@ -2257,6 +2288,17 @@ def stage_annotate(cfg: dict, layout: Layout, samples: List[Sample], hold: str) 
             fi
             if [ ! -s "$fasta" ]; then
                 log_event WARN "$gid: input fasta missing ($fasta)"
+                STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+                continue
+            fi
+
+            if [ "$tool" = "prokka" ] && [ -z "$PROKKA_VERSION" ]; then
+                log_event WARN "$gid: not annotated, prokka is not installed in conda env '{prokka_env}' ({prokka_key})"
+                STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+                continue
+            fi
+            if [ "$tool" = "bakta" ] && [ -z "$BAKTA_VERSION" ]; then
+                log_event WARN "$gid: not annotated, bakta is not installed in conda env '{bakta_env}' (conda_env_bakta)"
                 STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
                 continue
             fi
@@ -2320,8 +2362,10 @@ def stage_annotate(cfg: dict, layout: Layout, samples: List[Sample], hold: str) 
             # A malformed reference proteome must never cost us the whole
             # annotation. If the run failed while --proteins was in play,
             # retry once without it — an annotation without the extra
-            # evidence is far better than none.
-            if {{ [ $arc -ne 0 ] || [ ! -s "$marker" ]; }} && [ -n "$prot_flag" ]; then
+            # evidence is far better than none. A tool that could not be
+            # started (126, 127) is not retried: dropping --proteins cannot help.
+            if {{ [ $arc -ne 0 ] || [ ! -s "$marker" ]; }} && [ -n "$prot_flag" ] \\
+                    && [ $arc -ne 126 ] && [ $arc -ne 127 ]; then
                 log_event WARN "$gid: $tool failed (rc=$arc) with --proteins; retrying without it"
                 rm -rf "$out_dir"; mkdir -p "$out_dir"
                 set +e
@@ -2355,7 +2399,10 @@ def stage_annotate(cfg: dict, layout: Layout, samples: List[Sample], hold: str) 
                 fi
             fi
 
-            if [ $arc -ne 0 ] || [ ! -s "$marker" ]; then
+            if [ $arc -eq 126 ] || [ $arc -eq 127 ]; then
+                log_event WARN "$gid: $tool could not be started (rc=$arc: not found or not executable in its conda env)"
+                STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+            elif [ $arc -ne 0 ] || [ ! -s "$marker" ]; then
                 log_event WARN "$gid: $tool failed (rc=$arc)"
                 STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
             else

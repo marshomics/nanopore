@@ -399,6 +399,11 @@ Before each batch starts its assemblers it checks the autocycler env (the same c
 naming what is missing and a `WARN` for each assembly it leaves, writes no marker, and runs the other
 assemblers. Install what is missing and run `submit_all.sh` again.
 
+`s18_annotate` checks on its node that Bakta and Prokka run before it annotates anything. A genome
+whose annotator is missing is reported and left out, and annotating it later means running the stages
+that read the annotation again ("Genomes whose annotator is missing" under "Annotation: Bakta, Prokka,
+and --proteins").
+
 Versions before this one also wrote an empty `.done` for failed runs. An empty `.done` without an
 assembly is therefore run again, except for Plassembler (no plasmids) and assemblies already copied
 to `autocycler/assemblies_fasta/<sample>/`.
@@ -784,6 +789,33 @@ GTDB-Tk assigned. Resolution cascades:
 
 Organism metadata (`--genus` / `--species` / `--strain`) comes from the
 samplesheet for isolate consensuses and from GTDB-Tk for bins.
+
+### Genomes whose annotator is missing
+
+Before the first genome, `s18_annotate` checks on its node that `bakta` runs in `conda_env_bakta` and
+`prokka` in `conda_env_prokka` (`<tool> --version`) and logs the versions. If one is missing it logs a
+`WARN` once, for example `prokka is not installed in conda env 'prokka' (conda_env_prokka unset, so
+conda_env_bakta): the 25 genomes routed to Prokka (Archaea) are not annotated ...`, and
+`<genome>: not annotated, ...` for each of its genomes, which count as per-sample failures and are not
+attempted. A tool that cannot be started (exit 126 or 127) is not retried without `--proteins` either,
+since that cannot help; other failures with `--proteins` still are.
+
+To annotate those genomes once the tool is installed:
+
+1. Install it (install step 3; for Prokka also set `conda_env_prokka`) and regenerate the scripts with
+   the same `generate_pipeline.py` arguments.
+2. Move aside the results of the stages that read the annotation, so they are made again with it.
+   `s18b_sv` and `s18c_snv` skip while `sv/` and `snv/` hold finished results (`events.tsv` or
+   `comparisons.tsv` with `.complete`), and `s18d_minor` and `s18e_phava` skip every sample with
+   `minor/<sample>/.done` or `phava/<sample>/.done`:
+   `mkdir <output-dir>/before_reannotation && mv <output-dir>/{sv,snv,minor,phava} <output-dir>/before_reannotation/`
+   (leave out a folder whose stage is disabled).
+3. Submit annotation and those stages; `s18_annotate` skips the genomes already annotated, and each
+   stage waits for the ones it holds on:
+   `cd <output-dir>/submit_scripts && for s in s18_annotate s18b_sv s18c_snv s18d_minor s18e_phava s19_aggregate s20_report; do [ -f $s.sh ] && qsub $s.sh; done`
+
+`s21_mijamp` takes the annotation's `.fna`, or the consensus (the same sequences) when the `.fna` is
+missing, so it need not run again.
 
 ### Type-strain proteomes (offline, two-phase)
 

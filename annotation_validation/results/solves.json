@@ -1,0 +1,247 @@
+{
+ "logs": {
+  "prokka_proteins_test/solve.txt": {
+   "channels": [
+    "bioconda",
+    "conda-forge"
+   ],
+   "strict": false,
+   "specs": [
+    "bakta",
+    "prokka"
+   ],
+   "command": "$M create -n prokka_solve_check --dry-run --yes -c bioconda -c conda-forge bakta prokka > solve.txt 2>&1",
+   "command_source": "/ebio/abt3_scratch/jmarsh/software/science/prokka_proteins_test/solve.sge",
+   "sha256": "0576d21c22fd6b985614d037a8e04ee577c7c2e0703826ac291e92c216b9051d",
+   "mtime_utc": "2026-12-02T20:47:13Z",
+   "no_solution": false,
+   "dns_error": false,
+   "bakta": "1.9.4",
+   "prokka": "1.15.6",
+   "blast": "2.16.0",
+   "bakta_requires_blast_217": "",
+   "prokka_perl_bioperl_blocked": false
+  },
+  "prokka_proteins_test/solve2.txt": {
+   "channels": [
+    "bioconda",
+    "conda-forge"
+   ],
+   "strict": false,
+   "specs": [
+    "bakta=1.12.0",
+    "prokka=1.15.6"
+   ],
+   "command": "$M create -n prokka_solve_check --dry-run --yes -c bioconda -c conda-forge bakta=1.12.0 prokka=1.15.6 > solve2.txt 2>&1",
+   "command_source": "/ebio/abt3_scratch/jmarsh/software/science/prokka_proteins_test/solve2.sge",
+   "sha256": "0bdf4d698640e6d918cffdd2f00928a87273ec8fcef19eaae10ff102a6726add",
+   "mtime_utc": "2026-12-02T20:49:15Z",
+   "no_solution": true,
+   "dns_error": false,
+   "bakta": "",
+   "prokka": "",
+   "blast": "",
+   "bakta_requires_blast_217": "1.12.0",
+   "prokka_perl_bioperl_blocked": true
+  },
+  "prokka_proteins_test/solve3.txt": {
+   "channels": [
+    "bioconda",
+    "conda-forge"
+   ],
+   "strict": false,
+   "specs": [
+    "bakta=1.12.2",
+    "prokka=1.15.6"
+   ],
+   "command": "$M create -n prokka_solve_check --dry-run --yes -c bioconda -c conda-forge bakta=1.12.2 prokka=1.15.6 > solve3.txt 2>&1",
+   "command_source": "/ebio/abt3_scratch/jmarsh/software/science/prokka_proteins_test/solve3.sge",
+   "sha256": "c549c2596c8a871c898afd3348e9abba74114ad31f2927cd3f14841634c5f070",
+   "mtime_utc": "2026-12-02T20:49:17Z",
+   "no_solution": true,
+   "dns_error": false,
+   "bakta": "",
+   "prokka": "",
+   "blast": "",
+   "bakta_requires_blast_217": "1.12.2",
+   "prokka_perl_bioperl_blocked": true
+  },
+  "prokka_proteins_test/solve_cf.txt": {
+   "channels": [
+    "conda-forge",
+    "bioconda"
+   ],
+   "strict": false,
+   "specs": [
+    "bakta=1.12.2",
+    "prokka=1.15.6"
+   ],
+   "command": "$M create -n prokka_solve_check --dry-run --yes  -c conda-forge -c bioconda bakta=1.12.2 prokka=1.15.6 > solve_cf.txt 2>&1",
+   "command_source": "/ebio/abt3_scratch/jmarsh/software/science/prokka_proteins_test/solve_cf.sge",
+   "sha256": "06a45d4683923e0332d33d22cd0f4438c5a9d8910b5cb3557140feab8911ebe8",
+   "mtime_utc": "2026-12-02T20:52:17Z",
+   "no_solution": true,
+   "dns_error": false,
+   "bakta": "",
+   "prokka": "",
+   "blast": "",
+   "bakta_requires_blast_217": "1.12.2",
+   "prokka_perl_bioperl_blocked": true
+  },
+  "prokka_proteins_test/solve_cfstrict.txt": {
+   "channels": [
+    "conda-forge",
+    "bioconda"
+   ],
+   "strict": true,
+   "specs": [
+    "bakta=1.12.2",
+    "prokka=1.15.6"
+   ],
+   "command": "$M create -n prokka_solve_check --dry-run --yes --strict-channel-priority -c conda-forge -c bioconda bakta=1.12.2 prokka=1.15.6 > solve_cfstrict.txt 2>&1",
+   "command_source": "/ebio/abt3_scratch/jmarsh/software/science/prokka_proteins_test/solve_cfstrict.sge",
+   "sha256": "0c439f7e9eecb1ab0e9067e16c52aed4baddc2be66adaa08c98cd3c5008268d9",
+   "mtime_utc": "2026-12-02T20:52:17Z",
+   "no_solution": true,
+   "dns_error": false,
+   "bakta": "",
+   "prokka": "",
+   "blast": "",
+   "bakta_requires_blast_217": "1.12.2",
+   "prokka_perl_bioperl_blocked": false
+  },
+  "prokka_proteins_test/solve_po.txt": {
+   "channels": [
+    "conda-forge",
+    "bioconda"
+   ],
+   "strict": false,
+   "specs": [
+    "prokka=1.15.6"
+   ],
+   "command": "$M create -n prokka_solve_check --dry-run --yes -c conda-forge -c bioconda prokka=1.15.6 > solve_po.txt 2>&1",
+   "command_source": "/ebio/abt3_scratch/jmarsh/software/science/prokka_proteins_test/solve_po.sge",
+   "sha256": "8b354d3ee38b209d60040aa85e67bf69a275edceb06e934698cb84505f576573",
+   "mtime_utc": "2026-12-02T20:55:21Z",
+   "no_solution": false,
+   "dns_error": false,
+   "bakta": "",
+   "prokka": "1.15.6",
+   "blast": "2.16.0",
+   "bakta_requires_blast_217": "",
+   "prokka_perl_bioperl_blocked": false
+  },
+  "annot_fix/logs/solve_1.txt": {
+   "channels": [
+    "bioconda",
+    "conda-forge"
+   ],
+   "strict": false,
+   "specs": [
+    "bakta=1.12.2",
+    "prokka=1.15.6"
+   ],
+   "command": "mamba create -n solve_check_1 --dry-run --yes -c bioconda -c conda-forge bakta=1.12.2 prokka=1.15.6",
+   "command_source": "annotation_validation/cluster/build_envs.sh (loop spec 1)",
+   "sha256": "83d1bd571d2ae857582de9e4a4631019cd9a2f7864a09a65fb7073270a3dbd71",
+   "mtime_utc": "2026-12-03T07:31:18Z",
+   "no_solution": true,
+   "dns_error": false,
+   "bakta": "",
+   "prokka": "",
+   "blast": "",
+   "bakta_requires_blast_217": "1.12.2",
+   "prokka_perl_bioperl_blocked": true
+  },
+  "annot_fix/logs/solve_blast_bf.txt": {
+   "channels": [
+    "bioconda",
+    "conda-forge"
+   ],
+   "strict": false,
+   "specs": [
+    "blast>=2.17",
+    "prokka=1.15.6"
+   ],
+   "command": "mamba create -n solve_check_bf --dry-run --yes -c bioconda -c conda-forge 'blast>=2.17' prokka=1.15.6",
+   "command_source": "interactive login-node command",
+   "sha256": "bbeb333f6ba510b25ebcf66e53b47065036272c27fa2f677db71cbb02753051e",
+   "mtime_utc": "2026-12-03T07:51:03Z",
+   "no_solution": true,
+   "dns_error": false,
+   "bakta": "",
+   "prokka": "",
+   "blast": "",
+   "bakta_requires_blast_217": "",
+   "prokka_perl_bioperl_blocked": true
+  },
+  "annot_fix/logs/solve_blast_cf.txt": {
+   "channels": [
+    "conda-forge",
+    "bioconda"
+   ],
+   "strict": false,
+   "specs": [
+    "blast>=2.17",
+    "prokka=1.15.6"
+   ],
+   "command": "mamba create -n solve_check_cf --dry-run --yes -c conda-forge -c bioconda 'blast>=2.17' prokka=1.15.6",
+   "command_source": "interactive login-node command",
+   "sha256": "6b9d683c27039cc6ca7d6a6861dcf6c794773f2c48aa94f56ee4f2c58f27d733",
+   "mtime_utc": "2026-12-03T07:51:31Z",
+   "no_solution": true,
+   "dns_error": false,
+   "bakta": "",
+   "prokka": "",
+   "blast": "",
+   "bakta_requires_blast_217": "",
+   "prokka_perl_bioperl_blocked": true
+  }
+ },
+ "excluded": {
+  "annot_fix/logs/solve_2.txt": {
+   "channels": [
+    "conda-forge",
+    "bioconda"
+   ],
+   "strict": false,
+   "specs": [
+    "bakta=1.12.2",
+    "prokka=1.15.6"
+   ],
+   "command": "mamba create -n solve_check_2 --dry-run --yes -c conda-forge -c bioconda bakta=1.12.2 prokka=1.15.6",
+   "command_source": "annotation_validation/cluster/build_envs.sh (loop spec 2)",
+   "sha256": "4f820117eaada7cb676ffd3e5cbdcdc78163e96b476f747a523a330f53d45977",
+   "mtime_utc": "2026-12-03T07:23:13Z",
+   "no_solution": false,
+   "dns_error": true,
+   "bakta": "",
+   "prokka": "",
+   "blast": "",
+   "bakta_requires_blast_217": "",
+   "prokka_perl_bioperl_blocked": false
+  },
+  "annot_fix/logs/solve_3.txt": {
+   "channels": [
+    "bioconda",
+    "conda-forge"
+   ],
+   "strict": false,
+   "specs": [
+    "bakta",
+    "prokka"
+   ],
+   "command": "mamba create -n solve_check_3 --dry-run --yes -c bioconda -c conda-forge bakta prokka",
+   "command_source": "annotation_validation/cluster/build_envs.sh (loop spec 3)",
+   "sha256": "8bfcedbe319d5808b656f8ef7fa3801c7080898c46dc2d5e9040f4c1662fabe6",
+   "mtime_utc": "2026-12-03T07:23:22Z",
+   "no_solution": false,
+   "dns_error": true,
+   "bakta": "",
+   "prokka": "",
+   "blast": "",
+   "bakta_requires_blast_217": "",
+   "prokka_perl_bioperl_blocked": false
+  }
+ }
+}

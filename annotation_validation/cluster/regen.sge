@@ -1,0 +1,24 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -o regen.log
+#$ -pe parallel 1
+#$ -l h_vmem=4G,h_rt=1:00:00
+AF=/ebio/abt3_scratch/jmarsh/software/science/annot_fix; NPY=/tmp/global2/jmarsh/code/conda_envs/nanopore/bin/python
+POD5=/ebio/abt3_projects2/Gut_nanopore/data/raw_data/20250430_1510_P2S-02398-B_PAY77961_c7fdc6c5/pod5
+SS=/ebio/abt3_scratch/<user>/software/metadata_tables/Nanopore_20250430_Table.tsv
+CFG=/ebio/abt3_scratch/<user>/software/nanopore/pipeline_config.yaml
+R=$AF/regen; mkdir -p $R; cp $CFG $R/cfg_asis.yaml; cp $CFG $R/cfg_prokka.yaml; echo 'conda_env_prokka: prokka_archaea' >> $R/cfg_prokka.yaml
+OUT=$R/out
+for tree in 950593b ce293cc 4ccfb18 74ed52a 2af3af2; do
+  for v in asis prokka; do
+    [ $v = prokka ] && [ $tree != 950593b ] && [ $tree != 2af3af2 ] && continue
+    rm -rf $OUT $R/${tree}_$v
+    $NPY $AF/trees/$tree/generate_pipeline.py --pod5-dir $POD5 --samplesheet $SS --output-dir $OUT --config $R/cfg_$v.yaml > $R/gen_${tree}_$v.log 2>&1; rc=$?
+    n=0; bad=0; for f in $OUT/submit_all.sh $OUT/submit_scripts/*.sh; do n=$((n+1)); bash -n $f > /dev/null 2>&1 || bad=$((bad+1)); done
+    echo "GEN $tree $v rc=$rc scripts=$n bashn_fail=$bad blob=$(git hash-object $AF/trees/$tree/generate_pipeline.py)"
+    ( cd $OUT && find . -type f ! -name pipeline.log -printf '%P\n' | sort | while read f; do echo "$f $(sha256sum < "$f" | cut -c1-64)"; done ) > $R/files_${tree}_$v.txt
+    mv $OUT $R/${tree}_$v
+  done
+done

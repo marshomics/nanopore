@@ -1,0 +1,29 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -o mini_setup.log
+#$ -pe parallel 1
+#$ -l h_vmem=4G,h_rt=2:00:00
+set -e
+AF=/ebio/abt3_scratch/jmarsh/software/science/annot_fix; R=/ebio/abt3_scratch/<user>/output/20250430_1510; M=$AF/mini; NPY=/tmp/global2/jmarsh/code/conda_envs/nanopore/bin/python
+rm -rf $M; mkdir -p $M/refs $M/pod5_stub
+cp /ebio/abt3_scratch/<user>/software/refs/Mintestini.faa /ebio/abt3_scratch/<user>/software/refs/Ecoli.faa $M/refs/
+: > $M/pod5_stub/x.pod5
+printf 'barcode\tsample\tgenome_length\tgenus\tspecies\tstrain\treference_proteins\n' > $M/ss.tsv
+printf 'barcode05\tG0349_i1\t2000000\tMethanocatella\tintestini\tG0349_i1\t%s\n' $M/refs/Mintestini.faa >> $M/ss.tsv
+printf 'barcode19\tHelper_aerob\t5000000\tEscherichia\tcoli\tHelper_aerob\t%s\n' $M/refs/Ecoli.faa >> $M/ss.tsv
+sed "s#^conda_env_bakta: .*#conda_env_bakta: $AF/envs/bakta#" /ebio/abt3_scratch/<user>/software/nanopore/pipeline_config.yaml > $M/cfg_A.yaml
+cp $M/cfg_A.yaml $M/cfg_C.yaml; echo "conda_env_prokka: $AF/envs/prokka_archaea" >> $M/cfg_C.yaml
+diff /ebio/abt3_scratch/<user>/software/nanopore/pipeline_config.yaml $M/cfg_C.yaml || true
+$NPY $AF/trees/950593b/generate_pipeline.py --pod5-dir $M/pod5_stub --samplesheet $M/ss.tsv --output-dir $M/run --config $M/cfg_A.yaml > $M/gen_A_head.log 2>&1; echo "gen A head rc=$?"
+cd $M/run
+for s in G0349_i1 Helper_aerob; do
+  cp $R/consensus/$s.fasta consensus/
+  cp $R/fastq_filtered/$s.fastq fastq_filtered/
+  mkdir -p mapping/$s; cp $R/mapping/$s/mapped.bam $R/mapping/$s/mapped.bam.bai $R/mapping/$s/flagstat.txt mapping/$s/
+  [ -e $R/mapping/$s/.mapping_done ] && cp $R/mapping/$s/.mapping_done mapping/$s/
+done
+mkdir -p gtdbtk/output bins; cp $R/gtdbtk/output/gtdbtk.ar53.summary.tsv $R/gtdbtk/output/gtdbtk.bac120.summary.tsv gtdbtk/output/
+for f in consensus/*.fasta fastq_filtered/*.fastq mapping/*/mapped.bam; do echo "COPY $f $(cmp -s $f $R/$f && echo identical || echo DIFFERENT)"; done
+ls submit_scripts | grep -E '^s18' | tr '\n' ' '; echo

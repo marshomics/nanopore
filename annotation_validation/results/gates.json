@@ -1,0 +1,237 @@
+{
+ "auto_fail": {
+  "lines": [
+   "GEN rc=0 blob=6f27f37556a67e116177f0bc8faeb818b8af737d",
+   "KEYS conda_env_autocycler: /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta conda_env_bakta: /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta conda_env_prokka: /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/prokka_archaea ",
+   "CHECK rc=0",
+   "CHECKLINE [OK]  conda_env_bakta env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta: bakta 1.12.2",
+   "CHECKLINE [OK]  conda_env_prokka env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/prokka_archaea: prokka 1.15.6",
+   "SUBMIT checked rc=1 qsub_calls=0 expected=42 in_order=no annot_txt=yes auto_txt=yes",
+   "LOG checked 2026-12-03T07:36:29Z [START] submit_all jmarsh@morty",
+   "LOG checked 2026-12-03T07:36:32Z [FAIL] submit_all the autocycler env lacks programs the assemblers need (autocycler_env_check.txt); nothing submitted",
+   "ERR checked [ERR] autocycler env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta: autocycler not found",
+   "ERR checked [ERR] autocycler env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta: canu needs canu",
+   "ERR checked [ERR] autocycler env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta: flye needs flye",
+   "ERR checked [ERR] autocycler env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta: metamdbg needs metaMDBG",
+   "ERR checked [ERR] autocycler env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta: miniasm needs miniasm minipolish minimap2 racon",
+   "ERR checked [ERR] autocycler env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta: necat needs necat(or necat.pl)",
+   "ERR checked [ERR] autocycler env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta: nextdenovo needs nextDenovo",
+   "ERR checked [ERR] autocycler env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta: plassembler needs plassembler chopper dnaapler fastp mash minimap2 raven unicycler plassembler_db(set PLASSEMBLER_DB or fill $CONDA_PREFIX/plassembler_db)",
+   "ERR checked [ERR] autocycler env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta: raven needs raven",
+   "ERR checked Install what is missing (README, install step 2).",
+   "ERR checked Nothing submitted. Run this script again once installed, or skip the checks: SKIP_ENV_CHECK=1 bash /ebio/abt3_scratch/jmarsh/software/science/annot_fix/gates/auto_fail/run/submit_all.sh",
+   "SUBMIT skip rc=0 qsub_calls=42 expected=42 in_order=yes annot_txt=no auto_txt=no",
+   "LOG skip 2026-12-03T07:36:38Z [START] submit_all jmarsh@morty",
+   "DONE"
+  ],
+  "gen_rc": 0,
+  "blob": "6f27f37556a67e116177f0bc8faeb818b8af737d",
+  "check_rc": 0,
+  "check_lines": [
+   "[OK]  conda_env_bakta env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta: bakta 1.12.2",
+   "[OK]  conda_env_prokka env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/prokka_archaea: prokka 1.15.6"
+  ],
+  "submit": {
+   "checked": {
+    "rc": 1,
+    "calls": 0,
+    "expected": 42,
+    "in_order": false,
+    "annot_txt": true,
+    "auto_txt": true,
+    "log": [
+     "2026-12-03T07:36:29Z [START] submit_all jmarsh@morty",
+     "2026-12-03T07:36:32Z [FAIL] submit_all the autocycler env lacks programs the assemblers need (autocycler_env_check.txt); nothing submitted"
+    ],
+    "stderr": [
+     "[ERR] autocycler env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta: autocycler not found",
+     "[ERR] autocycler env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta: canu needs canu",
+     "[ERR] autocycler env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta: flye needs flye",
+     "[ERR] autocycler env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta: metamdbg needs metaMDBG",
+     "[ERR] autocycler env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta: miniasm needs miniasm minipolish minimap2 racon",
+     "[ERR] autocycler env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta: necat needs necat(or necat.pl)",
+     "[ERR] autocycler env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta: nextdenovo needs nextDenovo",
+     "[ERR] autocycler env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta: plassembler needs plassembler chopper dnaapler fastp mash minimap2 raven unicycler plassembler_db(set PLASSEMBLER_DB or fill $CONDA_PREFIX/plassembler_db)",
+     "[ERR] autocycler env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta: raven needs raven",
+     "Install what is missing (README, install step 2).",
+     "Nothing submitted. Run this script again once installed, or skip the checks: SKIP_ENV_CHECK=1 bash /ebio/abt3_scratch/jmarsh/software/science/annot_fix/gates/auto_fail/run/submit_all.sh"
+    ]
+   },
+   "skip": {
+    "rc": 0,
+    "calls": 42,
+    "expected": 42,
+    "in_order": true,
+    "annot_txt": false,
+    "auto_txt": false,
+    "log": [
+     "2026-12-03T07:36:38Z [START] submit_all jmarsh@morty"
+    ],
+    "stderr": []
+   }
+  },
+  "complete": true
+ },
+ "bakta_none": {
+  "lines": [
+   "GEN rc=0 blob=6f27f37556a67e116177f0bc8faeb818b8af737d",
+   "KEYS conda_env_autocycler: /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env conda_env_bakta: /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/prokka_archaea conda_env_prokka: /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/prokka_archaea ",
+   "CHECK rc=1",
+   "CHECKLINE [ERR] conda_env_bakta env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/prokka_archaea: has no bakta",
+   "CHECKLINE [OK]  conda_env_prokka env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/prokka_archaea: prokka 1.15.6",
+   "DONE"
+  ],
+  "gen_rc": 0,
+  "blob": "6f27f37556a67e116177f0bc8faeb818b8af737d",
+  "check_rc": 1,
+  "check_lines": [
+   "[ERR] conda_env_bakta env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/prokka_archaea: has no bakta",
+   "[OK]  conda_env_prokka env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/prokka_archaea: prokka 1.15.6"
+  ],
+  "submit": {},
+  "complete": true
+ },
+ "ok": {
+  "lines": [
+   "GEN rc=0 blob=6f27f37556a67e116177f0bc8faeb818b8af737d",
+   "KEYS conda_env_autocycler: /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env conda_env_bakta: /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta conda_env_prokka: /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/prokka_archaea ",
+   "CHECK rc=0",
+   "CHECKLINE [OK]  conda_env_bakta env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta: bakta 1.12.2",
+   "CHECKLINE [OK]  conda_env_prokka env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/prokka_archaea: prokka 1.15.6",
+   "SUBMIT checked rc=0 qsub_calls=42 expected=42 in_order=yes annot_txt=yes auto_txt=yes",
+   "LOG checked 2026-12-03T07:35:23Z [START] submit_all jmarsh@morty",
+   "SUBMIT skip rc=0 qsub_calls=42 expected=42 in_order=yes annot_txt=no auto_txt=no",
+   "LOG skip 2026-12-03T07:35:32Z [START] submit_all jmarsh@morty",
+   "DONE"
+  ],
+  "gen_rc": 0,
+  "blob": "6f27f37556a67e116177f0bc8faeb818b8af737d",
+  "check_rc": 0,
+  "check_lines": [
+   "[OK]  conda_env_bakta env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta: bakta 1.12.2",
+   "[OK]  conda_env_prokka env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/prokka_archaea: prokka 1.15.6"
+  ],
+  "submit": {
+   "checked": {
+    "rc": 0,
+    "calls": 42,
+    "expected": 42,
+    "in_order": true,
+    "annot_txt": true,
+    "auto_txt": true,
+    "log": [
+     "2026-12-03T07:35:23Z [START] submit_all jmarsh@morty"
+    ],
+    "stderr": []
+   },
+   "skip": {
+    "rc": 0,
+    "calls": 42,
+    "expected": 42,
+    "in_order": true,
+    "annot_txt": false,
+    "auto_txt": false,
+    "log": [
+     "2026-12-03T07:35:32Z [START] submit_all jmarsh@morty"
+    ],
+    "stderr": []
+   }
+  },
+  "complete": true
+ },
+ "prokka_absent": {
+  "lines": [
+   "GEN rc=0 blob=6f27f37556a67e116177f0bc8faeb818b8af737d",
+   "KEYS conda_env_autocycler: /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env conda_env_bakta: /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta conda_env_prokka: /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/does_not_exist ",
+   "CHECK rc=1",
+   "CHECKLINE [OK]  conda_env_bakta env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta: bakta 1.12.2",
+   "CHECKLINE [ERR] conda_env_prokka env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/does_not_exist: could not be activated",
+   "DONE"
+  ],
+  "gen_rc": 0,
+  "blob": "6f27f37556a67e116177f0bc8faeb818b8af737d",
+  "check_rc": 1,
+  "check_lines": [
+   "[OK]  conda_env_bakta env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta: bakta 1.12.2",
+   "[ERR] conda_env_prokka env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/does_not_exist: could not be activated"
+  ],
+  "submit": {},
+  "complete": true
+ },
+ "prokka_none": {
+  "lines": [
+   "GEN rc=0 blob=6f27f37556a67e116177f0bc8faeb818b8af737d",
+   "KEYS conda_env_autocycler: /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env conda_env_bakta: /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta conda_env_prokka: /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta ",
+   "CHECK rc=1",
+   "CHECKLINE [OK]  conda_env_bakta env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta: bakta 1.12.2",
+   "CHECKLINE [ERR] conda_env_prokka env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta: has no prokka",
+   "SUBMIT checked rc=1 qsub_calls=0 expected=42 in_order=no annot_txt=yes auto_txt=yes",
+   "LOG checked 2026-12-03T07:35:50Z [START] submit_all jmarsh@morty",
+   "LOG checked 2026-12-03T07:35:59Z [FAIL] submit_all the annotation envs cannot run Bakta or Prokka (annotation_env_check.txt); nothing submitted",
+   "ERR checked [ERR] conda_env_prokka env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta: has no prokka",
+   "ERR checked Install what is missing (README, install step 3).",
+   "ERR checked Nothing submitted. Run this script again once installed, or skip the checks: SKIP_ENV_CHECK=1 bash /ebio/abt3_scratch/jmarsh/software/science/annot_fix/gates/prokka_none/run/submit_all.sh",
+   "SUBMIT skip rc=0 qsub_calls=42 expected=42 in_order=yes annot_txt=no auto_txt=no",
+   "LOG skip 2026-12-03T07:35:59Z [START] submit_all jmarsh@morty",
+   "DONE"
+  ],
+  "gen_rc": 0,
+  "blob": "6f27f37556a67e116177f0bc8faeb818b8af737d",
+  "check_rc": 1,
+  "check_lines": [
+   "[OK]  conda_env_bakta env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta: bakta 1.12.2",
+   "[ERR] conda_env_prokka env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta: has no prokka"
+  ],
+  "submit": {
+   "checked": {
+    "rc": 1,
+    "calls": 0,
+    "expected": 42,
+    "in_order": false,
+    "annot_txt": true,
+    "auto_txt": true,
+    "log": [
+     "2026-12-03T07:35:50Z [START] submit_all jmarsh@morty",
+     "2026-12-03T07:35:59Z [FAIL] submit_all the annotation envs cannot run Bakta or Prokka (annotation_env_check.txt); nothing submitted"
+    ],
+    "stderr": [
+     "[ERR] conda_env_prokka env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta: has no prokka",
+     "Install what is missing (README, install step 3).",
+     "Nothing submitted. Run this script again once installed, or skip the checks: SKIP_ENV_CHECK=1 bash /ebio/abt3_scratch/jmarsh/software/science/annot_fix/gates/prokka_none/run/submit_all.sh"
+    ]
+   },
+   "skip": {
+    "rc": 0,
+    "calls": 42,
+    "expected": 42,
+    "in_order": true,
+    "annot_txt": false,
+    "auto_txt": false,
+    "log": [
+     "2026-12-03T07:35:59Z [START] submit_all jmarsh@morty"
+    ],
+    "stderr": []
+   }
+  },
+  "complete": true
+ },
+ "unset": {
+  "lines": [
+   "GEN rc=0 blob=6f27f37556a67e116177f0bc8faeb818b8af737d",
+   "KEYS conda_env_autocycler: /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env conda_env_bakta: /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta ",
+   "CHECK rc=1",
+   "CHECKLINE [OK]  conda_env_bakta env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta: bakta 1.12.2",
+   "CHECKLINE [ERR] conda_env_prokka (unset, so conda_env_bakta) env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta: has no prokka",
+   "DONE"
+  ],
+  "gen_rc": 0,
+  "blob": "6f27f37556a67e116177f0bc8faeb818b8af737d",
+  "check_rc": 1,
+  "check_lines": [
+   "[OK]  conda_env_bakta env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta: bakta 1.12.2",
+   "[ERR] conda_env_prokka (unset, so conda_env_bakta) env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta: has no prokka"
+  ],
+  "submit": {},
+  "complete": true
+ }
+}

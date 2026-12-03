@@ -1,0 +1,29 @@
+bakta/__init__.py ["__version__ = '1.9.4'", '__db_schema_version__ = 5']
+57: def check(db_path: Path) -> dict:
+62:         sys.exit('ERROR: database directory not provided nor detected!\nPlease provide a valid path to the database directory.')
+66:         sys.exit(f'ERROR: database directory ({db_path}) not readable/accessible!')
+68:     version_path = db_path.joinpath('version.json')
+69:     if(not os.access(str(version_path), os.R_OK) or not version_path.is_file()):
+70:         log.error('version file not readable!')
+71:         sys.exit(f'ERROR: database version file (version.json) not readable!\nPlease check if {db_path} is the correct path. Maybe there is another \'db\' subdirectory?')
+74:         with version_path.open() as fh:
+77:         log.exception('could not parse database version file!')
+78:         sys.exit('ERROR: could not parse database version file!')
+80:     for key in ['date', 'major', 'minor', 'type']:
+82:             log.error('wrong db version info file content! missed key=%s', key)
+83:             sys.exit(f"ERROR: wrong db version info file format! Missed key '{key}' in JSON structure.")
+85:     log.info('detected: major=%i, minor=%i, type=%s, date=%s', db_info['major'], db_info['minor'], db_info['type'], db_info['date'])
+86:     if(db_info['major'] < bakta.__db_schema_version__):
+87:         log.error('wrong database version detected! required=%i, detected=%i', bakta.__db_schema_version__, db_info['major'])
+88:         sys.exit(f"ERROR: wrong database version detected!\nBakta version {bakta.__version__} requires database version {bakta.__db_schema_version__}.x, but {db_info['major']}.{db_info['minor']} was detected. Please, update the database from https://doi.org/10.5281/zenodo.4247253")
+89:     elif(db_info['major'] > bakta.__db_schema_version__):
+90:         log.error('wrong database version detected! required=%i, detected=%i', bakta.__db_schema_version__, db_info['major'])
+91:         sys.exit(f"ERROR: wrong database version detected!\nBakta version {bakta.__version__} requires database version {bakta.__db_schema_version__}.x, but {db_info['major']}.{db_info['minor']} was detected. Please, update Bakta or download a compatible database version from https://doi.org/10.5281/zenodo.4247253")
+99:             sys.exit(f'ERROR: database file ({file_name}) not readable!')
+<user> DB version.json {'date': '2025-02-24', 'major': 6, 'minor': 0, 'type': 'full', 'doi': '10.5281/zenodo.14916843', 'software-min': {'major': 1, 'minor': 11}, 'dependencies': [{'name': 'AMRFinderPlus', 'release': '2024-12-18.1'}, {'name': 'COG', 'release': '2024'}, {'name': 'DoriC', 'release': '12'}, {'name': 'ISFinder', 'release': '2019-09-25'}, {'name': 'Mob-suite', 'release': '3'}, {'name': 'Pfam', 'release': '37.2'}, {'name': 'RefSeq', 'release': '228'}, {'name': 'Rfam', 'release': '15'}, {'name': 'UniProtKB/Swiss-Prot', 'release': '2025_01'}, {'name': 'VFDB', 'release': '2025-02-14'}]}
+2026-12-03T07:44:56Z [OK] s18_annotate annotation plan: 2 genomes
+2026-12-03T07:44:58Z [OK] s18_annotate bakta: bakta 1.12.2 (conda env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta)
+2026-12-03T07:44:58Z [WARN] s18_annotate prokka is not installed in conda env '/ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta' (conda_env_prokka unset, so conda_env_bakta): the 1 geno
+2026-12-03T07:44:58Z [WARN] s18_annotate G0349_i1: not annotated, prokka is not installed in conda env '/ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta' (conda_env_prokka unset, so con
+2026-12-03T07:44:58Z [SKIP] s18_annotate Helper_aerob (bakta output exists)
+2026-12-03T07:44:58Z [DONE] s18_annotate stage finished with 1 per-sample failures

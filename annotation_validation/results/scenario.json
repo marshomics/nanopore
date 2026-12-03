@@ -1,0 +1,327 @@
+{
+ "steps": [
+  "STEP A gen tree=950593b cfg=cfg_A.yaml (mini_setup) blob=698b1d93667724e66f7d15f42ad0688c2ebb1a3a",
+  "STEP A qsub s18_annotate sha=3466fd470ca63d8314ca77e858434a9d779978f05fd874bdf4d4a114e6156927 (job 6605690)",
+  "STEP CTRL qsub control Your job 6605765 (\"af_ctrl\") has been submitted",
+  "STEP A2 qsub s18b_sv sha=2a2dba9b3a8ac9fdc348ae683807dd0692049f9861a72a4da69012e00bf5c004 Your job 6605806 (\"s18b_sv\") has been submitted",
+  "STEP A2 qsub s18d_minor sha=72e9426581029a2b82e373dfff139fd4ae871cc58dd86527b2e25a6c31e6221a Your job 6605807 (\"s18d_minor\") has been submitted",
+  "STEP A2 qsub s18e_phava sha=cd01c722d8b628f7957de4d08be3c8244973862bcd7e9428fdaf642fef456961 Your job 6605808 (\"s18e_phava\") has been submitted",
+  "STEP B gen tree=2af3af2 cfg=cfg_A.yaml rc=0 blob=6f27f37556a67e116177f0bc8faeb818b8af737d",
+  "STEP B qsub s18_annotate sha=b937a101d1859aa958d7389a0cbebbbd86dc9bb3565c402adf8a78790b596145 Your job 6605809 (\"s18_annotate\") has been submitted",
+  "STEP C gen tree=2af3af2 cfg=cfg_C.yaml rc=0 blob=6f27f37556a67e116177f0bc8faeb818b8af737d",
+  "STEP C check rc=0",
+  "STEP C2 qsub s18d_minor sha=72e9426581029a2b82e373dfff139fd4ae871cc58dd86527b2e25a6c31e6221a Your job 6605973 (\"s18d_minor\") has been submitted",
+  "STEP C3 moved sv minor phava to before_reannotation",
+  "STEP C3 qsub s18_annotate sha=cd34233c11fc74fcb086b61bf25bc3079d4b41a3342ef43c6ea4c04c72782872 Your job 6606024 (\"s18_annotate\") has been submitted",
+  "STEP C3 qsub s18b_sv sha=2a2dba9b3a8ac9fdc348ae683807dd0692049f9861a72a4da69012e00bf5c004 Your job 6606025 (\"s18b_sv\") has been submitted",
+  "STEP C3 qsub s18d_minor sha=72e9426581029a2b82e373dfff139fd4ae871cc58dd86527b2e25a6c31e6221a Your job 6606026 (\"s18d_minor\") has been submitted",
+  "STEP C3 qsub s18e_phava sha=cd01c722d8b628f7957de4d08be3c8244973862bcd7e9428fdaf642fef456961 Your job 6606027 (\"s18e_phava\") has been submitted",
+  "STEP D qsub s18_annotate sha=cd34233c11fc74fcb086b61bf25bc3079d4b41a3342ef43c6ea4c04c72782872 Your job 6606172 (\"s18_annotate\") has been submitted"
+ ],
+ "attempts": {
+  "s18_annotate": [
+   [
+    "2026-12-03T07:33:56Z [START] s18_annotate ",
+    "2026-12-03T07:33:56Z [OK] s18_annotate resolving annotation plan from GTDB-Tk classifications",
+    "2026-12-03T07:33:56Z [OK] s18_annotate type_strain_db: none found \u2014 annotating without --proteins",
+    "2026-12-03T07:33:56Z [WARN] s18_annotate no type-strain DB found \u2014 annotating WITHOUT --proteins. Build one with build_type_strain_db.py (see README) and drop it at /ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/run/type_strain_db, or set type_strain_db_dir.",
+    "2026-12-03T07:33:56Z [OK] s18_annotate annotation plan: 2 genomes",
+    "2026-12-03T07:33:56Z [OK] s18_annotate G0349_i1: prokka (Archaea, Methanocatella intestini, proteins=samplesheet)",
+    "2026-12-03T07:33:56Z [WARN] s18_annotate G0349_i1: prokka failed (rc=127) with --proteins; retrying without it",
+    "2026-12-03T07:33:56Z [WARN] s18_annotate G0349_i1: prokka failed (rc=127)",
+    "2026-12-03T07:33:56Z [OK] s18_annotate Helper_aerob: bakta (Bacteria, Escherichia coli, proteins=samplesheet+reformatted)",
+    "2026-12-03T07:40:39Z [OK] s18_annotate Helper_aerob annotated by bakta",
+    "2026-12-03T07:40:39Z [DONE] s18_annotate stage finished with 1 per-sample failures"
+   ],
+   [
+    "2026-12-03T07:44:56Z [START] s18_annotate ",
+    "2026-12-03T07:44:56Z [OK] s18_annotate resolving annotation plan from GTDB-Tk classifications",
+    "2026-12-03T07:44:56Z [OK] s18_annotate type_strain_db: none found \u2014 annotating without --proteins",
+    "2026-12-03T07:44:56Z [WARN] s18_annotate no type-strain DB found \u2014 annotating WITHOUT --proteins. Build one with build_type_strain_db.py (see README) and drop it at /ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/run/type_strain_db, or set type_strain_db_dir.",
+    "2026-12-03T07:44:56Z [OK] s18_annotate annotation plan: 2 genomes",
+    "2026-12-03T07:44:58Z [OK] s18_annotate bakta: bakta 1.12.2 (conda env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta)",
+    "2026-12-03T07:44:58Z [WARN] s18_annotate prokka is not installed in conda env '/ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta' (conda_env_prokka unset, so conda_env_bakta): the 1 genomes routed to Prokka (Archaea) are not annotated. Install Prokka in its own env, name it in conda_env_prokka (README, install step 3) and run submit_all.sh again.",
+    "2026-12-03T07:44:58Z [WARN] s18_annotate G0349_i1: not annotated, prokka is not installed in conda env '/ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta' (conda_env_prokka unset, so conda_env_bakta)",
+    "2026-12-03T07:44:58Z [SKIP] s18_annotate Helper_aerob (bakta output exists)",
+    "2026-12-03T07:44:58Z [DONE] s18_annotate stage finished with 1 per-sample failures"
+   ],
+   [
+    "2026-12-03T08:01:56Z [START] s18_annotate ",
+    "2026-12-03T08:01:56Z [OK] s18_annotate resolving annotation plan from GTDB-Tk classifications",
+    "2026-12-03T08:01:56Z [OK] s18_annotate type_strain_db: none found \u2014 annotating without --proteins",
+    "2026-12-03T08:01:56Z [WARN] s18_annotate no type-strain DB found \u2014 annotating WITHOUT --proteins. Build one with build_type_strain_db.py (see README) and drop it at /ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/run/type_strain_db, or set type_strain_db_dir.",
+    "2026-12-03T08:01:56Z [OK] s18_annotate annotation plan: 2 genomes",
+    "2026-12-03T08:01:58Z [OK] s18_annotate bakta: bakta 1.12.2 (conda env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta)",
+    "2026-12-03T08:01:58Z [OK] s18_annotate prokka: prokka 1.15.6 (conda env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/prokka_archaea)",
+    "2026-12-03T08:01:58Z [OK] s18_annotate G0349_i1: prokka (Archaea, Methanocatella intestini, proteins=samplesheet+reformatted)",
+    "2026-12-03T08:02:25Z [OK] s18_annotate G0349_i1 annotated by prokka",
+    "2026-12-03T08:02:25Z [SKIP] s18_annotate Helper_aerob (bakta output exists)",
+    "2026-12-03T08:02:25Z [DONE] s18_annotate stage finished successfully"
+   ],
+   [
+    "2026-12-03T09:00:59Z [START] s18_annotate ",
+    "2026-12-03T09:00:59Z [OK] s18_annotate resolving annotation plan from GTDB-Tk classifications",
+    "2026-12-03T09:00:59Z [OK] s18_annotate type_strain_db: none found \u2014 annotating without --proteins",
+    "2026-12-03T09:00:59Z [WARN] s18_annotate no type-strain DB found \u2014 annotating WITHOUT --proteins. Build one with build_type_strain_db.py (see README) and drop it at /ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/run/type_strain_db, or set type_strain_db_dir.",
+    "2026-12-03T09:00:59Z [OK] s18_annotate annotation plan: 2 genomes",
+    "2026-12-03T09:01:02Z [OK] s18_annotate bakta: bakta 1.12.2 (conda env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta)",
+    "2026-12-03T09:01:02Z [OK] s18_annotate prokka: prokka 1.15.6 (conda env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/prokka_archaea)",
+    "2026-12-03T09:01:02Z [SKIP] s18_annotate G0349_i1 (prokka output exists)",
+    "2026-12-03T09:01:02Z [SKIP] s18_annotate Helper_aerob (bakta output exists)",
+    "2026-12-03T09:01:02Z [DONE] s18_annotate stage finished successfully"
+   ]
+  ],
+  "s18b_sv": [
+   [
+    "2026-12-03T07:43:56Z [START] s18b_sv ",
+    "2026-12-03T07:43:56Z [WARN] s18b_sv G0349_i1: no annotation GFF; genes in variable segments will not be listed",
+    "2026-12-03T07:43:57Z [OK] s18b_sv genotyping structural heterogeneity in 2 sample(s): 0 supplied genome version(s), discovery on, junction mode auto",
+    "2026-12-03T07:44:29Z [OK] s18b_sv G0349_i1: 4 loci (0 known, 4 discovered); mixture 0, consensus_discrepancy 0, single 0, not_supported 3, insufficient reads 1, repeat-limited 0",
+    "2026-12-03T07:44:29Z [OK] s18b_sv Helper_aerob: 0 loci (0 known, 0 discovered); mixture 0, consensus_discrepancy 0, single 0, not_supported 0, insufficient reads 0, repeat-limited 0",
+    "2026-12-03T07:44:29Z [OK] s18b_sv results: /ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/run/sv/events.tsv (per locus), /ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/run/sv/sample_summary.tsv, /ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/run/sv/sv_genotype.log",
+    "2026-12-03T07:44:29Z [DONE] s18b_sv stage finished successfully"
+   ],
+   [
+    "2026-12-03T08:02:59Z [START] s18b_sv ",
+    "2026-12-03T08:02:59Z [OK] s18b_sv genotyping structural heterogeneity in 2 sample(s): 0 supplied genome version(s), discovery on, junction mode auto",
+    "2026-12-03T08:03:34Z [OK] s18b_sv G0349_i1: 4 loci (0 known, 4 discovered); mixture 0, consensus_discrepancy 0, single 0, not_supported 3, insufficient reads 1, repeat-limited 0",
+    "2026-12-03T08:03:34Z [OK] s18b_sv Helper_aerob: 0 loci (0 known, 0 discovered); mixture 0, consensus_discrepancy 0, single 0, not_supported 0, insufficient reads 0, repeat-limited 0",
+    "2026-12-03T08:03:34Z [OK] s18b_sv results: /ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/run/sv/events.tsv (per locus), /ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/run/sv/sample_summary.tsv, /ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/run/sv/sv_genotype.log",
+    "2026-12-03T08:03:34Z [DONE] s18b_sv stage finished successfully"
+   ]
+  ],
+  "s18e_phava": [
+   [
+    "2026-12-03T07:43:56Z [START] s18e_phava ",
+    "2026-12-03T07:43:57Z [WARN] s18e_phava G0349_i1: no annotation; invertons without gene context",
+    "2026-12-03T07:43:57Z [OK] s18e_phava G0349_i1: started",
+    "2026-12-03T07:43:57Z [OK] s18e_phava Helper_aerob: started",
+    "2026-12-03T07:49:09Z [OK] s18e_phava G0349_i1: 2429 candidate invertons, 2382 spanned by reads, 0 with inverted reads, 0 called (0 intergenic, 0 at a gene boundary, 0 intragenic) at 162.8x; 0 re-counted alone (PhaVa joint counts: 0 called)",
+    "2026-12-03T07:49:09Z [OK] s18e_phava Helper_aerob: 875 candidate invertons, 870 spanned by reads, 0 with inverted reads, 0 called (0 intergenic, 0 at a gene boundary, 0 intragenic) at 359.5x; 0 re-counted alone (PhaVa joint counts: 0 called)",
+    "2026-12-03T07:49:09Z [OK] s18e_phava results: /ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/run/phava/<sample>/invertons.tsv; run tables /ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/run/phava/summary.tsv, invertons_called.tsv, invertons_all.tsv",
+    "2026-12-03T07:49:09Z [DONE] s18e_phava stage finished successfully"
+   ],
+   [
+    "2026-12-03T08:02:59Z [START] s18e_phava ",
+    "2026-12-03T08:03:00Z [OK] s18e_phava G0349_i1: started",
+    "2026-12-03T08:03:00Z [OK] s18e_phava Helper_aerob: started",
+    "2026-12-03T08:08:08Z [OK] s18e_phava G0349_i1: 2429 candidate invertons, 2382 spanned by reads, 0 with inverted reads, 0 called (0 intergenic, 0 at a gene boundary, 0 intragenic) at 162.8x; 0 re-counted alone (PhaVa joint counts: 0 called)",
+    "2026-12-03T08:08:08Z [OK] s18e_phava Helper_aerob: 875 candidate invertons, 870 spanned by reads, 0 with inverted reads, 0 called (0 intergenic, 0 at a gene boundary, 0 intragenic) at 359.5x; 0 re-counted alone (PhaVa joint counts: 0 called)",
+    "2026-12-03T08:08:08Z [OK] s18e_phava results: /ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/run/phava/<sample>/invertons.tsv; run tables /ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/run/phava/summary.tsv, invertons_called.tsv, invertons_all.tsv",
+    "2026-12-03T08:08:08Z [DONE] s18e_phava stage finished successfully"
+   ]
+  ],
+  "s18d_minor": [
+   [
+    "2026-12-03T07:43:56Z [START] s18d_minor ",
+    "2026-12-03T07:43:58Z [OK] s18d_minor G0349_i1: started",
+    "2026-12-03T07:43:58Z [OK] s18d_minor Helper_aerob: started",
+    "2026-12-03T07:50:12Z [OK] s18d_minor G0349_i1: 357 called and 7 linked minority sites in 4 groups; 1985712 bp assessed at median depth 129 (read fraction used 1.0), median detection floor 0.1; 85 s",
+    "2026-12-03T07:50:12Z [OK] s18d_minor Helper_aerob: 4025 called and 565 linked minority sites in 41 groups; 1657814 bp assessed at median depth 108 (read fraction used 1.0), median detection floor 0.1; 374 s",
+    "2026-12-03T07:50:12Z [OK] s18d_minor results: /ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/run/minor/<sample>/sites.tsv, groups.tsv; run summary /ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/run/minor/summary.tsv",
+    "2026-12-03T07:50:12Z [DONE] s18d_minor stage finished successfully"
+   ],
+   [
+    "2026-12-03T07:55:56Z [START] s18d_minor ",
+    "2026-12-03T07:55:56Z [SKIP] s18d_minor G0349_i1 (already done; delete /ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/run/minor/G0349_i1 to re-run)",
+    "2026-12-03T07:55:56Z [SKIP] s18d_minor Helper_aerob (already done; delete /ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/run/minor/Helper_aerob to re-run)",
+    "2026-12-03T07:55:56Z [OK] s18d_minor results: /ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/run/minor/<sample>/sites.tsv, groups.tsv; run summary /ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/run/minor/summary.tsv",
+    "2026-12-03T07:55:56Z [DONE] s18d_minor stage finished successfully"
+   ],
+   [
+    "2026-12-03T08:02:59Z [START] s18d_minor ",
+    "2026-12-03T08:02:59Z [OK] s18d_minor G0349_i1: started",
+    "2026-12-03T08:02:59Z [OK] s18d_minor Helper_aerob: started",
+    "2026-12-03T08:09:10Z [OK] s18d_minor G0349_i1: 357 called and 7 linked minority sites in 4 groups; 1985712 bp assessed at median depth 129 (read fraction used 1.0), median detection floor 0.1; 76 s",
+    "2026-12-03T08:09:10Z [OK] s18d_minor Helper_aerob: 4025 called and 565 linked minority sites in 41 groups; 1657814 bp assessed at median depth 108 (read fraction used 1.0), median detection floor 0.1; 370 s",
+    "2026-12-03T08:09:10Z [OK] s18d_minor results: /ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/run/minor/<sample>/sites.tsv, groups.tsv; run summary /ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/run/minor/summary.tsv",
+    "2026-12-03T08:09:10Z [DONE] s18d_minor stage finished successfully"
+   ]
+  ]
+ },
+ "bind": {
+  "s18_A.sh": {
+   "exists": true,
+   "sha256": "3466fd470ca63d8314ca77e858434a9d779978f05fd874bdf4d4a114e6156927",
+   "tree": "950593b",
+   "cfg": "cfg_A.yaml",
+   "bound": true,
+   "blob": "698b1d93667724e66f7d15f42ad0688c2ebb1a3a"
+  },
+  "s18b_sv_A2.sh": {
+   "exists": true,
+   "sha256": "2a2dba9b3a8ac9fdc348ae683807dd0692049f9861a72a4da69012e00bf5c004",
+   "tree": "950593b",
+   "cfg": "cfg_A.yaml",
+   "bound": true,
+   "blob": "698b1d93667724e66f7d15f42ad0688c2ebb1a3a"
+  },
+  "s18d_minor_A2.sh": {
+   "exists": true,
+   "sha256": "72e9426581029a2b82e373dfff139fd4ae871cc58dd86527b2e25a6c31e6221a",
+   "tree": "950593b",
+   "cfg": "cfg_A.yaml",
+   "bound": true,
+   "blob": "698b1d93667724e66f7d15f42ad0688c2ebb1a3a"
+  },
+  "s18e_phava_A2.sh": {
+   "exists": true,
+   "sha256": "cd01c722d8b628f7957de4d08be3c8244973862bcd7e9428fdaf642fef456961",
+   "tree": "950593b",
+   "cfg": "cfg_A.yaml",
+   "bound": true,
+   "blob": "698b1d93667724e66f7d15f42ad0688c2ebb1a3a"
+  },
+  "s18_annotate_B.sh": {
+   "exists": true,
+   "sha256": "b937a101d1859aa958d7389a0cbebbbd86dc9bb3565c402adf8a78790b596145",
+   "tree": "2af3af2",
+   "cfg": "cfg_A.yaml",
+   "bound": true,
+   "blob": "6f27f37556a67e116177f0bc8faeb818b8af737d"
+  },
+  "s18d_minor_C2.sh": {
+   "exists": true,
+   "sha256": "72e9426581029a2b82e373dfff139fd4ae871cc58dd86527b2e25a6c31e6221a",
+   "tree": "2af3af2",
+   "cfg": "cfg_C.yaml",
+   "bound": true,
+   "blob": "6f27f37556a67e116177f0bc8faeb818b8af737d"
+  },
+  "s18_annotate_C3.sh": {
+   "exists": true,
+   "sha256": "cd34233c11fc74fcb086b61bf25bc3079d4b41a3342ef43c6ea4c04c72782872",
+   "tree": "2af3af2",
+   "cfg": "cfg_C.yaml",
+   "bound": true,
+   "blob": "6f27f37556a67e116177f0bc8faeb818b8af737d"
+  },
+  "s18b_sv_C3.sh": {
+   "exists": true,
+   "sha256": "2a2dba9b3a8ac9fdc348ae683807dd0692049f9861a72a4da69012e00bf5c004",
+   "tree": "2af3af2",
+   "cfg": "cfg_C.yaml",
+   "bound": true,
+   "blob": "6f27f37556a67e116177f0bc8faeb818b8af737d"
+  },
+  "s18d_minor_C3.sh": {
+   "exists": true,
+   "sha256": "72e9426581029a2b82e373dfff139fd4ae871cc58dd86527b2e25a6c31e6221a",
+   "tree": "2af3af2",
+   "cfg": "cfg_C.yaml",
+   "bound": true,
+   "blob": "6f27f37556a67e116177f0bc8faeb818b8af737d"
+  },
+  "s18e_phava_C3.sh": {
+   "exists": true,
+   "sha256": "cd01c722d8b628f7957de4d08be3c8244973862bcd7e9428fdaf642fef456961",
+   "tree": "2af3af2",
+   "cfg": "cfg_C.yaml",
+   "bound": true,
+   "blob": "6f27f37556a67e116177f0bc8faeb818b8af737d"
+  },
+  "s18_annotate_D.sh": {
+   "exists": true,
+   "sha256": "cd34233c11fc74fcb086b61bf25bc3079d4b41a3342ef43c6ea4c04c72782872",
+   "tree": "2af3af2",
+   "cfg": "cfg_C.yaml",
+   "bound": true,
+   "blob": "6f27f37556a67e116177f0bc8faeb818b8af737d"
+  }
+ },
+ "plan": {
+  "G0349_i1": {
+   "genome_id": "G0349_i1",
+   "input_fasta": "/ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/run/consensus/G0349_i1.fasta",
+   "assembly_type": "isolate_consensus",
+   "domain": "Archaea",
+   "tool": "prokka",
+   "genus": "Methanocatella",
+   "species_epithet": "intestini",
+   "strain": "G0349_i1",
+   "gram": "__NONE__",
+   "plasmid": "__NONE__",
+   "gtdb_species": "Methanocatella intestini",
+   "proteins": "/ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/run/bakta/proteins_prepared/Mintestini.c070062c44.prokka.faa",
+   "proteins_source": "samplesheet+reformatted",
+   "out_dir": "/ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/run/bakta/G0349_i1"
+  },
+  "Helper_aerob": {
+   "genome_id": "Helper_aerob",
+   "input_fasta": "/ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/run/consensus/Helper_aerob.fasta",
+   "assembly_type": "isolate_consensus",
+   "domain": "Bacteria",
+   "tool": "bakta",
+   "genus": "Escherichia",
+   "species_epithet": "coli",
+   "strain": "Helper_aerob",
+   "gram": "__NONE__",
+   "plasmid": "__NONE__",
+   "gtdb_species": "Escherichia coli",
+   "proteins": "/ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/run/bakta/proteins_prepared/Ecoli.a2e620f5df.bakta.faa",
+   "proteins_source": "samplesheet+reformatted",
+   "out_dir": "/ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/run/bakta/Helper_aerob"
+  }
+ },
+ "outputs": {
+  "converted": {
+   "cds": 1831,
+   "from_ref": 1712,
+   "tag": 0,
+   "multispecies": 0,
+   "examples": [
+    "TIGR01177 family methyltransferase",
+    "PH domain-containing protein",
+    "proteasome-activating nucleotidase"
+   ]
+  },
+  "converted_command": "/ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/prokka_archaea/bin/prokka --outdir /ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/run/bakta/G0349_i1 --prefix G0349_i1 --locustag G0349_i1 --kingdom Archaea --genus Methanocatella --species intestini --strain G0349_i1 --proteins /ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/run/bakta/proteins_prepared/Mintestini.c070062c44.prokka.faa --cpus 20 --force /ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/run/consensus/G0349_i1.fasta",
+  "control": {
+   "cds": 1831,
+   "from_ref": 1712,
+   "tag": 1603,
+   "multispecies": 0,
+   "examples": [
+    "TIGR01177 family methyltransferase [Methanobrevibacter intestini]",
+    "PH domain-containing protein [Methanobrevibacter intestini]",
+    "proteasome-activating nucleotidase [Methanobrevibacter intestini]"
+   ]
+  },
+  "control_command": "/ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/prokka_archaea/bin/prokka --outdir out --prefix G0349_i1 --locustag G0349_i1 --kingdom Archaea --genus Methanocatella --species intestini --strain G0349_i1 --proteins /ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/refs/Mintestini.faa --cpus 8 --force /ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/run/consensus/G0349_i1.fasta",
+  "control_log": [
+   "/ebio/abt3/jmarsh/.bash_profile: line 13: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory",
+   "prokka /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/prokka_archaea/bin/prokka prokka 1.15.6",
+   "rc=0"
+  ],
+  "helper_userprotein": 1109,
+  "helper_cds": 1550
+ },
+ "downstream": {
+  "before": {
+   "phava_rows": 2429,
+   "phava_left_gene": 0,
+   "minor_rows": 364,
+   "minor_locus_tag": 0,
+   "sv_gff": ""
+  },
+  "after": {
+   "phava_rows": 2429,
+   "phava_left_gene": 2429,
+   "minor_rows": 364,
+   "minor_locus_tag": 364,
+   "sv_gff": "/ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/run/bakta/G0349_i1/G0349_i1.gff"
+  }
+ },
+ "envbuild": [],
+ "fingerprint": {
+  "files_before": 18189,
+  "files_after": 18189,
+  "identical": true,
+  "changed": []
+ },
+ "fp_owner_line": "files: 18189\njmarsh-owned under <user> run/software: 0",
+ "check_C": [
+  "[OK]  conda_env_bakta env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta: bakta 1.12.2",
+  "[OK]  conda_env_prokka env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/prokka_archaea: prokka 1.15.6"
+ ]
+}

@@ -1,0 +1,22 @@
+host morty start 2026-12-03T07:24:57Z mamba 1.5.7
+CMD1: mamba create -p envs/bakta -c bioconda -c conda-forge --yes bakta
+rc1=0
+CMD2: mamba create -p envs/prokka_archaea -c conda-forge -c bioconda --yes prokka
+rc2=0
+ENV bakta has bakta: bakta 1.12.2
+ENV bakta has no prokka
+  PKG bakta 1.12.2 pyhdfd78af_0
+  PKG blast 2.17.0 hb02a186_1
+  PKG libzlib 1.3.2 h25fd6f3_3
+  PKG perl 5.32.1 10_h7cc23a3_perl5
+  PKG python 3.13.18 hf47f18c_101_cp313
+  PKG zlib 1.3.2 h25fd6f3_3
+ENV prokka_archaea has no bakta
+ENV prokka_archaea has prokka: prokka 1.15.6
+  PKG blast 2.16.0 hc155240_3
+  PKG libzlib 1.2.13 h4ab18f5_6
+  PKG perl 5.32.1 10_h7cc23a3_perl5
+  PKG perl-bioperl 1.7.8 hdfd78af_1
+  PKG prokka 1.15.6 pl5321hcbfc158_1
+  PKG python 3.12.3 hab00c5b_0_cpython
+  PKG zlib 1.2.13 h4ab18f5_6

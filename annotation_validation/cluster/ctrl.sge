@@ -1,0 +1,12 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -o ctrl.log
+#$ -pe parallel 8
+#$ -l h_vmem=3G,h_rt=3:00:00
+. ~/.bashrc
+mamba activate /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/prokka_archaea
+echo "prokka $(command -v prokka) $(prokka --version 2>&1)"
+prokka --outdir out --prefix G0349_i1 --locustag G0349_i1 --kingdom Archaea --genus Methanocatella --species intestini --strain G0349_i1 --proteins /ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/refs/Mintestini.faa --cpus 8 --force /ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/run/consensus/G0349_i1.fasta > prokka.stdout 2>&1
+echo "rc=$?"

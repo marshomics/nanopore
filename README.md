@@ -455,6 +455,62 @@ filter respects the existing output and only rewrites missing files —
 to apply a stricter threshold to already-filtered samples, delete the
 `assemblies_fasta/` subdir for those samples first.
 
+## Consensus smaller than the genome
+
+`s12_collect` compares each consensus with the sample's `genome_length`. When the consensus is under
+`consensus_min_fraction` of it (default 0.5; 0 turns the check off), the stage logs a `WARN` such as
+
+```
+G0032_i2: consensus is 15070 bp in 1 contigs, 0.8 % of genome_length 2000000; Autocycler passed 1 of 82 clusters with min_assemblies 8 (automatic, 32 assemblies); longest failed clusters (median length, assemblies): 2041579 bp in 7, 1995435 bp in 1, 1610799 bp in 1. See README, Consensus smaller than the genome
+```
+
+The usual cause is Autocycler's cluster QC. `autocycler cluster` keeps a cluster only if it holds contigs
+from at least `--min_assemblies` assemblies (by default a quarter of them, rounded, at least 2) and is not
+contained in another passing cluster. When the assemblers split the chromosome in different places, no
+chromosome cluster reaches that minimum, while a small element that many assemblers built alike passes and
+becomes the whole consensus. The clusters are in `autocycler/<sample>/clustering/` (`qc_pass/` and
+`qc_fail/`; the lengths of a cluster's contigs are in its `1_untrimmed.yaml`).
+
+If a failed cluster holds the chromosome (a median length near `genome_length`, and contig lengths that
+agree), set the minimum for that sample to the number of assemblies the cluster is in:
+
+```yaml
+autocycler_min_assemblies:
+  G0032_i2: 7
+```
+
+A single number sets it for every sample; unset keeps Autocycler's own value. Other clusters found in at
+least that many assemblies pass as well, unless they are contained in a passing cluster, so check what the
+new consensus holds. When no failed cluster is near genome size (the chromosome is in pieces in every
+assembly), a lower minimum only adds pieces; such a sample needs longer reads.
+
+`s09_cluster` keeps an existing `clustering/` and logs a `WARN` when it was made with another minimum. To
+cluster samples again: set `autocycler_min_assemblies`, wait until no stage of the run is queued or running,
+move aside what was made from their old consensus, regenerate the scripts with the same `generate_pipeline.py`
+arguments, and submit s09 to s21. Per sample that is its clustering and consensus, mapping, metagenome
+assembly and bins (s14 assembles the reads that do not map to the consensus), annotations (also of its
+bins), minority variants, PhaVa and MIJAMP results; GTDB-Tk, CheckM2, SV and SNV results are made again
+for all samples:
+
+```bash
+R=<output-dir>; SAMPLES="<sample> <sample>"
+cd $R && A=before_recluster_$(date +%Y%m%d%H%M%S)
+for S in $SAMPLES; do
+  for d in autocycler/$S/clustering autocycler/$S/consensus_assembly.* consensus/$S.fasta mapping/$S meta_flye/$S bins/$S bakta/$S bakta/${S}_bin.* minor/$S phava/$S mijamp/$S; do
+    [ -e "$d" ] && mkdir -p "$A/${d%/*}" && mv "$d" "$A/${d%/*}/"
+  done
+done
+for d in gtdbtk checkm2 sv snv; do [ -e "$d" ] && mv "$d" "$A/"; done
+```
+
+Then regenerate, and submit:
+
+```bash
+cd $R/submit_scripts && for s in s09_cluster s10_trim_resolve s11_combine s12_collect s12b_polish s13_map_reads s14_meta_assemble s15_bin s16_classify s17_checkm2 s18_annotate s18b_sv s18c_snv s18d_minor s18e_phava s19_aggregate s20_report s21_mijamp; do [ -f $s.sh ] && qsub $s.sh; done
+```
+
+Each stage waits for the one before it, and the per-sample stages skip the other samples.
+
 ## Output layout
 
 ```

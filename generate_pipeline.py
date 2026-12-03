@@ -246,6 +246,39 @@ def load_config(path: Path) -> dict:
     return cfg
 
 
+def resolve_min_assemblies(value, samples: List["Sample"]) -> Dict[str, int]:
+    """autocycler_min_assemblies -> {sample: n}, the samples whose `autocycler cluster` gets
+    `--min_assemblies n`. Unset or empty: none, so Autocycler sets it (a quarter of the assemblies,
+    rounded, at least 2). A positive integer: every sample. A mapping sample -> positive integer:
+    those samples. Anything else stops the generator before it writes a file."""
+    key = "autocycler_min_assemblies"
+    if value is None or value == "" or value == {}:
+        return {}
+
+    def positive(v, what: str) -> int:
+        if isinstance(v, bool) or not isinstance(v, int) or v < 1:
+            raise SystemExit(f"{key}: {what} must be a positive integer, got {v!r}")
+        return v
+
+    if isinstance(value, dict):
+        names = {s.sample for s in samples}
+        unknown = sorted(str(k) for k in value if str(k) not in names)
+        if unknown:
+            raise SystemExit(f"{key}: not samples of the samplesheet: {', '.join(unknown)}")
+        return {str(k): positive(v, f"the value for {k}") for k, v in value.items()}
+    n = positive(value, "the value")
+    return {s.sample: n for s in samples}
+
+
+def resolve_fraction(value, key: str, default: float) -> float:
+    """A number from 0 to 1 (0 turns the check off); unset or empty gives the default."""
+    if value is None or value == "":
+        return default
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= 1:
+        raise SystemExit(f"{key}: must be a number from 0 to 1, got {value!r}")
+    return float(value)
+
+
 # ---------------------------------------------------------------------------
 # SGE script header + shared bash helpers
 # ---------------------------------------------------------------------------
@@ -1731,27 +1764,40 @@ def stage_cluster(cfg: dict, layout: Layout, samples: List[Sample], hold: str) -
     body += conda_block(cfg["conda_env_autocycler"]) + "\n\n"
     body += log_setup(name, layout) + "\n\n"
     body += f"mkdir -p {layout.cluster_dir}\n\n"
+    min_asm = cfg.get("autocycler_min_assemblies") or {}
     for s in samples:
         ac_dir = f"{layout.autocycler}/{s.sample}"
         # autocycler cluster writes clustering/ under the autocycler dir
         marker = f"{ac_dir}/clustering"
+        # the minimum it was clustered with, recorded so a kept clustering/ can be compared with the setting
+        stamp = f"{marker}/pipeline_min_assemblies.txt"
+        n = min_asm.get(s.sample)
+        want = str(n) if n else "automatic"
+        opt = f" --min_assemblies {n}" if n else ""
+        done_msg = f"{s.sample} clustered with --min_assemblies {n}" if n else f"{s.sample} clustered"
         body += textwrap.dedent(
             f"""
             if [ -d {marker} ]; then
-                log_event SKIP "{s.sample} (clustering/ exists)"
+                had=$(cat {stamp} 2>/dev/null || echo automatic)
+                if [ "$had" != "{want}" ]; then
+                    log_event WARN "{s.sample}: clustering/ was made with min_assemblies $had, but autocycler_min_assemblies sets {want}; it is kept as it is. To cluster it again, see README, Consensus smaller than the genome"
+                else
+                    log_event SKIP "{s.sample} (clustering/ exists)"
+                fi
             elif [ ! -s {ac_dir}/input_assemblies.gfa ]; then
                 log_event WARN "{s.sample}: compress output (input_assemblies.gfa) missing, skipping"
                 STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
             else
                 set +e
-                autocycler cluster --autocycler_dir {ac_dir}
+                autocycler cluster --autocycler_dir {ac_dir}{opt}
                 rc=$?
                 set -e
                 if [ $rc -ne 0 ]; then
                     log_event WARN "{s.sample}: cluster rc=$rc"
                     STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
                 else
-                    log_event OK "{s.sample} clustered"
+                    echo {want} > {stamp} 2>/dev/null || true
+                    log_event OK "{done_msg}"
                 fi
             fi
             mkdir -p {layout.cluster_dir}/{s.sample}
@@ -1879,6 +1925,8 @@ def stage_collect(cfg: dict, layout: Layout, samples: List[Sample], hold: str) -
     )
     body += log_setup(name, layout) + "\n\n"
     body += f"mkdir -p {layout.consensus}\n\n"
+    body += CONSENSUS_SIZE_FN + "\n"
+    frac = float(cfg.get("consensus_min_fraction", 0.5))
     for s in samples:
         dst = f"{layout.consensus}/{s.sample}.fasta"
         body += textwrap.dedent(
@@ -1898,12 +1946,54 @@ def stage_collect(cfg: dict, layout: Layout, samples: List[Sample], hold: str) -
                     STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
                 fi
             fi
+            check_consensus_size "{s.sample}" {dst} {s.genome_length} {layout.autocycler}/{s.sample} {frac:g}
 
             """
         )
     body += '\nlog_warn_errors_from "$STAGE_LOG"\n'
     write_script(layout.submit_dir / f"{name}.sh", body)
     return name
+
+
+# s12_collect compares each consensus with the samplesheet's genome_length (consensus_min_fraction, default
+# 0.5). A consensus far smaller usually means the chromosome failed Autocycler's cluster QC ("present in too
+# few assemblies": the assemblies split it in different places) while small elements that many assemblers
+# built alike passed. The WARN names what is needed to choose autocycler_min_assemblies for that sample,
+# with the minimum the clustering was made with: the one s09 recorded in clustering/pipeline_min_assemblies.txt
+# (none recorded: Autocycler's automatic value), which differs from the setting when s09 kept a clustering.
+CONSENSUS_SIZE_FN = r"""check_consensus_size() {  # sample consensus.fasta genome_length autocycler_dir min_fraction
+    local s=$1 fa=$2 gl=$3 ac=$4 frac=$5
+    local bp=0 nc=0 pct ma na mina pass all top="" id med k
+    [ -s "$fa" ] || return 0
+    read -r bp nc < <(awk '/^>/ {n++; next} {gsub(/[ \t\r]/, ""); b += length($0)} END {print b + 0, n + 0}' "$fa") || true
+    awk -v b="$bp" -v g="$gl" -v m="$frac" 'BEGIN {exit !(g > 0 && m > 0 && b < m * g)}' || return 0
+    pct=$(awk -v b="$bp" -v g="$gl" 'BEGIN {printf "%.1f", 100 * b / g}')
+    if [ ! -s "$ac/clustering/clustering.yaml" ]; then
+        log_event WARN "$s: consensus is $bp bp in $nc contigs, $pct % of genome_length $gl; no Autocycler clustering summary in $ac/clustering. See README, Consensus smaller than the genome"
+        return 0
+    fi
+    na=$(awk -F'\t' 'NR > 1 && !($5 in a) {a[$5] = 1; n++} END {print n + 0}' "$ac/clustering/clustering.tsv" 2>/dev/null || echo 0)
+    ma=$(tr -d ' \t\r\n' 2>/dev/null < "$ac/clustering/pipeline_min_assemblies.txt" || true)
+    case "$ma" in ''|*[!0-9]*) ma=automatic ;; esac
+    if [ "$ma" = automatic ]; then
+        # Autocycler 0.8: a quarter of the assemblies, rounded, at least 2 (1 for a single assembly)
+        mina="$(awk -v a="$na" 'BEGIN {m = int((a + 2) / 4); if (m < 2) m = 2; if (a == 1) m = 1; print m}') (automatic, $na assemblies)"
+    else
+        mina="$ma (autocycler_min_assemblies, $na assemblies)"
+    fi
+    pass=$(awk '/^pass_cluster_count:/ {print $2}' "$ac/clustering/clustering.yaml")
+    all=$(awk '/^(pass|fail)_cluster_count:/ {t += $2} END {print t + 0}' "$ac/clustering/clustering.yaml")
+    # the three failed clusters with the longest median contig, each with the number of assemblies it is in
+    while read -r id med; do
+        k=$(awk -F'\t' -v c="$((10#${id#cluster_}))" 'NR > 1 && $3 == c && !($5 in a) {a[$5] = 1; n++} END {print n + 0}' "$ac/clustering/clustering.tsv" 2>/dev/null || echo "?")
+        top="$top${top:+, }$med bp in $k"
+    done < <(for u in "$ac"/clustering/qc_fail/cluster_*/1_untrimmed.yaml; do
+                 [ -s "$u" ] || continue
+                 awk -v c="$(basename "$(dirname "$u")")" '/^untrimmed_cluster_median:/ {print c, $2}' "$u"
+             done | sort -k2,2nr | head -n 3)
+    log_event WARN "$s: consensus is $bp bp in $nc contigs, $pct % of genome_length $gl; Autocycler passed $pass of $all clusters with min_assemblies $mina; longest failed clusters (median length, assemblies): ${top:-none}. See README, Consensus smaller than the genome"
+}
+"""
 
 
 # ---- s12b consensus polishing --------------------------------------------
@@ -6543,6 +6633,9 @@ def main() -> None:
 
     cfg = load_config(args.config)
     samples = parse_samplesheet(args.samplesheet)
+    # settings that depend on the samples, checked before anything is written
+    cfg["autocycler_min_assemblies"] = resolve_min_assemblies(cfg.get("autocycler_min_assemblies"), samples)
+    cfg["consensus_min_fraction"] = resolve_fraction(cfg.get("consensus_min_fraction"), "consensus_min_fraction", 0.5)
     layout = Layout.from_root(args.output_dir.resolve(), args.pod5_dir.resolve())
 
     for d in [

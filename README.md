@@ -472,16 +472,35 @@ becomes the whole consensus. The clusters are in `autocycler/<sample>/clustering
 `qc_fail/`; the lengths of a cluster's contigs are in its `1_untrimmed.yaml`).
 
 If a failed cluster holds the chromosome (a median length near `genome_length`, and contig lengths that
-agree), set the minimum for that sample to the number of assemblies the cluster is in:
+agree), a lower minimum for that sample lets a chromosome cluster pass:
 
 ```yaml
 autocycler_min_assemblies:
-  G0032_i2: 7
+  G0032_i2: 3
 ```
 
-A single number sets it for every sample; unset keeps Autocycler's own value. Other clusters found in at
-least that many assemblies pass as well, unless they are contained in a passing cluster, so check what the
-new consensus holds. When no failed cluster is near genome size (the chromosome is in pieces in every
+A single number sets it for every sample; unset keeps Autocycler's own value. The best value has to be
+tried. The minimum applies to every cluster of the sample: others found in at least that many assemblies
+pass as well, unless they are contained in a passing cluster, and clusters that overlap only in part both
+pass, so that the consensus holds the shared sequence twice. Autocycler also keeps splitting clusters while
+its clustering score improves, and that score depends on the minimum, so the clusters themselves change
+with it. For G0032_i2 above, 4 to 7 passed the cluster of 7 assemblies, whose consensus came out in 19
+pieces holding the sample's 15 kb element twice; 3 passed a cluster of 3 assemblies alone, whose consensus
+is one circular 2,050,018 bp chromosome carrying the element once. So make the consensus for a few values
+on a scratch copy of the sample's assembly graph, in the Autocycler env (a minute or two per value, best in
+a `qrsh` session), and set the value whose consensus is closest to `genome_length` in the fewest contigs:
+
+```
+T=$(mktemp -d) && cp <output-dir>/autocycler/<sample>/input_assemblies.{gfa,yaml} $T/
+autocycler cluster -a $T --min_assemblies 3
+for c in $T/clustering/qc_pass/cluster_*; do autocycler trim -c $c && autocycler resolve -c $c; done
+autocycler combine -a $T -i $T/clustering/qc_pass/cluster_*/5_final.gfa
+grep -E '^consensus_assembly_(bases|unitigs|fully_resolved):' $T/consensus_assembly.yaml
+```
+
+`fully_resolved: true` means that every passing cluster resolved into one sequence; the contig lengths are
+in the headers of `$T/consensus_assembly.fasta`. A consensus clearly longer than `genome_length` usually
+holds overlapping clusters. When no failed cluster is near genome size (the chromosome is in pieces in every
 assembly), a lower minimum only adds pieces; such a sample needs longer reads.
 
 `s09_cluster` keeps an existing `clustering/` and logs a `WARN` when it was made with another minimum. To
@@ -509,7 +528,8 @@ Then regenerate, and submit:
 cd $R/submit_scripts && for s in s09_cluster s10_trim_resolve s11_combine s12_collect s12b_polish s13_map_reads s14_meta_assemble s15_bin s16_classify s17_checkm2 s18_annotate s18b_sv s18c_snv s18d_minor s18e_phava s19_aggregate s20_report s21_mijamp; do [ -f $s.sh ] && qsub $s.sh; done
 ```
 
-Each stage waits for the one before it, and the per-sample stages skip the other samples.
+Each stage is held (`-hold_jid`) until the stages it needs have finished, and the per-sample stages skip the other
+samples.
 
 ## Output layout
 

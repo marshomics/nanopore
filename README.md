@@ -796,6 +796,9 @@ GTDB-Tk assigned. Resolution cascades:
 5. nothing — the genome is annotated without `--proteins`, and the species is
    appended to `bakta/missing_species.txt`
 
+Without a type-strain DB, `s18_annotate` logs how many genomes go without `--proteins` (those without
+`reference_proteins` in the samplesheet; a `WARN`), or an `OK` line when every genome has one.
+
 Organism metadata (`--genus` / `--species` / `--strain`) comes from the
 samplesheet for isolate consensuses and from GTDB-Tk for bins.
 

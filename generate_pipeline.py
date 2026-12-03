@@ -2262,7 +2262,14 @@ def stage_annotate(cfg: dict, layout: Layout, samples: List[Sample], hold: str) 
         ts_line=$(grep -m1 '^type_strain_db:' {resolver_out} || true)
         [ -n "$ts_line" ] && log_event OK "$ts_line"
         if grep -q '^type_strain_db: none found' {resolver_out}; then
-            log_event WARN "no type-strain DB found — annotating WITHOUT --proteins. Build one with build_type_strain_db.py (see README) and drop it at {layout.root}/type_strain_db, or set type_strain_db_dir."
+            # Only genomes without a samplesheet reference_proteins go without --proteins.
+            n_all=$(tail -n +2 {plan} | wc -l)
+            n_none=$(awk -F'\\t' 'NR == 1 {{ for (i = 1; i <= NF; i++) if ($i == "proteins_source") c = i; next }} c && $c == "none"' {plan} | wc -l)
+            if [ "$n_none" -gt 0 ]; then
+                log_event WARN "no type-strain DB found, so the $n_none of $n_all genomes without reference_proteins in the samplesheet are annotated without --proteins. Build a DB with build_type_strain_db.py (see README) and drop it at {layout.root}/type_strain_db, or set type_strain_db_dir."
+            else
+                log_event OK "no type-strain DB found; all $n_all genomes have reference_proteins from the samplesheet"
+            fi
         fi
         log_event OK "annotation plan: $(tail -n +2 {plan} | wc -l) genomes"
         if [ -s {missing} ]; then
@@ -4506,7 +4513,7 @@ def main():
     elif how == "auto":
         print(f"type_strain_db: {db_dir} (auto-discovered existing DB)")
     else:
-        print("type_strain_db: none found — annotating without --proteins")
+        print("type_strain_db: none found")
 
     tax = load_gtdbtk(args.gtdbtk_dir)
     by_species, by_genus = load_type_strain_index(db_dir)

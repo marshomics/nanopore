@@ -2066,13 +2066,14 @@ def stage_polish(cfg: dict, layout: Layout, samples: List[Sample], hold: str) ->
             samtools index "$W/aln.bam" || return 1
             "$DORADO" polish "$W/aln.bam" "$W/draft.fasta" --bacteria --models-directory "$MODELS" -x {device} \\
                 -t {threads} -o "$W/dorado" --vcf --any-bam > "$W/dorado_polish.log" 2>&1 || return 1
+            vcf="$W/dorado/variants.vcf"; [ -s "$vcf" ] || vcf="$W/dorado/variants.vcf.gz"  # compressed from dorado 2.2 on
             python3 "$PT" changes --draft "$W/draft.fasta" --polished "$W/dorado/consensus.fasta" --bam "$W/aln.bam" \\
-                --vcf "$W/dorado/variants.vcf" --out "$W/changes.tsv" >> "$W/polish.log" 2>&1 || return 1
+                --vcf "$vcf" --out "$W/changes.tsv" >> "$W/polish.log" 2>&1 || return 1
             python3 "$PT" finalize --sample "$S" --draft "$W/draft.fasta" --polished "$W/dorado/consensus.fasta" \\
                 --changes "$W/changes.tsv" --stats "$W/stats.json" --subsample "$W/sub.subsample.json" \\
                 --depth {depth} --max-length-change {max_change} --out-polished "$W/polished.fasta" \\
                 --out-info "$W/info.json" --dorado-version "$DORADO_VERSION" >> "$W/polish.log" 2>&1 || return 1
-            cp "$W/dorado/variants.vcf" "$W/variants.vcf" || return 1
+            case "$vcf" in *.gz) gzip -dc "$vcf" > "$W/variants.vcf" ;; *) cp "$vcf" "$W/variants.vcf" ;; esac || return 1
             rm -rf "$W/dorado" "$W/sub.d{depth}.fastq" "$W/aln.bam" "$W/aln.bam.bai"
             rm -rf "$POLISH_DIR/$S" && mv "$W" "$POLISH_DIR/$S"
         }}

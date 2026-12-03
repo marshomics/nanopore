@@ -339,10 +339,11 @@ def query_window(read, ws, we):
 
 
 def vcf_changes(path, drafts, pols):
-    """Change list from dorado's variants.vcf: every record (PASS and LowQual) is applied by
-    dorado, so the list must reproduce the polished sequence exactly; None if it does not."""
+    """Change list from dorado's variants.vcf (variants.vcf.gz from dorado 2.2 on): every record
+    (PASS and LowQual) is applied by dorado, so the list must reproduce the polished sequence
+    exactly; None if it does not."""
     ch, meta = {}, {}
-    for line in open(path):
+    for line in open_text(path):
         if line.startswith('#'):
             continue
         f = line.rstrip('\n').split('\t')

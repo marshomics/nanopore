@@ -1010,7 +1010,8 @@ def cmd_run(a):
             ddir = f'{od}/dorado_polish'
             _sh(f'{q(a.dorado)} polish {q(bam)} {q(ref)} --bacteria --models-directory {q(a.models_dir)} -x {q(a.device)} '
                 f'-t {T} -o {q(ddir)} --vcf --any-bam > {q(od + "/dorado_polish.log")} 2>&1', log)
-            raw = f'{ddir}/variants.vcf'
+            raw = next((p for p in (f'{ddir}/variants.vcf', f'{ddir}/variants.vcf.gz')  # .gz from dorado 2.2 on
+                        if os.path.exists(p)), f'{ddir}/variants.vcf')
             filt = f'{od}/dp.filtered.vcf'
             cmd_pass(argparse.Namespace(vcf=raw, out=filt, gt='1'))
         made[step] = f'{od}/{step}.norm.vcf'

@@ -1112,7 +1112,8 @@ data or a single assembler, or run it in review mode to see where dorado disagre
    picks is in `polish_models_dir` (as `check_polish_model.sh` does at submission). A missing model is
    downloaded once into that folder, as dorado would; if that fails (no internet) the stage logs one
    `WARN` with the `dorado download` command and leaves the consensus genomes unpolished.
-4. **Change table.** Every record of dorado's VCF (PASS and LowQual: dorado applies both) is listed
+4. **Change table.** Every record of dorado's VCF (PASS and LowQual: dorado applies both; dorado 2.2
+   writes it as `variants.vcf.gz`, earlier versions as `variants.vcf`, and both are read) is listed
    in `changes.tsv`, and applying the table to the draft must reproduce dorado's consensus exactly;
    otherwise nothing is installed. For each change, the table gives the reads whose sequence over the
    change ±5 bp (widened to whole homopolymer runs) matches the draft (`ref_reads`) or the polished

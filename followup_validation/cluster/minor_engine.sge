@@ -1,0 +1,25 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -o minor_engine.log
+#$ -pe parallel 4
+#$ -l h_vmem=4G,h_rt=3:00:00
+AF2=/ebio/abt3_scratch/jmarsh/software/science/followup_fix; PY=/tmp/global2/jmarsh/code/conda_envs/snv/bin/python
+SRC=/ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/run
+S18D=$AF2/runs/minor_cand/submit_scripts/s18d_minor.sh
+OPTS=$(grep -oP 'python3 "\$ME" call --sample "\$S" --outdir "\$MINOR_DIR/\$S" "\$@" \K.*?(?= > )' $S18D)
+VER=$(grep -oP 'run_minor "G0349_i1" .* --gff-fasta "\$fna" \K.*?(?= &$)' $S18D)
+echo "OPTS [$OPTS]"; echo "VER [$VER]"
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+mkdir -p $AF2/minor_engine; cd $AF2/minor_engine
+for c in 9c08bb4 ff04049; do
+  for g in nogff gff; do
+    if [ $g = gff ]; then GFF=$SRC/bakta/G0349_i1/G0349_i1.gff; FNA=$SRC/bakta/G0349_i1/G0349_i1.fna; else GFF=""; FNA=""; fi
+    rm -rf ${c}_$g
+    ( $PY $AF2/trees/$c/minor_variants.py call --sample G0349_i1 --outdir ${c}_$g --bam $SRC/mapping/G0349_i1/mapped.bam \
+        --ref $SRC/consensus/G0349_i1.fasta --gff "$GFF" --gff-fasta "$FNA" $VER $OPTS > ${c}_$g.log 2>&1; echo "RUN $c $g rc=$?" ) &
+  done
+done
+wait
+echo END

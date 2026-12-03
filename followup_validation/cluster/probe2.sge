@@ -1,0 +1,34 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -o probe2.log
+#$ -pe parallel 2
+#$ -l h_vmem=4G,h_rt=1:00:00
+AF2=/ebio/abt3_scratch/jmarsh/software/science/followup_fix; PY=/tmp/global2/jmarsh/code/conda_envs/snv/bin/python
+ST=/tmp/global2/jmarsh/code/conda_envs/snv/bin/samtools
+PT=$AF2/trees/ff04049/polish_tools.py; BM=dna_r10.4.1_e8.2_400bps_sup@v5.2.0
+D22=/ebio/abt3_scratch/<user>/software/dorado-2.2.0-linux-x64/bin/dorado
+D21=/ebio/abt3_scratch/jmarsh/software/dorado_212/dorado-2.1.2-linux-x64/bin/dorado
+SHARED=/ebio/abt3_projects2/Gut_nanopore/data/models
+mkdir -p $AF2/probe2/empty_models; cd $AF2/probe2
+echo "HOST $(hostname) $(date -u +%FT%TZ)"
+getent hosts cdn.oxfordnanoportal.com > /dev/null && echo "DNS resolves" || echo "DNS none"
+T=${TMPDIR:-/tmp}; echo "TMPLEFT_BEFORE $(ls -d $T/polish_model_* 2>/dev/null | wc -l)"
+run() { local L=$1 D=$2 M=$3 t0 t1 rc
+    t0=$(date +%s.%N)
+    $PY $PT model --dorado $D --basecall-model $BM --models-dir $M > $L.out 2>&1; rc=$?
+    t1=$(date +%s.%N)
+    printf 'PROBE\t%s\t%s\t%.2f\t%s\t%s\n' $L $rc $(echo "$t1 - $t0" | bc) "$($D --version 2>&1 | tail -n 1)" "$(tail -n 1 $L.out)"
+}
+run d22_shared $D22 $SHARED
+run d21_shared $D21 $SHARED
+run d22_v2 $D22 $AF2/models_v2
+run d22_empty $D22 $AF2/probe2/empty_models
+run missing_dorado $AF2/no_such_dorado $SHARED
+echo "TMPLEFT_AFTER $(ls -d $T/polish_model_* 2>/dev/null | wc -l)"
+echo "EMPTY_AFTER $(ls -A $AF2/probe2/empty_models | wc -l)"
+$PY -c "import sys; sys.path.insert(0, '$AF2/trees/ff04049'); import polish_tools as pt; pt.write_header_bam('hdr.bam', '@HD\tVN:1.6\tSO:coordinate\n@SQ\tSN:probe\tLN:1000\n@RG\tID:probe\tPL:ONT\tDS:basecall_model=$BM\tSM:probe\n', [('probe', 1000)])"
+$ST quickcheck -v hdr.bam && echo "QUICKCHECK ok" || echo "QUICKCHECK fail"
+$ST view -H hdr.bam | sed 's/^/HDR\t/'; echo "RECORDS $($ST view -c hdr.bam)"; $ST idxstats hdr.bam | sed 's/^/IDX\t/'
+echo "END $(date -u +%FT%TZ)"

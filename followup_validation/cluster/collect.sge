@@ -1,0 +1,12 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -o collect.log
+#$ -pe parallel 1
+#$ -l h_vmem=4G,h_rt=2:00:00
+# Collect the follow-up tests into evidence/followup.json (regenerates every submitted stage script from its tree).
+AF2=/ebio/abt3_scratch/jmarsh/software/science/followup_fix; NPY=/tmp/global2/jmarsh/code/conda_envs/nanopore/bin/python
+echo "START $(date -u +%FT%TZ) $(hostname)"
+$NPY $AF2/scripts/collect_followup.py
+echo "END $(date -u +%FT%TZ) rc=$?"

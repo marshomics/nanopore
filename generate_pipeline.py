@@ -22,7 +22,8 @@ Stages (each emits one SGE script unless noted)
                      concatenate them into basecalls.bam before demux
   s02_demux          dorado demux --emit-fastq (per-barcode FASTQs)
   s03_rename         flatten demux output to fastq/<sample>.fastq
-  s04_filter         chopper -q -l on each fastq
+  s04_filter         chopper -q -l on each fastq; WARN when few reads are long
+                     (read_min_long_depth; README "Read length check")
   s05_subsample      autocycler subsample per sample (4 subsamples)
   s06_assemble_*     autocycler helper x 8 assemblers x 4 subsamples,
                      split into N parallel batches (jobs_per_assembly_batch)
@@ -33,6 +34,10 @@ Stages (each emits one SGE script unless noted)
   s09_cluster        autocycler cluster per sample
   s10_trim_resolve   autocycler trim + resolve on every cluster_*
   s11_combine        autocycler combine per sample
+  s11b_consensus_check  checks of each consensus (size, shared sequence, unitigs,
+                     CheckM2) and, with autocycler_min_search (default), a lower
+                     --min_assemblies where Autocycler's consensus failed
+                     (min_search.py; README "Consensus checks and the cluster minimum")
   s12_collect        gather consensus_assembly.fasta -> consensus/<sample>.fasta
   s12b_polish        (polish_enabled) dorado polish --bacteria on each consensus,
                      before mapping and annotation (polish_tools.py; see README)
@@ -279,6 +284,49 @@ def resolve_fraction(value, key: str, default: float) -> float:
     return float(value)
 
 
+def resolve_bool(value, key: str, default: bool) -> bool:
+    """true or false; unset or empty gives the default."""
+    if value is None or value == "":
+        return default
+    if not isinstance(value, bool):
+        raise SystemExit(f"{key}: must be true or false, got {value!r}")
+    return value
+
+
+def resolve_number(value, key: str, default, lo=None, hi=None, integer: bool = False):
+    """A number from lo to hi (either may be None); unset or empty gives the default."""
+    if value is None or value == "":
+        return default
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or (integer and not float(value).is_integer()):
+        raise SystemExit(f"{key}: must be {'a whole number' if integer else 'a number'}, got {value!r}")
+    if (lo is not None and value < lo) or (hi is not None and value > hi):
+        rng = f"from {lo:g} to {hi:g}" if hi is not None else f"at least {lo:g}"
+        raise SystemExit(f"{key}: must be {rng}, got {value!r}")
+    return int(value) if integer else float(value)
+
+
+def resolve_consensus_checks(cfg: dict) -> None:
+    """The keys of s04's read length check and of s11b_consensus_check (README "Consensus checks and the cluster
+    minimum", "Read length check"), checked and filled with their defaults before anything is written."""
+    cfg["autocycler_min_search"] = resolve_bool(cfg.get("autocycler_min_search"), "autocycler_min_search", True)
+    cfg["consensus_min_completeness"] = resolve_number(cfg.get("consensus_min_completeness"),
+                                                       "consensus_min_completeness", 90.0, 0, 100)
+    cfg["min_search_max_contamination"] = resolve_number(cfg.get("min_search_max_contamination"),
+                                                         "min_search_max_contamination", 1.0, 0, 100)
+    cfg["min_search_min_gain"] = resolve_number(cfg.get("min_search_min_gain"), "min_search_min_gain", 10.0, 0, 100)
+    cfg["min_search_tolerance"] = resolve_number(cfg.get("min_search_tolerance"), "min_search_tolerance", 1.0, 0, 100)
+    mf = resolve_number(cfg.get("consensus_max_fraction"), "consensus_max_fraction", 1.25, 0)
+    if 0 < mf < 1:
+        raise SystemExit(f"consensus_max_fraction: must be 0 (off) or at least 1, got {mf!r}")
+    cfg["consensus_max_fraction"] = mf
+    cfg["consensus_shared_warn_bp"] = resolve_number(cfg.get("consensus_shared_warn_bp"), "consensus_shared_warn_bp",
+                                                     20000, 0, integer=True)
+    cfg["consensus_max_unitigs"] = resolve_number(cfg.get("consensus_max_unitigs"), "consensus_max_unitigs",
+                                                  100, 0, integer=True)
+    cfg["read_min_long_depth"] = resolve_number(cfg.get("read_min_long_depth"), "read_min_long_depth", 10.0, 0)
+    cfg["read_long_length"] = resolve_number(cfg.get("read_long_length"), "read_long_length", 10000, 1, integer=True)
+
+
 # ---------------------------------------------------------------------------
 # SGE script header + shared bash helpers
 # ---------------------------------------------------------------------------
@@ -434,12 +482,14 @@ def log_setup(name: str, layout: "Layout") -> str:
             #     workdir, empty job, log.critical, .tmpfrunt, sgs_fofn,
             #     hifi_fofn, Delete task:)
             #   - plassembler INFO/WARNING noise about canu/unicycler/no plasmids
+            #   - flye's abort lines when it assembled nothing (s14 logs that as
+            #     INFO; other flye failures get their own WARN from s14 or s06)
             #   - our own log events ([SCAN], [WARN], etc.) to prevent
             #     feedback loops when stage stderr is captured into stage log
             tail -n +"$((skip + 1))" "$f" 2>/dev/null \\
                 | grep -nE '(ERROR:|Error:|FATAL:|Fatal:|FAIL:|panic:|Segmentation fault|core dumped|^Killed$)' \\
                 | awk -F: -v s="$skip" 'BEGIN {{ OFS = ":" }} {{ $1 = $1 + s; print }}' \\
-                | grep -viE '(error[_ ]?rate|error[_ ]detection|error[_ ]adjustment|error[_ ]threshold|fraction[_ ]error|error[_ ]correction|nextDenovo|cns_align|Re-write workdir|empty job|log\\.critical|\\.tmpfrunt|sgs_fofn|hifi_fofn|Delete task:|plassembler|Unicycler has failed|no plasmids|uncorrected reads|Canu failed to correct|pymp-|_remove_temp_dir|multiprocessing/util|Device or resource busy|\\[(SCAN|WARN|OK|SKIP|START|DONE|FAIL|INFO|SUMMARY)\\])' \\
+                | grep -viE '(error[_ ]?rate|error[_ ]detection|error[_ ]adjustment|error[_ ]threshold|fraction[_ ]error|error[_ ]correction|nextDenovo|cns_align|Re-write workdir|empty job|log\\.critical|\\.tmpfrunt|sgs_fofn|hifi_fofn|Delete task:|plassembler|Unicycler has failed|no plasmids|uncorrected reads|Canu failed to correct|pymp-|_remove_temp_dir|multiprocessing/util|Device or resource busy|No disjointigs were assembled|No contigs were assembled|No reads above minimum length threshold|ERROR: Pipeline aborted|\\[(SCAN|WARN|OK|SKIP|START|DONE|FAIL|INFO|SUMMARY)\\])' \\
                 | head -20 \\
                 | sed -E 's/\\x1B\\[[0-9;]*[mGK]//g' \\
                 | while IFS= read -r line; do
@@ -505,6 +555,7 @@ class Layout:
     assemblies_flat: Path
     assemblies_fasta: Path
     cluster_dir: Path
+    min_search: Path
     consensus: Path
     annotate: Path
     bams: Path
@@ -533,6 +584,7 @@ class Layout:
             assemblies_flat=root / "autocycler" / "assemblies",
             assemblies_fasta=root / "autocycler" / "assemblies_fasta",
             cluster_dir=root / "autocycler" / "cluster",
+            min_search=root / "min_search",
             consensus=root / "consensus",
             annotate=root / "bakta",
             bams=root / "bams",
@@ -1300,6 +1352,10 @@ def stage_filter(cfg: dict, layout: Layout, samples: List[Sample], hold: str) ->
     body += conda_block(cfg["conda_env_chopper"]) + "\n\n"
     body += log_setup(name, layout) + "\n\n"
     body += f"mkdir -p {layout.fastq_filtered}\n\n"
+    long_len, min_depth = cfg["read_long_length"], cfg["read_min_long_depth"]
+    if min_depth > 0:
+        then = ("; s11b_consensus_check then tries lower minima" if cfg["autocycler_min_search"] else "")
+        body += READ_LENGTH_FN.replace("@LONG@", str(long_len)).replace("@MIN@", f"{min_depth:g}").replace("@THEN@", then) + "\n"
     for s in samples:
         inp = f"{layout.fastq}/{s.sample}.fastq"
         out = f"{layout.fastq_filtered}/{s.sample}.fastq"
@@ -1327,9 +1383,36 @@ def stage_filter(cfg: dict, layout: Layout, samples: List[Sample], hold: str) ->
 
             """
         )
+        if min_depth > 0:
+            body += f"check_read_lengths \"{s.sample}\" {out} {s.genome_length}\n\n"
     body += '\nlog_warn_errors_from "$STAGE_LOG"\n'
     write_script(layout.submit_dir / f"{name}.sh", body)
     return name
+
+
+# s04_filter's read length check (README "Read length check"). Autocycler's cluster minimum assumes that most
+# assemblies hold each replicon whole; with few long reads only some assemblers build the chromosome in one
+# piece, and its cluster can fail the minimum. In run 20250430_1510 every isolate whose consensus came out under
+# half its genome_length had less than 10-fold of reads >= 10 kb (as had 3 of the 13 good ones). The counts are
+# kept in fastq_filtered/<sample>.read_lengths.tsv (made again when the FASTQ is newer).
+READ_LENGTH_FN = r"""check_read_lengths() {  # sample filtered.fastq genome_length
+    local s=$1 fq=$2 gl=$3 st="${2%.fastq}.read_lengths.tsv" long depth
+    [ -s "$fq" ] || return 0
+    if [ ! -s "$st" ] || [ "$fq" -nt "$st" ]; then
+        awk -v L=@LONG@ 'NR % 4 == 2 {n++; l = length($0); b += l; if (l >= L) bl += l}
+            END {printf "reads\t%.0f\nbases\t%.0f\nbases_in_reads_ge_%d\t%.0f\n", n, b, L, bl}' "$fq" > "$st.tmp" && mv "$st.tmp" "$st"
+    fi
+    long=$(awk -F'\t' '$1 ~ /^bases_in_reads_ge_@LONG@$/ {print $2}' "$st" 2>/dev/null)
+    if [ -z "$long" ]; then
+        log_event WARN "$s: read lengths not counted ($st missing or made with another read_long_length; remove it to count again)"
+        return 0
+    fi
+    depth=$(awk -v b="${long:-0}" -v g="$gl" 'BEGIN {printf "%.1f", (g > 0 ? b / g : 0)}')
+    if awk -v d="$depth" -v m=@MIN@ 'BEGIN {exit !(d < m)}'; then
+        log_event WARN "$s: reads of at least @LONG@ bp cover genome_length $gl ${depth}-fold (read_min_long_depth @MIN@); with few long reads Autocycler's default cluster minimum can reject the chromosome@THEN@. See README, Read length check"
+    fi
+}
+"""
 
 
 # ---- s05 subsample -------------------------------------------------------
@@ -1771,6 +1854,8 @@ def stage_cluster(cfg: dict, layout: Layout, samples: List[Sample], hold: str) -
         marker = f"{ac_dir}/clustering"
         # the minimum it was clustered with, recorded so a kept clustering/ can be compared with the setting
         stamp = f"{marker}/pipeline_min_assemblies.txt"
+        # a clustering that s11b_consensus_check installed (a lower minimum it chose) records that minimum here
+        chosen = f"{layout.min_search}/{s.sample}/chosen_min_assemblies.txt"
         n = min_asm.get(s.sample)
         want = str(n) if n else "automatic"
         opt = f" --min_assemblies {n}" if n else ""
@@ -1779,10 +1864,13 @@ def stage_cluster(cfg: dict, layout: Layout, samples: List[Sample], hold: str) -
             f"""
             if [ -d {marker} ]; then
                 had=$(cat {stamp} 2>/dev/null || echo automatic)
-                if [ "$had" != "{want}" ]; then
-                    log_event WARN "{s.sample}: clustering/ was made with min_assemblies $had, but autocycler_min_assemblies sets {want}; it is kept as it is. To cluster it again, see README, Consensus smaller than the genome"
-                else
+                chosen=$(cat {chosen} 2>/dev/null || true)
+                if [ "$had" = "{want}" ]; then
                     log_event SKIP "{s.sample} (clustering/ exists)"
+                elif [ "{want}" = automatic ] && [ -n "$chosen" ] && [ "$had" = "$chosen" ]; then
+                    log_event SKIP "{s.sample} (clustering/ exists; min_assemblies $had chosen by s11b_consensus_check)"
+                else
+                    log_event WARN "{s.sample}: clustering/ was made with min_assemblies $had, but autocycler_min_assemblies sets {want}; it is kept as it is. To cluster it again, see README, Consensus smaller than the genome"
                 fi
             elif [ ! -s {ac_dir}/input_assemblies.gfa ]; then
                 log_event WARN "{s.sample}: compress output (input_assemblies.gfa) missing, skipping"
@@ -1915,6 +2003,132 @@ def stage_combine(cfg: dict, layout: Layout, samples: List[Sample], hold: str) -
     return name
 
 
+# ---- s11b consensus checks and the cluster minimum -------------------------
+
+MIN_SEARCH_ENGINE = Path(__file__).resolve().parent / "min_search.py"
+
+
+def stage_consensus_check(cfg: dict, layout: Layout, samples: List[Sample], hold: str) -> str:
+    """s11b_consensus_check (README "Consensus checks and the cluster minimum"). min_search.py measures every
+    consensus (size, contigs, unitigs, shared sequence between contigs). With autocycler_min_search (default true),
+    CheckM2 then assesses each consensus whose sample has no autocycler_min_assemblies; a sample whose consensus is
+    under consensus_min_fraction of genome_length, or under consensus_min_completeness, gets every lower
+    --min_assemblies built on a copy of its assembly graph (min_search/<sample>/m<n>/), CheckM2 assesses those
+    candidates, and the best acceptable one replaces Autocycler's consensus before s12 collects it (Autocycler's
+    own result is kept in min_search/<sample>/default/). Then the checks of every consensus are logged."""
+    name = "s11b_consensus_check"
+    search = cfg["autocycler_min_search"]
+    if not MIN_SEARCH_ENGINE.is_file():
+        raise SystemExit(f"pipeline_config.yaml (s11b_consensus_check): {MIN_SEARCH_ENGINE} is missing "
+                         "(it ships next to generate_pipeline.py)")
+    engine = layout.submit_dir / "_min_search.py"
+    shutil.copyfile(MIN_SEARCH_ENGINE, engine)
+    engine.chmod(engine.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    body = sge_header(
+        name, layout.stdout_dir, cfg["sge_h_rt_cpu"], cfg["sge_h_vmem_gtdbtk"] if search else cfg["sge_h_vmem_cpu"],
+        cfg["sge_pe_parallel"], cfg["email"], hold_jid=hold,
+    )
+    body += conda_block(cfg["conda_env_autocycler"]) + "\n\n"
+    body += log_setup(name, layout) + "\n\n"
+    min_asm = cfg.get("autocycler_min_assemblies") or {}
+    table = layout.submit_dir / "s11b_samples.tsv"
+    table.write_text("sample\tgenome_length\texplicit_min\n" + "".join(
+        f"{s.sample}\t{s.genome_length}\t{min_asm.get(s.sample, '')}\n" for s in samples))
+    args = (f"--samples {table} --autocycler {layout.autocycler} --search-dir {layout.min_search} "
+            f"--consensus-dir {layout.consensus} --threads {int(cfg['sge_pe_parallel'])} "
+            f"--fraction {cfg['consensus_min_fraction']:g} --max-fraction {cfg['consensus_max_fraction']:g} "
+            f"--min-completeness {cfg['consensus_min_completeness']:g} "
+            f"--max-contamination {cfg['min_search_max_contamination']:g} "
+            f"--min-gain {cfg['min_search_min_gain']:g} --tolerance {cfg['min_search_tolerance']:g} "
+            f"--shared-warn-bp {cfg['consensus_shared_warn_bp']} --max-unitigs {cfg['consensus_max_unitigs']}")
+    body += textwrap.dedent(
+        f"""
+        MS={engine}
+        D={layout.min_search}
+        mkdir -p "$D"
+        MM=$(command -v minimap2 || true)
+
+        # One phase of min_search.py: its events (lines "LEVEL<tab>message") go to pipeline.log as they come, its
+        # own errors to $D/engine.log. Returns the phase's exit status (call it in an if).
+        ms_phase() {{  # phase [--search]
+            local rc lvl msg
+            set +e
+            python3 "$MS" "$1" {args} --minimap2 "$MM" --autocycler-bin "$(command -v autocycler || echo autocycler)" ${{2:-}} \\
+                2>> "$D/engine.log" | while IFS=$'\\t' read -r lvl msg; do
+                    case "$lvl" in
+                        OK|SKIP|WARN) log_event "$lvl" "$msg" ;;
+                        *) if [ -n "$lvl$msg" ]; then log_event WARN "$lvl $msg"; fi ;;
+                    esac
+                done
+            rc=${{PIPESTATUS[0]}}
+            set -e
+            if [ $rc -ne 0 ]; then
+                log_event WARN "consensus checks: min_search.py $1 failed (rc=$rc); see $D/engine.log"
+                STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+            fi
+            return $rc
+        }}
+        """
+    )
+    if search:
+        ck_tmp = cfg.get("checkm2_tmpdir", "") or ""
+        db = cfg.get("checkm2_db", "") or ""
+        db_line = f'export CHECKM2DB="{db}"' if db else ":"
+        ck_threads = int(cfg.get("checkm2_threads", 20))
+        env_ck, env_ac = cfg["conda_env_checkm2"], cfg["conda_env_autocycler"]
+        body += textwrap.dedent(
+            f"""
+            # CheckM2 in its own env on the FASTA files of one folder; back to the autocycler env afterwards.
+            run_checkm2() {{  # input_dir output_dir what
+                local n rc old_tmp="${{TMPDIR:-}}" ck_tmp="{ck_tmp}"
+                n=$(ls "$1"/*.fasta 2>/dev/null | wc -l)
+                [ "$n" -gt 0 ] || return 0
+                OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 mamba activate {env_ck}
+                {db_line}
+                # python multiprocessing's temp dir off NFS (see s17_checkm2)
+                [ -n "$ck_tmp" ] || ck_tmp="/tmp/checkm2.$$"
+                mkdir -p "$ck_tmp" 2>/dev/null && export TMPDIR="$ck_tmp"
+                rm -rf "$2"
+                set +e
+                checkm2 predict --threads {ck_threads} --input "$1" --output-directory "$2" \\
+                    --force --extension fasta > "$2.log" 2>&1
+                rc=$?
+                set -e
+                rm -rf "$ck_tmp" 2>/dev/null || true
+                if [ -n "$old_tmp" ]; then export TMPDIR="$old_tmp"; else unset TMPDIR; fi
+                OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 mamba activate {env_ac}
+                if [ $rc -ne 0 ] || [ ! -s "$2/quality_report.tsv" ]; then
+                    log_event WARN "consensus checks: CheckM2 failed on $n $3 (rc=$rc; $2.log); they have no CheckM2 value"
+                else
+                    log_event OK "consensus checks: CheckM2 assessed $n $3"
+                fi
+            }}
+
+            if ms_phase phase1 --search; then
+                run_checkm2 "$D/checkm2_consensus/input" "$D/checkm2_consensus/output" "consensus genomes"
+                if ms_phase phase2 --search; then
+                    run_checkm2 "$D/checkm2_candidates/input" "$D/checkm2_candidates/output" "candidates"
+                    ms_phase phase3 --search || true
+                else
+                    ms_phase phase3 || true      # no search results to use: the checks only
+                fi
+            fi
+            """
+        )
+    else:
+        body += textwrap.dedent(
+            """
+            # autocycler_min_search: false, so the checks only
+            if ms_phase phase1; then
+                ms_phase phase3 || true
+            fi
+            """
+        )
+    body += '\nlog_warn_errors_from "$STAGE_LOG"\n'
+    write_script(layout.submit_dir / f"{name}.sh", body)
+    return name
+
+
 # ---- s12 collect ---------------------------------------------------------
 
 def stage_collect(cfg: dict, layout: Layout, samples: List[Sample], hold: str) -> str:
@@ -1946,7 +2160,7 @@ def stage_collect(cfg: dict, layout: Layout, samples: List[Sample], hold: str) -
                     STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
                 fi
             fi
-            check_consensus_size "{s.sample}" {dst} {s.genome_length} {layout.autocycler}/{s.sample} {frac:g}
+            check_consensus_size "{s.sample}" {dst} {s.genome_length} {layout.autocycler}/{s.sample} {frac:g} {layout.min_search}/{s.sample}
 
             """
         )
@@ -1961,9 +2175,11 @@ def stage_collect(cfg: dict, layout: Layout, samples: List[Sample], hold: str) -
 # built alike passed. The WARN names what is needed to choose autocycler_min_assemblies for that sample,
 # with the minimum the clustering was made with: the one s09 recorded in clustering/pipeline_min_assemblies.txt
 # (none recorded: Autocycler's automatic value), which differs from the setting when s09 kept a clustering.
-CONSENSUS_SIZE_FN = r"""check_consensus_size() {  # sample consensus.fasta genome_length autocycler_dir min_fraction
-    local s=$1 fa=$2 gl=$3 ac=$4 frac=$5
-    local bp=0 nc=0 pct ma na mina pass all top="" id med k
+# A minimum that s11b_consensus_check chose is named as such, and when that stage tried lower minima and found
+# none acceptable, the WARN says so and names its table of candidates.
+CONSENSUS_SIZE_FN = r"""check_consensus_size() {  # sample consensus.fasta genome_length autocycler_dir min_fraction [min_search_dir]
+    local s=$1 fa=$2 gl=$3 ac=$4 frac=$5 msd=${6:-}
+    local bp=0 nc=0 pct ma na mina pass all top="" id med k note=""
     [ -s "$fa" ] || return 0
     read -r bp nc < <(awk '/^>/ {n++; next} {gsub(/[ \t\r]/, ""); b += length($0)} END {print b + 0, n + 0}' "$fa") || true
     awk -v b="$bp" -v g="$gl" -v m="$frac" 'BEGIN {exit !(g > 0 && m > 0 && b < m * g)}' || return 0
@@ -1978,8 +2194,13 @@ CONSENSUS_SIZE_FN = r"""check_consensus_size() {  # sample consensus.fasta genom
     if [ "$ma" = automatic ]; then
         # Autocycler 0.8: a quarter of the assemblies, rounded, at least 2 (1 for a single assembly)
         mina="$(awk -v a="$na" 'BEGIN {m = int((a + 2) / 4); if (m < 2) m = 2; if (a == 1) m = 1; print m}') (automatic, $na assemblies)"
+    elif [ -n "$msd" ] && [ "$(tr -d ' \t\r\n' 2>/dev/null < "$msd/chosen_min_assemblies.txt" || true)" = "$ma" ]; then
+        mina="$ma (chosen by s11b_consensus_check, $na assemblies)"
     else
         mina="$ma (autocycler_min_assemblies, $na assemblies)"
+    fi
+    if [ -n "$msd" ] && [ -s "$msd/candidates.tsv" ] && awk -F'\t' '$1 == "decision" && $2 == "keep" {f = 1} END {exit !f}' "$msd/decision.tsv" 2>/dev/null; then
+        note="; s11b_consensus_check found no acceptable lower minimum ($msd/candidates.tsv)"
     fi
     pass=$(awk '/^pass_cluster_count:/ {print $2}' "$ac/clustering/clustering.yaml")
     all=$(awk '/^(pass|fail)_cluster_count:/ {t += $2} END {print t + 0}' "$ac/clustering/clustering.yaml")
@@ -1991,7 +2212,7 @@ CONSENSUS_SIZE_FN = r"""check_consensus_size() {  # sample consensus.fasta genom
                  [ -s "$u" ] || continue
                  awk -v c="$(basename "$(dirname "$u")")" '/^untrimmed_cluster_median:/ {print c, $2}' "$u"
              done | sort -k2,2nr | head -n 3)
-    log_event WARN "$s: consensus is $bp bp in $nc contigs, $pct % of genome_length $gl; Autocycler passed $pass of $all clusters with min_assemblies $mina; longest failed clusters (median length, assemblies): ${top:-none}. See README, Consensus smaller than the genome"
+    log_event WARN "$s: consensus is $bp bp in $nc contigs, $pct % of genome_length $gl; Autocycler passed $pass of $all clusters with min_assemblies $mina; longest failed clusters (median length, assemblies): ${top:-none}$note. See README, Consensus smaller than the genome"
 }
 """
 
@@ -2654,6 +2875,15 @@ def stage_map_reads(cfg: dict, layout: Layout, samples: List[Sample], hold: str)
 
 # ---- s15 meta-assemble unmapped reads (Flye --meta) ---------------------
 
+# MetaBAT2's smallest bin (its -s / --minClsSize default; s15 does not set it). With a good consensus few reads
+# stay unmapped, and from less unmapped sequence than this no bin can be made: s14 then skips the metagenome
+# assembly and s15 the binning, with an INFO event (flye --meta and MetaBAT2 otherwise fail on such inputs).
+METABAT_MIN_BIN = 200000
+# flye's own messages for reads that gave no assembly (flye 2.9.5: main.py raises the first two, configurator.py the
+# third); s14 logs these as INFO, any other flye failure as WARN.
+FLYE_EMPTY = "No disjointigs were assembled|No contigs were assembled|No reads above minimum length threshold"
+
+
 def stage_meta_assemble(cfg: dict, layout: Layout, samples: List[Sample], hold: str) -> str:
     name = "s14_meta_assemble"
     body = sge_header(
@@ -2675,17 +2905,22 @@ def stage_meta_assemble(cfg: dict, layout: Layout, samples: List[Sample], hold: 
             if [ -s {marker} ]; then
                 log_event SKIP "{s.sample} (meta assembly exists)"
             elif [ -f {skip_sentinel} ]; then
-                log_event SKIP "{s.sample} (previously skipped — too few unmapped reads)"
+                reason=$(head -c 300 {skip_sentinel} 2>/dev/null || true)
+                log_event SKIP "{s.sample} (no meta-assembly: ${{reason:-skipped in an earlier run}})"
             elif [ ! -s {unmapped} ]; then
                 log_event INFO "{s.sample}: no unmapped reads, skipping meta-assembly"
-                mkdir -p {out_dir} && touch {skip_sentinel}
+                mkdir -p {out_dir} && echo "no unmapped reads" > {skip_sentinel}
             else
                 n_reads=$(awk 'NR%4==1' {unmapped} | wc -l)
+                n_bases=$(awk 'NR%4==2 {{b += length($0)}} END {{printf "%.0f", b}}' {unmapped})
                 if [ "$n_reads" -lt {min_reads} ]; then
                     log_event INFO "{s.sample}: only $n_reads unmapped reads (< {min_reads}), skipping meta-assembly"
-                    mkdir -p {out_dir} && touch {skip_sentinel}
+                    mkdir -p {out_dir} && echo "only $n_reads unmapped reads (< {min_reads})" > {skip_sentinel}
+                elif [ "$n_bases" -lt {METABAT_MIN_BIN} ]; then
+                    log_event INFO "{s.sample}: the $n_reads unmapped reads hold $n_bases bp, less than the smallest bin MetaBAT2 makes ({METABAT_MIN_BIN} bp); skipping meta-assembly"
+                    mkdir -p {out_dir} && echo "the $n_reads unmapped reads hold $n_bases bp, less than the smallest bin MetaBAT2 makes ({METABAT_MIN_BIN} bp)" > {skip_sentinel}
                 else
-                    log_event OK "{s.sample}: starting flye --meta on $n_reads unmapped reads"
+                    log_event OK "{s.sample}: starting flye --meta on $n_reads unmapped reads ($n_bases bp)"
                     rm -rf {out_dir}
                     set +e
                     flye --meta --nano-hq {unmapped} \\
@@ -2693,10 +2928,17 @@ def stage_meta_assemble(cfg: dict, layout: Layout, samples: List[Sample], hold: 
                         --threads {threads}
                     rc=$?
                     set -e
-                    if [ $rc -ne 0 ] || [ ! -s {marker} ]; then
+                    why=""
+                    if [ $rc -ne 0 ]; then
+                        why=$(grep -o -m1 -E '{FLYE_EMPTY}' {out_dir}/flye.log 2>/dev/null || true)
+                    fi
+                    if [ -n "$why" ]; then
+                        log_event INFO "{s.sample}: flye --meta assembled nothing from the $n_reads unmapped reads (flye: $why); no meta-assembly"
+                        mkdir -p {out_dir} && echo "flye --meta assembled nothing from the $n_reads unmapped reads (flye: $why)" > {skip_sentinel}
+                    elif [ $rc -ne 0 ] || [ ! -s {marker} ]; then
                         log_event WARN "{s.sample}: flye --meta rc=$rc (assembly may be empty)"
                         STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
-                        mkdir -p {out_dir} && touch {skip_sentinel}
+                        mkdir -p {out_dir} && echo "flye --meta failed (rc=$rc) in an earlier run; remove {skip_sentinel} to try again" > {skip_sentinel}
                     else
                         contigs=$(grep -c '^>' {marker})
                         log_event OK "{s.sample}: flye --meta produced $contigs contigs"
@@ -2746,6 +2988,10 @@ def stage_bin(cfg: dict, layout: Layout, samples: List[Sample], hold: str) -> st
                 log_event SKIP "{s.sample} (binning previously completed)"
             elif [ ! -s {meta_asm} ]; then
                 log_event INFO "{s.sample}: no meta-assembly, skipping binning"
+                touch {marker_done}
+            elif [ "$(awk -v m={min_contig} '/^>/ {{if (l >= m) t += l; l = 0; next}} {{l += length($0)}} END {{if (l >= m) t += l; printf "%.0f", t}}' {meta_asm})" -lt {METABAT_MIN_BIN} ]; then
+                # MetaBAT2 cannot make a bin from less (and it can crash on such tiny inputs)
+                log_event INFO "{s.sample}: the meta-assembly has less than {METABAT_MIN_BIN} bp in contigs of at least {min_contig} bp, the smallest bin MetaBAT2 makes; no bins"
                 touch {marker_done}
             else
                 log_event OK "{s.sample}: mapping unmapped reads to meta-assembly for depth"
@@ -3713,6 +3959,7 @@ def stage_aggregate(cfg: dict, layout: Layout, samples: List[Sample], hold: str)
     body += log_setup(name, layout) + "\n\n"
     body += f"mkdir -p {layout.reports}\n\n"
     sample_names = [s.sample for s in samples]
+    min_c = f"{cfg['consensus_min_completeness']:g}"
     body += textwrap.dedent(
         f"""
         log_event OK "collecting metrics across stages"
@@ -4152,8 +4399,44 @@ def stage_aggregate(cfg: dict, layout: Layout, samples: List[Sample], hold: str)
             for r in rows:
                 w.writerow(r)
         print(f"Wrote {{len(rows)}} rows to {{OUT}}")
+
+        # A consensus below consensus_min_completeness lacks part of the isolate. The reads of that part did not
+        # map to it (s13), so metaFlye assembled them with the unmapped reads of other organisms (s14), and a bin
+        # of the consensus's genus is then probably the rest of this isolate, not another organism. The genus is
+        # GTDB-Tk's for the consensus, else the samplesheet's (README "Consensus checks and the cluster minimum").
+        MIN_C = {min_c}
+        def genus_key(g):
+            return re.sub(r"_[A-Z]+$", "", (g or "").strip()).lower()
+        notes = []
+        for s in SAMPLES:
+            cm = checkm2.get(s)
+            if not cm or cm["completeness"] >= MIN_C:
+                continue
+            g = (parse_taxonomy(gtdbtk.get(s, {{}}).get("classification", ""))["genus"]
+                 or expected.get(s, {{}}).get("expected_genus", ""))
+            if not genus_key(g):
+                continue
+            same = []
+            bdir = ROOT / "bins" / s
+            for bf in (sorted(bdir.glob(f"{{s}}_bin.*.fa")) if bdir.exists() else []):
+                bid = bf.stem
+                if genus_key(parse_taxonomy(gtdbtk.get(bid, {{}}).get("classification", ""))["genus"]) == genus_key(g):
+                    cb = checkm2.get(bid, {{}})
+                    same.append(f"{{bid}} ({{cb.get('completeness', '?')}} % complete, "
+                                f"{{cb.get('contamination', '?')}} % contamination, {{fasta_stats(bf)[1]}} bp)")
+            if same:
+                notes.append(f"{{s}}\\tconsensus is {{cm['completeness']}} % complete, {{cm['contamination']}} % "
+                             f"contamination (CheckM2), and its bins of the same genus ({{g}}) are probably the rest "
+                             f"of this isolate, from its reads that did not map to the consensus, not another organism: "
+                             f"{{'; '.join(same)}}. See README, Consensus checks and the cluster minimum")
+        (Path("{layout.reports}") / "consensus_bin_notes.tsv").write_text("".join(n + "\\n" for n in notes))
         PYEOF
 
+        if [ -s {layout.reports}/consensus_bin_notes.tsv ]; then
+            while IFS=$'\\t' read -r s msg; do
+                log_event WARN "$s: $msg"
+            done < {layout.reports}/consensus_bin_notes.tsv
+        fi
         n_rows=$(tail -n +2 {layout.reports}/metrics.tsv | wc -l)
         log_event OK "aggregated $n_rows rows into metrics.tsv"
         log_warn_errors_from "$STAGE_LOG"
@@ -6636,13 +6919,14 @@ def main() -> None:
     # settings that depend on the samples, checked before anything is written
     cfg["autocycler_min_assemblies"] = resolve_min_assemblies(cfg.get("autocycler_min_assemblies"), samples)
     cfg["consensus_min_fraction"] = resolve_fraction(cfg.get("consensus_min_fraction"), "consensus_min_fraction", 0.5)
+    resolve_consensus_checks(cfg)
     layout = Layout.from_root(args.output_dir.resolve(), args.pod5_dir.resolve())
 
     for d in [
         layout.root, layout.submit_dir, layout.stdout_dir,
         layout.basecalled, layout.fastq_raw, layout.fastq,
         layout.fastq_filtered, layout.autocycler, layout.assemblies_flat,
-        layout.assemblies_fasta, layout.cluster_dir, layout.consensus,
+        layout.assemblies_fasta, layout.cluster_dir, layout.min_search, layout.consensus,
         layout.annotate, layout.bams, layout.mapping, layout.meta_flye,
         layout.bins, layout.checkm2, layout.gtdbtk, layout.reports,
         layout.mijamp, layout.sv,
@@ -6689,7 +6973,10 @@ def main() -> None:
     n09 = stage_cluster(cfg, layout, samples, hold=n08)
     n10 = stage_trim_resolve(cfg, layout, hold=n09)
     n11 = stage_combine(cfg, layout, samples, hold=n10)
-    n12 = stage_collect(cfg, layout, samples, hold=n11)
+    # Checks of every consensus and, with autocycler_min_search, a lower cluster minimum where Autocycler's
+    # consensus failed; s12 collects whichever consensus is in autocycler/<sample>/ afterwards.
+    n11b = stage_consensus_check(cfg, layout, samples, hold=n11)
+    n12 = stage_collect(cfg, layout, samples, hold=n11b)
     # Optional polishing of each consensus before anything maps to or annotates it.
     n12b = stage_polish(cfg, layout, samples, hold=n12)
     # Mapping → meta-assembly → binning happen BEFORE Bakta now, so Bakta
@@ -6731,7 +7018,7 @@ def main() -> None:
     ] + ([[n01b]] if n01b else []) + [
         [n02], [n02b], [n03], [n04], [n05],
         n06_list,
-        [n07], [n08], [n09], [n10], [n11], [n12],
+        [n07], [n08], [n09], [n10], [n11], [n11b], [n12],
     ] + ([[n12b]] if n12b else []) + [
         [n13], [n14], [n15], [n16], [n17], [n18], [n18b],
     ] + [[n] for n in (n18c, n18d, n18e) if n] + [

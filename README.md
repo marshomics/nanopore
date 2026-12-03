@@ -27,6 +27,10 @@ genomes in validation.
   `s18c_snv` (see "Small variants between samples and references")
 - `minor_variants.py` — minority-variant engine run by `s18d_minor` (see
   "Minority variants within samples")
+- `min_search.py` — consensus checks and the automatic choice of Autocycler's cluster
+  minimum, run by `s11b_consensus_check` (see "Consensus checks and the cluster minimum")
+- `min_search_validation/` — scripts, rules and result tables of the evaluation and tests
+  of `s11b_consensus_check` (see "Consensus checks and the cluster minimum")
 - `snv_validation/` — scripts, pre-specified decision rules and result tables of
   the validations that set the defaults of these three stages
 - `basecall_split_validation/` — scripts, the pre-specified rule and result tables
@@ -380,10 +384,11 @@ What each stage looks at to decide whether to skip:
 | `s09_cluster`     | `autocycler/<sample>/clustering/` exists                                        |
 | `s10_trim_resolve`| `cluster_*/5_final.gfa` exists (resolve); trimmed marker (trim)                 |
 | `s11_combine`     | `autocycler/<sample>/consensus_assembly.fasta` exists                           |
+| `s11b_consensus_check` | checks every consensus each run; searches a sample once: `min_search/<sample>/decision.tsv` records `installed` or `keep` (CheckM2 values are kept by the FASTA's sha256 in `min_search/checkm2_values.tsv`) |
 | `s12_collect`     | `consensus/<sample>.fasta` exists                                               |
 | `s13_map_reads`   | `mapping/<sample>/flagstat.txt` + `unmapped.fastq` exist                        |
-| `s14_meta_assemble` | `meta_flye/<sample>/assembly.fasta` OR `.skipped_low_reads` sentinel          |
-| `s15_bin`         | `bins/<sample>/.binning_done` sentinel                                          |
+| `s14_meta_assemble` | `meta_flye/<sample>/assembly.fasta` OR `.skipped_low_reads` sentinel, which holds the reason that the `SKIP` event repeats: too few unmapped reads, less than 200,000 bp of them (MetaBAT2's smallest bin), Flye assembled nothing, or Flye failed (remove the sentinel to try again) |
+| `s15_bin`         | `bins/<sample>/.binning_done` sentinel (also written without running MetaBAT2 when the meta-assembly has less than 200,000 bp in contigs of at least `metabat_min_contig`) |
 | `s16_classify`    | any `gtdbtk/output/gtdbtk.*.summary.tsv` exists (consensuses + bins)            |
 | `s17_checkm2`     | `checkm2/output/quality_report.tsv` exists                                      |
 | `s18_annotate`    | `bakta/<id>/<id>.gff3` (Bakta) or `.gff` (Prokka), per genome                   |
@@ -455,6 +460,159 @@ filter respects the existing output and only rewrites missing files —
 to apply a stricter threshold to already-filtered samples, delete the
 `assemblies_fasta/` subdir for those samples first.
 
+## Consensus checks and the cluster minimum
+
+The Autocycler consensus is each sample's genome. `s13_map_reads` maps the reads to it, and only the reads that
+do not map go on to the metagenome assembly (`s14_meta_assemble`, Flye `--meta`) and its bins (`s15_bin`), which
+show what else is in the culture. A consensus that lacks part of the isolate therefore does harm twice: the
+genome is incomplete, and the isolate's own reads of the missing part come back as bins that look like another
+organism. In run 20250430_1510, G0317_i1's consensus was a 23 kb element and its genome came out as a bin
+(99.21 % complete).
+
+`s11b_consensus_check` runs after `s11_combine` and before `s12_collect`:
+
+1. It measures every consensus: size against `genome_length`, contigs, circular contigs, unitigs, whether every
+   cluster resolved, and sequence that is in more than one contig (minimap2 `asm5`, alignments of at least 5 kb
+   between two contigs; minimap2 comes from the autocycler env).
+2. With `autocycler_min_search: true` (the default), CheckM2 assesses each consensus. A sample is searched when
+   its consensus is under `consensus_min_fraction` of `genome_length` (default 0.5) or CheckM2 puts it under
+   `consensus_min_completeness` (default 90 %). Samples with an `autocycler_min_assemblies` value are not searched.
+3. For a searched sample, every minimum from one below Autocycler's own (a quarter of the assemblies) down to 2
+   is built on a copy of the sample's assembly graph, with the commands of s09 to s11
+   (`min_search/<sample>/m<n>/`), and CheckM2 assesses the candidates.
+4. A candidate is acceptable when its CheckM2 contamination is at most `min_search_max_contamination` (1 %) and
+   its completeness at least `consensus_min_completeness` and at least the default's plus `min_search_min_gain`
+   (10). Of the acceptable candidates within `min_search_tolerance` (1.0) of the best completeness − 5 ×
+   contamination, the stage takes the one Autocycler fully resolved, then the one in fewest contigs, then the
+   higher minimum.
+5. The chosen candidate's clustering and consensus replace Autocycler's in `autocycler/<sample>/`. Autocycler's
+   own result moves to `min_search/<sample>/default/`, and the minimum is written to
+   `clustering/pipeline_min_assemblies.txt` and `min_search/<sample>/chosen_min_assemblies.txt`; `s09_cluster`
+   then keeps that clustering on later runs. The clustering of the other candidates is removed; their consensus
+   files stay. When `consensus/<sample>.fasta` exists already (s12 collected it), nothing is replaced and a `WARN`
+   says so; move the sample's outputs aside as in "Consensus smaller than the genome" and submit s09 to s21 to
+   use it.
+6. Every consensus then gets its checks, each a `WARN`: more than `consensus_max_fraction` of `genome_length`
+   (1.25), at least `consensus_shared_warn_bp` (20,000) bases in more than one contig, more than
+   `consensus_max_unitigs` (100) unitigs, and, where CheckM2 assessed it, completeness under
+   `consensus_min_completeness` for a consensus of normal size (a small one gets s12's size `WARN`).
+
+`min_search/summary.tsv` has one row per sample (the checks, whether and why it was searched, the decision, the
+CheckM2 values before and after); `min_search/<sample>/candidates.tsv` one row per candidate, with its size,
+contigs, unitigs, shared sequence, CheckM2 values and why it was or was not acceptable.
+
+On copies of run 20250430_1510 the stage searched 12 samples, replaced 6 consensus genomes and kept Autocycler's
+for the other 6. Among its events (`<run>` is the output folder):
+
+```
+G0032_i2: --min_assemblies 3: 2050018 bp in 1 contigs, CheckM2 99.93/0.15 replaces Autocycler's consensus (15070 bp, CheckM2 7.51/0.02); Autocycler's result is kept in <run>/min_search/G0032_i2/default
+G0075_i4: no lower --min_assemblies (5 4 3 2) gave a consensus at least 90 % complete with at most 1 % contamination; Autocycler's consensus is kept (211180 bp, CheckM2 12.70/0.00). Candidates: <run>/min_search/G0075_i4/candidates.tsv
+Helper_aerob: 35069 bp of the consensus are in more than one contig (3 pairs of contigs; largest 124+33: 21059 bp). See README, Consensus checks and the cluster minimum
+```
+
+`s19_aggregate` logs a `WARN` for a consensus under `consensus_min_completeness` whose sample has bins of the same
+genus (GTDB-Tk's genus of the consensus, else the samplesheet's): those bins are probably the rest of the isolate,
+from its reads that did not map to the consensus, not another organism (`reports/consensus_bin_notes.tsv`).
+`s04_filter` warns early when the reads are short ("Read length check" below).
+
+When few reads stay unmapped, as after a good consensus, `s14_meta_assemble` skips Flye `--meta` if the unmapped
+reads hold less than 200,000 bp (the smallest bin MetaBAT2 makes). When Flye assembles nothing from them, it logs
+Flye's own reason as `INFO` ("No disjointigs were assembled", "No contigs were assembled" or "No reads above
+minimum length threshold"; any other Flye failure is a `WARN`). `s15_bin` skips MetaBAT2 if the meta-assembly has
+less than 200,000 bp in contigs of at least `metabat_min_contig`. None of these counts as a failure. Before, Flye
+failed on 139 such reads and MetaBAT2 crashed on a 21,653 bp meta-assembly.
+
+### Read length check
+
+`s04_filter` counts each sample's reads of at least `read_long_length` (10,000 bp) and logs a `WARN` when they
+cover `genome_length` less than `read_min_long_depth` (10) times. The counts are kept in
+`fastq_filtered/<sample>.read_lengths.tsv` and made again when the FASTQ is newer. With few long reads only some
+assemblers build the chromosome in one piece, and Autocycler's own minimum can then reject it. On run
+20250430_1510 the stage warned for the 11 isolates whose consensus was under half their `genome_length` and for
+3 others (G0333_i1, G0380_i2 and G0393_i1, at 5.5, 7.2 and 2.5 times), for example
+
+```
+G0317_i1: reads of at least 10000 bp cover genome_length 2000000 0.1-fold (read_min_long_depth 10); with few long reads Autocycler's default cluster minimum can reject the chromosome; s11b_consensus_check then tries lower minima. See README, Read length check
+```
+
+The warning does not tell whether a lower minimum helps: the six isolates that `s11b_consensus_check` recovered
+had 0.1 to 8.8 times, the five it could not 0.3 to 0.8 times.
+
+### Why the minimum is chosen per sample
+
+`autocycler cluster` keeps a cluster only if it holds contigs of at least `--min_assemblies` assemblies (by
+default a quarter of them, rounded, at least 2). With short reads only a few assemblers build the chromosome in
+one piece; for G0032_i2 three NextDenovo contigs out of 32 assemblies. The chromosome cluster then fails, while a
+high-copy element that every assembler builds passes and becomes the whole consensus. In run 20250430_1510, 11
+of 24 consensus genomes were under half their `genome_length`, and 8 of them were only 1 or 2 circular elements
+of 9 to 247 kb. A lower minimum is not better in general: at 2, 8 of these 11 had 5 to 35 % CheckM2 contamination
+(overlapping clusters, sequence twice). The minimum that works differs from sample to sample (2 to 3 for
+G0032_i2, only 5 for G0361_i1, none for five of them), so no single value can be set before a run; it has to be
+chosen from each sample's clustering, which is what the stage does.
+
+### Validation
+
+`min_search_validation/README.md` has the scripts, rules and tables. In short:
+- Retrospective, run 20250430_1510 (24 isolates): every minimum of every isolate was built (149 builds) and
+  CheckM2 assessed 64 candidates. The rule installs 6 (G0361_i1 5, G0032_i2 3, G0065_i2 3, LL_i39 3, G0317_i1 3,
+  Helper_aerob 3; 99.1 to 100 % complete, 0.1 to 0.74 % contamination). It keeps Autocycler's consensus for the
+  other five isolates under half their `genome_length`, whose candidates were all at most 62.23 % complete or
+  2.63 to 34.77 % contaminated. Helper_aerob's choice covers 99.07 % of the complete genome of the same strain
+  (Helper_anaerob) at 0.99993 identity. Of the 13 isolates whose consensus was at least half their
+  `genome_length`, only G0393_i1 (86.21 % complete) is searched, by completeness, and its consensus is kept: its
+  candidates were 99.97 to 100 % complete with 2.25 to 40.33 % contamination, or at most 22.02 % complete.
+- The rule was written after part of these data had been seen (the minima chosen by hand and 13 of the 64
+  CheckM2 values), and its tie tolerance was changed from 0.5 to 1.0 after G0065_i2; it is not a blind test.
+- The stage on copies of the 24 isolates' Autocycler folders (8 slots, 26 minutes): CheckM2 for the 24 consensus
+  genomes (the values of the run's own `s17_checkm2`), 12 samples searched (11 by size, G0393_i1 by
+  completeness), 58 candidates built in 1,176 s, and the same 6 minima installed as above with the same CheckM2
+  values; the other 18 autocycler folders stayed byte for byte, Autocycler's own results are in `default/`. Run
+  again, the stage searched nothing, ran no CheckM2 and changed nothing (30 s); `s09_cluster` kept the six
+  clusterings without a `WARN`, and `s12_collect` logged its size `WARN` only for the five samples still small.
+  The final code repeated this test with the same decisions, metrics and CheckM2 values (26 minutes, candidates
+  built in 1,091 s; run again 22 s, nothing changed).
+- The stage on copies of 16 samples of three other runs (E. coli, Segatella, three Methanobrevibacter species,
+  Christensenella; 4.5 minutes): none was searched (all at least 93.78 % complete and 0.95 of `genome_length`),
+  nothing changed, CheckM2 equal to each run's own values. The checks reported 3 consensus genomes in 272 to 440
+  unitigs and 6 with 35 to 203 kb in more than one contig.
+- `min_search_validation/checks/test_min_search.py` tests the engine without Autocycler or CheckM2 (29 checks).
+
+### Settings
+
+| key | default | meaning |
+|---|---|---|
+| `autocycler_min_search` | `true` | search lower minima where the consensus fails; `false`: the checks only |
+| `consensus_min_fraction` | 0.5 | a consensus under this fraction of `genome_length` is searched (and gets s12's `WARN`); 0 turns both off |
+| `consensus_min_completeness` | 90 | a consensus under this CheckM2 completeness is searched; a candidate needs at least this |
+| `min_search_max_contamination` | 1.0 | highest CheckM2 contamination of an acceptable candidate |
+| `min_search_min_gain` | 10 | an acceptable candidate is at least this much more complete than Autocycler's consensus |
+| `min_search_tolerance` | 1.0 | candidates within this of the best completeness − 5 × contamination are compared by contiguity |
+| `consensus_max_fraction` | 1.25 | `WARN` above this fraction of `genome_length` (0 = off; otherwise at least 1) |
+| `consensus_shared_warn_bp` | 20000 | `WARN` when at least this many bases are in more than one contig (0 = off) |
+| `consensus_max_unitigs` | 100 | `WARN` above this many unitigs (0 = off) |
+| `read_long_length`, `read_min_long_depth` | 10000, 10 | s04's `WARN` when reads of at least this length cover `genome_length` less than this many times (0 = off) |
+
+With the search on, the stage runs CheckM2 (`conda_env_checkm2`, `checkm2_db`, `checkm2_threads`) and takes the
+memory of `sge_h_vmem_gtdbtk`. In the retrospective sweep (2 slots per isolate) building all candidates of an
+isolate took 15 to 758 s (the most for Helper_aerob, 5 Mb, 6 candidates); CheckM2 comes on top.
+
+### Limits
+
+- The thresholds come from one run: 24 isolates, most of them methanogens of about 2 Mb. The other runs had no
+  failed consensus, so how the search does on failures of other genomes is not known yet.
+- Sequence in two contigs can be an error (two clusters that overlap) or biology: an element present both in the
+  chromosome and as its own circle, or a long repeat shared by two replicons. The `WARN` names the largest shared
+  pair; reads spanning the junctions tell the two apart.
+- CheckM2's completeness can be less exact for lineages far from its training genomes; the size trigger stays on
+  for that reason.
+- 1 % contamination still lets some sequence be in two contigs: Helper_aerob's choice has 0.77 % of its genome
+  twice (35 kb between contigs, which the checks report). The next candidate, minimum 4, had 0.18 % twice (5 kb
+  between contigs) but was 92.35 % complete; completeness was preferred because a missing part also ends up as a misleading bin.
+- A chosen consensus can still be in many pieces (G0317_i1 and Helper_aerob: 157 unitigs); the checks report it.
+- Where no minimum works (five isolates of 20250430_1510), the reads were short: reads of at least 10 kb covered
+  their genomes 0.3 to 0.8 times. Short reads alone do not decide it (G0317_i1 was recovered at 0.1 times), but
+  longer reads are what these samples need.
+
 ## Consensus smaller than the genome
 
 `s12_collect` compares each consensus with the sample's `genome_length`. When the consensus is under
@@ -463,6 +621,12 @@ to apply a stricter threshold to already-filtered samples, delete the
 ```
 G0032_i2: consensus is 15070 bp in 1 contigs, 0.8 % of genome_length 2000000; Autocycler passed 1 of 82 clusters with min_assemblies 8 (automatic, 32 assemblies); longest failed clusters (median length, assemblies): 2041579 bp in 7, 1995435 bp in 1, 1610799 bp in 1. See README, Consensus smaller than the genome
 ```
+
+With `autocycler_min_search` on (the default), `s11b_consensus_check` has already tried the lower minima
+for such a sample (previous section); the `WARN` then ends with "s11b_consensus_check found no acceptable lower
+minimum" and names the table of its candidates, and the minimum it reports is the one in use (`chosen by
+s11b_consensus_check` when that stage chose it). Setting `autocycler_min_assemblies` for a sample chooses its
+minimum by hand, as below, and the stage then leaves it alone.
 
 The usual cause is Autocycler's cluster QC. `autocycler cluster` keeps a cluster only if it holds contigs
 from at least `--min_assemblies` assemblies (by default a quarter of them, rounded, at least 2) and is not
@@ -515,7 +679,7 @@ for all samples:
 R=<output-dir>; SAMPLES="<sample> <sample>"
 cd $R && A=before_recluster_$(date +%Y%m%d%H%M%S)
 for S in $SAMPLES; do
-  for d in autocycler/$S/clustering autocycler/$S/consensus_assembly.* consensus/$S.fasta mapping/$S meta_flye/$S bins/$S bakta/$S bakta/${S}_bin.* minor/$S phava/$S mijamp/$S; do
+  for d in autocycler/$S/clustering autocycler/$S/consensus_assembly.* min_search/$S consensus/$S.fasta mapping/$S meta_flye/$S bins/$S bakta/$S bakta/${S}_bin.* minor/$S phava/$S mijamp/$S; do
     [ -e "$d" ] && mkdir -p "$A/${d%/*}" && mv "$d" "$A/${d%/*}/"
   done
 done
@@ -525,7 +689,7 @@ for d in gtdbtk checkm2 sv snv; do [ -e "$d" ] && mv "$d" "$A/"; done
 Then regenerate, and submit:
 
 ```bash
-cd $R/submit_scripts && for s in s09_cluster s10_trim_resolve s11_combine s12_collect s12b_polish s13_map_reads s14_meta_assemble s15_bin s16_classify s17_checkm2 s18_annotate s18b_sv s18c_snv s18d_minor s18e_phava s19_aggregate s20_report s21_mijamp; do [ -f $s.sh ] && qsub $s.sh; done
+cd $R/submit_scripts && for s in s09_cluster s10_trim_resolve s11_combine s11b_consensus_check s12_collect s12b_polish s13_map_reads s14_meta_assemble s15_bin s16_classify s17_checkm2 s18_annotate s18b_sv s18c_snv s18d_minor s18e_phava s19_aggregate s20_report s21_mijamp; do [ -f $s.sh ] && qsub $s.sh; done
 ```
 
 Each stage is held (`-hold_jid`) until the stages it needs have finished, and the per-sample stages skip the other
@@ -544,10 +708,16 @@ samples.
 ├── bams/                          # s02b_demux_bam — per-barcode BAMs (keep MM/ML tags)
 ├── fastq/<sample>.fastq           # s03_rename
 ├── fastq_filtered/<sample>.fastq  # s04_filter
-├── autocycler/<sample>/           # s05_subsample, s08_compress, s09_cluster
+├── fastq_filtered/<sample>.read_lengths.tsv  # s04_filter — reads, bases, bases in reads >= read_long_length
+├── autocycler/<sample>/           # s05_subsample, s08_compress, s09_cluster (s11b may install a candidate here)
 ├── autocycler/assemblies/         # s06_assemble (flat)
 ├── autocycler/assemblies_fasta/   # s07_organize (per-sample, length-filtered)
 ├── autocycler/cluster/<sample>/   # s09_cluster (symlink)
+├── min_search/                    # s11b_consensus_check
+│   ├── summary.tsv                # one row per sample: checks, search, decision, CheckM2
+│   ├── consensus_metrics.tsv, checkm2_values.tsv, plan.tsv, engine.log
+│   └── <sample>/                  # searched samples: candidates.tsv, decision.tsv, m<n>/ (each candidate's
+│                                  #   consensus), default/ (Autocycler's own result, when a candidate replaced it)
 ├── consensus/<sample>.fasta       # s12_collect (replaced by the polished genome if s12b installs it)
 ├── polish/<sample>/               # s12b_polish — draft.fasta, polished.fasta, changes.tsv, variants.vcf, info.json
 ├── mapping/<sample>/              # s13_map_reads — mapped.bam, flagstat.txt, unmapped.fastq
@@ -606,7 +776,7 @@ s01_basecall (GPU; basecall_split_jobs > 1: an array, one GPU job per chunk of p
                           └─ s08_compress
                               └─ s09_cluster
                                   └─ s10_trim_resolve
-                                      └─ s11_combine
+                                      └─ s11_combine → s11b_consensus_check (checks; a lower cluster minimum where needed)
                                           └─ s12_collect
                                               └─ [s12b_polish]  (optional, polish_enabled; s13 then waits on it)
                                               └─ s13_map_reads (minimap2 → consensus)

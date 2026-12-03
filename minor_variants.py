@@ -36,7 +36,7 @@ import time
 
 import numpy as np
 
-VERSION = '1.1'
+VERSION = '1.2'
 BASES = 'ACGT'
 BIDX = {b: i for i, b in enumerate(BASES)}
 COMP = str.maketrans('ACGTNacgtn', 'TGCANtgcan')
@@ -861,7 +861,10 @@ def cmd_call(a):
             status = 'majority_alt'
         pv = pvals[k] if k is not None else float('nan')
         qv = q[k] if k is not None else float('nan')
-        loc, gene, prod, eff, hg = snv_effect(d['seq'], feats.get(d['name'], []), i + 1, d['seq'][i], BASES[alt])
+        if feats.get(d['name']):
+            loc, gene, prod, eff, hg = snv_effect(d['seq'], feats[d['name']], i + 1, d['seq'][i], BASES[alt])
+        else:  # no annotation for this contig: no gene and no effect (as snv_tools.py)
+            loc, gene, prod, eff, hg = '', '', '', 'no_annotation', ''
         ctx = d['seq'][max(0, i - 3):i + 4]
         lines.append([d['name'], i + 1, d['seq'][i], BASES[alt], status, f'{adj(raw):.5f}', f'{adj(lo):.5f}',
                       f'{adj(hi):.5f}', f'{raw:.5f}', f'{e:.6f}', xf, xr, nf, nr, f'{pv:.3g}', f'{qv:.3g}', ctx,

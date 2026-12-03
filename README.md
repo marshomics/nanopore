@@ -1227,7 +1227,8 @@ agreement with assembly differences, identity), `snv/calls.tsv` (all calls, colu
 `info.json` and logs.
 
 Every call carries the gene it falls in, or for an intergenic call the nearest gene and its distance
-(`locus_tag`, `gene`, `product`, `effect`, `aa_change`). The report lists every call and a
+(`locus_tag`, `gene`, `product`, `effect`, `aa_change`); on a contig without annotated features (a
+sample without annotation) the effect is `no_annotation`. The report lists every call and a
 **Genes with calls** table: one row per comparison and gene with the number of calls, their effects
 and the protein changes.
 
@@ -1329,7 +1330,9 @@ Defaults were fixed before validation and accepted by rule R3 in all 48 spike-in
 ### Outputs
 
 `minor/<sample>/sites.tsv` (one row per site: fraction and 95 % interval, raw fraction, background
-error rate, ALT reads and depth per strand, q, context, homopolymer length, group, gene and effect),
+error rate, ALT reads and depth per strand, q, context, homopolymer length, group, gene and effect;
+the effect is `no_annotation` on a contig without annotated features, and s18d_minor logs a `WARN` for
+a sample without an annotation GFF),
 `groups.tsv` (one row per group of linked sites, last column `genes`: span, sites, reads, fraction
 and interval, positions, and the genes of the group's sites as `locus_tag(gene):product [class xN, …]`
 joined by ` | `, where class is the site effect or `intergenic`, an intergenic site counting for its

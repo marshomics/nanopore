@@ -3382,6 +3382,7 @@ def stage_minor(cfg: dict, layout: Layout, samples: List[Sample], hold: str) -> 
                 STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
             else
                 rm -rf "$MINOR_DIR/{s.sample}" "$MINOR_DIR/{s.sample}.rc"
+                [ -n "$gff" ] || log_event WARN "{s.sample}: no annotation GFF; effects will read no_annotation"
                 while [ "$(jobs -rp | wc -l)" -ge {slots} ]; do sleep 10; done
                 run_minor "{s.sample}" --bam {bam} --ref {cons} --gff "$gff" --gff-fasta "$fna" {ver} &
                 LAUNCHED="$LAUNCHED {s.sample}"

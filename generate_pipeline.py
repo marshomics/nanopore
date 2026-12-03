@@ -1928,14 +1928,19 @@ def polish_model_fn(model_name: str, stage: str, unit: str, consequence: str, lo
         ensure_polish_model() {{  # once, before the first {unit} that runs dorado polish
             [ "$POLISH_MODEL_CHECKED" = 1 ] && return 0
             POLISH_MODEL_CHECKED=1
-            local pm pm_model
+            local pm pm_model pm_why
             pm=$(python3 "$PT" model --dorado "$DORADO" --basecall-model "{model_name}" --models-dir "$MODELS" 2>&1 | tail -n 1)
             if [ "${{pm%% *}}" = MISSING ]; then
                 pm_model=${{pm#MISSING }}; pm_model=${{pm_model%% *}}
                 "$DORADO" download --model "$pm_model" --models-directory "$MODELS" > "{log_path}" 2>&1
                 pm=$(python3 "$PT" model --dorado "$DORADO" --basecall-model "{model_name}" --models-dir "$MODELS" 2>&1 | tail -n 1)
                 if [ "${{pm%% *}}" != OK ]; then
-                    log_event WARN "dorado $("$DORADO" --version 2>&1 | tail -n 1) needs the polishing model $pm_model, which is not in $MODELS (polish_models_dir), and downloading it on this node failed ($(grep -v '^[[:space:]]*$' "{log_path}" | tail -n 1 | cut -c1-200)); {consequence}. On a machine with internet run: $DORADO download --model $pm_model --models-directory $MODELS, then submit {stage} again"
+                    # the download's last message: curl redraws its progress meter with carriage returns and
+                    # writes its error right after it, so split at \\r, drop the meter, keep from "curl: (N)" on
+                    pm_why=$(tr '\\r' '\\n' < "{log_path}" | sed 's/^.*\\(curl: ([0-9]*)\\)/\\1/' \\
+                        | grep -v -e '^[[:space:]]*$' -e '% Total' -e 'Dload' -e '^[[:space:][:digit:].:kMG-]*$' \\
+                        | tail -n 1 | sed -e 's/[[:space:]][[:space:]]*/ /g' -e 's/^ //' -e 's/ $//' | cut -c1-200)
+                    log_event WARN "dorado $("$DORADO" --version 2>&1 | tail -n 1) needs the polishing model $pm_model, which is not in $MODELS (polish_models_dir), and downloading it on this node failed (${{pm_why:-no message, see {log_path}}}); {consequence}. On a machine with internet run: $DORADO download --model $pm_model --models-directory $MODELS, then submit {stage} again"
                     STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
                     exit 0
                 fi

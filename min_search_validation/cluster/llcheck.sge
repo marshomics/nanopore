@@ -1,0 +1,28 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -o llcheck.log
+#$ -pe parallel 8
+#$ -l h_vmem=16G,h_rt=2:00:00
+# Exploratory: LL_i39's consensus with --min_assemblies 2 and 3 (sweep3 copies): CheckM2, and alignment to the longest
+# single contig among its assemblies (nextdenovo_03 ctg000000, 1,917,937 bp; copied, then indexed in the copy).
+W=/ebio/abt3_scratch/jmarsh/software/science/recluster; MM=/tmp/global2/jmarsh/code/conda_envs/mmseqs/bin
+R=/ebio/abt3_scratch/<user>/output/20250430_1510
+export PATH=/tmp/global2/jmarsh/code/conda_envs/checkm2/bin:$PATH
+export CHECKM2DB=/ebio/abt3_scratch/jmarsh/checkm2/db/CheckM2_database/uniref100.KO.1.dmnd
+echo "START $(date -u +%FT%TZ) $(hostname) $(checkm2 --version 2>&1 | tail -1)"
+mkdir -p $W/ident/ll39/in && cd $W/ident/ll39
+for m in 2 3; do cp $W/sweep3/LL_i39_m$m/consensus_assembly.fasta in/LL_i39_m$m.fasta; done
+cp $R/autocycler/assemblies/LL_i39_nextdenovo_03.fasta . && $MM/samtools faidx LL_i39_nextdenovo_03.fasta
+$MM/samtools faidx LL_i39_nextdenovo_03.fasta ctg000000 > ref.fa
+for m in 2 3; do
+  $MM/minimap2 -t 8 -x asm5 -c --secondary=no ref.fa in/LL_i39_m$m.fasta 2>/dev/null > m$m.paf
+  awk '$11>=1000 {print $8"\t"$9"\t"$10"\t"$11}' m$m.paf | sort -k1,1n | awk -v m=$m '
+    {al+=$4; mt+=$3; if ($1>e) {cov+=e-s; s=$1; e=$2} else if ($2>e) e=$2}
+    NR==1 {s=$1; e=$2; cov=0}
+    END {cov+=e-s; printf "REF LL_i39_m%s covered=%d of 1917937 (%.1f%%) aligned=%d (%.2fx of covered) identity=%.4f\n",m,cov,100*cov/1917937,al,al/cov,mt/al}'
+done
+checkm2 predict --threads 8 --input in --output-directory out --force --extension fasta > checkm2.log 2>&1
+echo "CHECKM2 rc=$?"; cut -f1-3 out/quality_report.tsv | sed 's/^/QUALITY /'
+echo "END $(date -u +%FT%TZ)"

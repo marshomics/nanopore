@@ -1,0 +1,234 @@
+{
+ "sample": "G0361_i1",
+ "genome_length": 2000000,
+ "assemblies": 31,
+ "auto_min": 8,
+ "started": "2026-12-03T17:07:49Z",
+ "december": {
+  "bases": 8798,
+  "contigs": 1,
+  "circular": 1,
+  "longest": 8798,
+  "unitigs": 1,
+  "fully_resolved": true,
+  "pairs_sharing_5kb": 0,
+  "shared_5kb_bases": 0
+ },
+ "candidates": {
+  "2": {
+   "bases": 2422607,
+   "contigs": 28,
+   "circular": 1,
+   "longest": 1585265,
+   "unitigs": 28,
+   "fully_resolved": false,
+   "pairs_sharing_5kb": 1,
+   "shared_5kb_bases": 159356,
+   "cluster_rc": 0,
+   "combine_rc": 0,
+   "passing_clusters": [
+    [
+     4,
+     1586391
+    ],
+    [
+     3,
+     515544
+    ],
+    [
+     2,
+     93727
+    ],
+    [
+     2,
+     52107
+    ],
+    [
+     2,
+     31885
+    ],
+    [
+     2,
+     31449
+    ],
+    [
+     2,
+     24747
+    ],
+    [
+     2,
+     23031
+    ],
+    [
+     2,
+     21169
+    ],
+    [
+     2,
+     19548
+    ],
+    [
+     8,
+     8798
+    ]
+   ],
+   "seconds": 79
+  },
+  "3": {
+   "bases": 2569336,
+   "contigs": 127,
+   "circular": 0,
+   "longest": 1585265,
+   "unitigs": 127,
+   "fully_resolved": false,
+   "pairs_sharing_5kb": 5,
+   "shared_5kb_bases": 515616,
+   "cluster_rc": 0,
+   "combine_rc": 0,
+   "passing_clusters": [
+    [
+     4,
+     1586391
+    ],
+    [
+     3,
+     515544
+    ],
+    [
+     4,
+     431745
+    ],
+    [
+     3,
+     5594
+    ]
+   ],
+   "seconds": 33
+  },
+  "4": {
+   "bases": 2567404,
+   "contigs": 126,
+   "circular": 0,
+   "longest": 1585265,
+   "unitigs": 126,
+   "fully_resolved": false,
+   "pairs_sharing_5kb": 4,
+   "shared_5kb_bases": 533794,
+   "cluster_rc": 0,
+   "combine_rc": 0,
+   "passing_clusters": [
+    [
+     4,
+     1586391
+    ],
+    [
+     4,
+     516354
+    ],
+    [
+     4,
+     431745
+    ]
+   ],
+   "seconds": 30
+  },
+  "5": {
+   "bases": 1953623,
+   "contigs": 15,
+   "circular": 0,
+   "longest": 1585265,
+   "unitigs": 15,
+   "fully_resolved": false,
+   "pairs_sharing_5kb": 0,
+   "shared_5kb_bases": 0,
+   "cluster_rc": 0,
+   "combine_rc": 0,
+   "passing_clusters": [
+    [
+     5,
+     1586669
+    ],
+    [
+     5,
+     366548
+    ]
+   ],
+   "seconds": 27
+  },
+  "6": {
+   "bases": 1595863,
+   "contigs": 11,
+   "circular": 1,
+   "longest": 1585265,
+   "unitigs": 11,
+   "fully_resolved": false,
+   "pairs_sharing_5kb": 0,
+   "shared_5kb_bases": 0,
+   "cluster_rc": 0,
+   "combine_rc": 0,
+   "passing_clusters": [
+    [
+     6,
+     1586391
+    ],
+    [
+     7,
+     8798
+    ]
+   ],
+   "seconds": 28
+  },
+  "7": {
+   "bases": 1308953,
+   "contigs": 2,
+   "circular": 1,
+   "longest": 1300155,
+   "unitigs": 2,
+   "fully_resolved": true,
+   "pairs_sharing_5kb": 0,
+   "shared_5kb_bases": 0,
+   "cluster_rc": 0,
+   "combine_rc": 0,
+   "passing_clusters": [
+    [
+     7,
+     1298494
+    ],
+    [
+     8,
+     8798
+    ]
+   ],
+   "seconds": 26
+  },
+  "8": {
+   "bases": 8798,
+   "contigs": 1,
+   "circular": 1,
+   "longest": 8798,
+   "unitigs": 1,
+   "fully_resolved": true,
+   "pairs_sharing_5kb": 0,
+   "shared_5kb_bases": 0,
+   "cluster_rc": 0,
+   "combine_rc": 0,
+   "passing_clusters": [
+    [
+     8,
+     8798
+    ]
+   ],
+   "seconds": 24
+  }
+ },
+ "reads": {
+  "reads": 233477,
+  "bases": 399611889,
+  "n50": 2293,
+  "depth": 199.8,
+  "depth_ge10kb": 5.1,
+  "depth_ge20kb": 0.1,
+  "longest": 27290
+ },
+ "finished": "2026-12-03T17:12:00Z"
+}

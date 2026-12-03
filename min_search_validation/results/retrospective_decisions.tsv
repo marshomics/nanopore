@@ -1,0 +1,25 @@
+sample	genome_length	assemblies	auto_min	default_bp	default_fraction	default_contigs	default_circular	default_fully_resolved	default_shared_bp	december_matches_default	december_checkm2	best_december_bin	reads_n50	read_depth	depth_reads_ge10kb	triggered	rule_size_A	checkm2_A_choice	rule_quality_Q	rule_quality_Q_tol1	checkm2_Q_tol1_choice	manual_choice	variant_no_trigger	variant_lower_bound_0.6	search_seconds
+G0361_i1	2000000	31	8	8798	0.004	1	1	True	0	True	6.6/0.0	G0361_i1_bin.1 85.6/1.45 1287719 bp	2293	199.8	5.1	True	5	99.1/0.1	5	5	99.1/0.1	5	5	7	223
+G0032_i2	2000000	32	8	15070	0.008	1	1	True	0	True	7.51/0.02		2496	153.0	6.1	True	3	99.93/0.15	3	3	99.93/0.15	3	3	3	34
+G0317_i1	2000000	24	6	23456	0.012	1	1	True	0	True	2.67/0.0	G0317_i1_bin.1 99.21/0.33 1912113 bp	1299	139.3	0.1	True	3	99.82/0.41	3	3	99.82/0.41		3	3	70
+G0065_i2	2000000	31	8	61202	0.031	2	2	True	0	True	2.99/0.0	G0065_i2_bin.1 99.97/0.48 4882863 bp	2639	327.6	8.8	True	3	99.89/0.65	2	3	99.89/0.65	3	3	3	154
+G0416_i3	2000000	24	6	187576	0.094	1	1	True	0	True	12.24/0.0	G0416_i3_bin.1 35.72/0.25 651433 bp	1596	325.2	0.5	True	keep		keep	keep			keep	keep	38
+G0174_i2	2000000	25	6	191923	0.096	1	1	True	0	True	12.09/0.0	G0174_i2_bin.1 87.09/0.45 1860864 bp	1447	230.8	0.8	True	keep		keep	keep			keep	3	25
+G0075_i4	2000000	24	6	211180	0.106	1	1	True	0	True	12.7/0.0	G0075_i4_bin.1 86.45/0.26 1793236 bp	1417	118.3	0.3	True	keep		keep	keep			keep	keep	119
+V356_i4	1800000	24	6	206552	0.115	50	0	False	0	True	12.59/0.0	V356_i4_bin.3 86.05/0.19 1580227 bp	1488	256.2	0.3	True	keep		keep	keep			keep	keep	36
+G0391_i2	2000000	25	6	246806	0.123	2	2	True	0	True	14.03/0.0	G0391_i2_bin.1 84.87/0.32 1679070 bp	1493	109.2	0.3	True	keep		keep	keep			keep	keep	210
+LL_i39	2000000	28	7	394740	0.197	15	0	False	0	True	19.11/0.0	LL_i39_bin.2 81.92/0.03 1411458 bp	1804	379.4	4.7	True	3	99.77/0.32	3	3	99.77/0.32	3	3	3	15
+Helper_aerob	5000000	30	8	1690658	0.338	55	2	False	0	True	31.04/0.0	Helper_aerob_bin.1 46.27/0.02 1867671 bp	1848	121.6	1.6	True	keep		3	3	100.0/0.74		keep	6	758
+T150_E_coli	5000000	29	7	3428735	0.686	1	1	True	0	True	100.0/0.15		8903	87.9	39.0	False	not triggered		not triggered	not triggered			keep	not triggered	109
+G0393_i1	2000000	27	7	1722507	0.861	385	0	False	0	True	86.21/0.02	G0393_i1_bin.2 98.06/0.27 1470215 bp	2115	122.6	2.5	False	not triggered		not triggered	not triggered			keep	not triggered	428
+T112_E_coli	5000000	32	8	4756357	0.951	2	2	True	0	True	100.0/0.03		3013	67.7	14.4	False	not triggered		not triggered	not triggered			7	not triggered	80
+T002_E_coli	5000000	32	8	4757693	0.952	2	2	True	0	True	100.0/0.03		5719	157.6	38.9	False	not triggered		not triggered	not triggered			7	not triggered	52
+G0380_i2	2000000	28	7	1977648	0.989	1	1	True	0	True	99.82/0.21	G0380_i2_bin.1 46.34/0.29 691915 bp	2086	177.6	7.2	False	not triggered		not triggered	not triggered			6	not triggered	24
+G0354_i4	2000000	32	8	2003929	1.002	241	0	False	0	True	99.92/0.24	G0354_i4_bin.1 16.3/0.01 525757 bp	3392	225.8	17.6	False	not triggered		not triggered	not triggered			2	not triggered	21
+Copy_Cutter_Epi400	4500000	29	7	4565408	1.015	1	1	True	0	True	100.0/0.01		6495	86.1	25.3	False	not triggered		not triggered	not triggered			6	not triggered	65
+G0349_i1	2000000	28	7	2047735	1.024	1	1	True	0	True	99.94/0.15	G0349_i1_bin.1 81.99/3.22 1258321 bp	2328	166.7	10.7	False	not triggered		not triggered	not triggered			6	not triggered	52
+ElectroMAX_St614	4500000	32	8	4646547	1.033	2	2	True	5412	True	100.0/0.14		6828	160.8	51.3	False	not triggered		not triggered	not triggered			keep	not triggered	50
+G0411_i1	2000000	32	8	2086368	1.043	2	2	True	0	True	99.95/0.13	G0411_i1_bin.2 99.9/3.1 3701709 bp	3007	361.6	20.7	False	not triggered		not triggered	not triggered			7	not triggered	457
+G0333_i1	2000000	29	7	2104089	1.052	4	1	False	0	True	99.92/0.77	G0333_i1_bin.1 66.44/2.17 1023194 bp	2272	149.2	5.5	False	not triggered		not triggered	not triggered			3	not triggered	36
+G0363_i4	2000000	32	8	2121568	1.061	1	1	True	0	True	99.89/0.65		6338	898.7	257.8	False	not triggered		not triggered	not triggered			7	not triggered	107
+Helper_anaerob	5000000	32	8	5353610	1.071	3	3	True	0	True	100.0/0.77		7401	242.5	87.3	False	not triggered		not triggered	not triggered			7	not triggered	309

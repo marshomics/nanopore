@@ -1,0 +1,190 @@
+{
+ "sample": "T002_E_coli",
+ "genome_length": 5000000,
+ "assemblies": 32,
+ "auto_min": 8,
+ "started": "2026-12-03T17:07:49Z",
+ "december": {
+  "bases": 4757693,
+  "contigs": 2,
+  "circular": 2,
+  "longest": 4630457,
+  "unitigs": 2,
+  "fully_resolved": true,
+  "pairs_sharing_5kb": 0,
+  "shared_5kb_bases": 0
+ },
+ "candidates": {
+  "2": {
+   "bases": 4757693,
+   "contigs": 2,
+   "circular": 2,
+   "longest": 4630457,
+   "unitigs": 2,
+   "fully_resolved": true,
+   "pairs_sharing_5kb": 0,
+   "shared_5kb_bases": 0,
+   "cluster_rc": 0,
+   "combine_rc": 0,
+   "passing_clusters": [
+    [
+     21,
+     4630457
+    ],
+    [
+     32,
+     127236
+    ]
+   ],
+   "seconds": 8
+  },
+  "3": {
+   "bases": 4757693,
+   "contigs": 2,
+   "circular": 2,
+   "longest": 4630457,
+   "unitigs": 2,
+   "fully_resolved": true,
+   "pairs_sharing_5kb": 0,
+   "shared_5kb_bases": 0,
+   "cluster_rc": 0,
+   "combine_rc": 0,
+   "passing_clusters": [
+    [
+     21,
+     4630457
+    ],
+    [
+     32,
+     127236
+    ]
+   ],
+   "seconds": 9
+  },
+  "4": {
+   "bases": 4757693,
+   "contigs": 2,
+   "circular": 2,
+   "longest": 4630457,
+   "unitigs": 2,
+   "fully_resolved": true,
+   "pairs_sharing_5kb": 0,
+   "shared_5kb_bases": 0,
+   "cluster_rc": 0,
+   "combine_rc": 0,
+   "passing_clusters": [
+    [
+     21,
+     4630457
+    ],
+    [
+     32,
+     127236
+    ]
+   ],
+   "seconds": 9
+  },
+  "5": {
+   "bases": 4757693,
+   "contigs": 2,
+   "circular": 2,
+   "longest": 4630457,
+   "unitigs": 2,
+   "fully_resolved": true,
+   "pairs_sharing_5kb": 0,
+   "shared_5kb_bases": 0,
+   "cluster_rc": 0,
+   "combine_rc": 0,
+   "passing_clusters": [
+    [
+     21,
+     4630457
+    ],
+    [
+     32,
+     127236
+    ]
+   ],
+   "seconds": 9
+  },
+  "6": {
+   "bases": 4757693,
+   "contigs": 2,
+   "circular": 2,
+   "longest": 4630457,
+   "unitigs": 2,
+   "fully_resolved": true,
+   "pairs_sharing_5kb": 0,
+   "shared_5kb_bases": 0,
+   "cluster_rc": 0,
+   "combine_rc": 0,
+   "passing_clusters": [
+    [
+     21,
+     4630457
+    ],
+    [
+     32,
+     127236
+    ]
+   ],
+   "seconds": 8
+  },
+  "7": {
+   "bases": 4757693,
+   "contigs": 2,
+   "circular": 2,
+   "longest": 4630457,
+   "unitigs": 2,
+   "fully_resolved": true,
+   "pairs_sharing_5kb": 0,
+   "shared_5kb_bases": 0,
+   "cluster_rc": 0,
+   "combine_rc": 0,
+   "passing_clusters": [
+    [
+     21,
+     4630457
+    ],
+    [
+     32,
+     127236
+    ]
+   ],
+   "seconds": 9
+  },
+  "8": {
+   "bases": 4757693,
+   "contigs": 2,
+   "circular": 2,
+   "longest": 4630457,
+   "unitigs": 2,
+   "fully_resolved": true,
+   "pairs_sharing_5kb": 0,
+   "shared_5kb_bases": 0,
+   "cluster_rc": 0,
+   "combine_rc": 0,
+   "passing_clusters": [
+    [
+     21,
+     4630457
+    ],
+    [
+     32,
+     127236
+    ]
+   ],
+   "seconds": 8
+  }
+ },
+ "reads": {
+  "reads": 223994,
+  "bases": 787925324,
+  "n50": 5719,
+  "depth": 157.6,
+  "depth_ge10kb": 38.9,
+  "depth_ge20kb": 6.3,
+  "longest": 53026
+ },
+ "finished": "2026-12-03T17:08:53Z"
+}

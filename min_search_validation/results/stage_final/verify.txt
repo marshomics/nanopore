@@ -1,0 +1,23 @@
+PASS summary.tsv has every sample
+PASS installed exactly the expected minima {'G0032_i2': '3', 'G0065_i2': '3', 'G0317_i1': '3', 'G0361_i1': '5', 'Helper_aerob': '3', 'LL_i39': '3'}
+PASS the 18 other samples are unchanged (sha256 of their autocycler folders)
+PASS G0032_i2: consensus is the m3 candidate (sha256) and the stamp and chosen files say 3
+PASS G0032_i2: default/ holds Autocycler's own consensus and clustering (as in the December run)
+PASS G0032_i2: no candidate clustering left besides the installed one
+PASS G0065_i2: consensus is the m3 candidate (sha256) and the stamp and chosen files say 3
+PASS G0065_i2: default/ holds Autocycler's own consensus and clustering (as in the December run)
+PASS G0065_i2: no candidate clustering left besides the installed one
+PASS G0317_i1: consensus is the m3 candidate (sha256) and the stamp and chosen files say 3
+PASS G0317_i1: default/ holds Autocycler's own consensus and clustering (as in the December run)
+PASS G0317_i1: no candidate clustering left besides the installed one
+PASS G0361_i1: consensus is the m5 candidate (sha256) and the stamp and chosen files say 5
+PASS G0361_i1: default/ holds Autocycler's own consensus and clustering (as in the December run)
+PASS G0361_i1: no candidate clustering left besides the installed one
+PASS Helper_aerob: consensus is the m3 candidate (sha256) and the stamp and chosen files say 3
+PASS Helper_aerob: default/ holds Autocycler's own consensus and clustering (as in the December run)
+PASS Helper_aerob: no candidate clustering left besides the installed one
+PASS LL_i39: consensus is the m3 candidate (sha256) and the stamp and chosen files say 3
+PASS LL_i39: default/ holds Autocycler's own consensus and clustering (as in the December run)
+PASS LL_i39: no candidate clustering left besides the installed one
+PASS CheckM2 of the 24 default consensus genomes equals the December values
+TOTAL 22/22

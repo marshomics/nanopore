@@ -1,0 +1,224 @@
+{
+ "sample": "G0075_i4",
+ "genome_length": 2000000,
+ "assemblies": 24,
+ "auto_min": 6,
+ "started": "2026-12-03T17:07:49Z",
+ "december": {
+  "bases": 211180,
+  "contigs": 1,
+  "circular": 1,
+  "longest": 211180,
+  "unitigs": 1,
+  "fully_resolved": true,
+  "pairs_sharing_5kb": 0,
+  "shared_5kb_bases": 0
+ },
+ "candidates": {
+  "2": {
+   "bases": 2772211,
+   "contigs": 122,
+   "circular": 0,
+   "longest": 418374,
+   "unitigs": 122,
+   "fully_resolved": false,
+   "pairs_sharing_5kb": 12,
+   "shared_5kb_bases": 814878,
+   "cluster_rc": 0,
+   "combine_rc": 0,
+   "passing_clusters": [
+    [
+     2,
+     419260
+    ],
+    [
+     2,
+     365420
+    ],
+    [
+     2,
+     278524
+    ],
+    [
+     2,
+     269926
+    ],
+    [
+     2,
+     244369
+    ],
+    [
+     2,
+     243446
+    ],
+    [
+     2,
+     197201
+    ],
+    [
+     2,
+     156092
+    ],
+    [
+     2,
+     141549
+    ],
+    [
+     2,
+     111102
+    ],
+    [
+     2,
+     80198
+    ],
+    [
+     2,
+     68035
+    ],
+    [
+     2,
+     66895
+    ],
+    [
+     2,
+     51607
+    ]
+   ],
+   "seconds": 46
+  },
+  "3": {
+   "bases": 2237346,
+   "contigs": 262,
+   "circular": 1,
+   "longest": 418374,
+   "unitigs": 262,
+   "fully_resolved": false,
+   "pairs_sharing_5kb": 9,
+   "shared_5kb_bases": 185757,
+   "cluster_rc": 0,
+   "combine_rc": 0,
+   "passing_clusters": [
+    [
+     3,
+     419318
+    ],
+    [
+     3,
+     367067
+    ],
+    [
+     3,
+     278666
+    ],
+    [
+     3,
+     251717
+    ],
+    [
+     3,
+     242387
+    ],
+    [
+     3,
+     154667
+    ],
+    [
+     3,
+     141392
+    ],
+    [
+     3,
+     110189
+    ],
+    [
+     3,
+     54458
+    ],
+    [
+     4,
+     52034
+    ],
+    [
+     3,
+     23653
+    ]
+   ],
+   "seconds": 21
+  },
+  "4": {
+   "bases": 305075,
+   "contigs": 56,
+   "circular": 1,
+   "longest": 211171,
+   "unitigs": 56,
+   "fully_resolved": false,
+   "pairs_sharing_5kb": 0,
+   "shared_5kb_bases": 0,
+   "cluster_rc": 0,
+   "combine_rc": 0,
+   "passing_clusters": [
+    [
+     5,
+     212290
+    ],
+    [
+     4,
+     54725
+    ],
+    [
+     4,
+     35114
+    ]
+   ],
+   "seconds": 30
+  },
+  "5": {
+   "bases": 211171,
+   "contigs": 1,
+   "circular": 1,
+   "longest": 211171,
+   "unitigs": 1,
+   "fully_resolved": true,
+   "pairs_sharing_5kb": 0,
+   "shared_5kb_bases": 0,
+   "cluster_rc": 0,
+   "combine_rc": 0,
+   "passing_clusters": [
+    [
+     5,
+     212290
+    ]
+   ],
+   "seconds": 22
+  },
+  "6": {
+   "bases": 211180,
+   "contigs": 1,
+   "circular": 1,
+   "longest": 211180,
+   "unitigs": 1,
+   "fully_resolved": true,
+   "pairs_sharing_5kb": 0,
+   "shared_5kb_bases": 0,
+   "cluster_rc": 0,
+   "combine_rc": 0,
+   "passing_clusters": [
+    [
+     6,
+     211730
+    ]
+   ],
+   "seconds": 19
+  }
+ },
+ "reads": {
+  "reads": 191795,
+  "bases": 236580227,
+  "n50": 1417,
+  "depth": 118.3,
+  "depth_ge10kb": 0.3,
+  "depth_ge20kb": 0.0,
+  "longest": 18262
+ },
+ "finished": "2026-12-03T17:10:10Z"
+}

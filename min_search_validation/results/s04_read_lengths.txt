@@ -1,0 +1,16 @@
+t3_s04_run1: rc 0, 54 s, 40 events
+PASS s04 run 1: rc 0, all 24 "filtered fastq exists" SKIP
+PASS s04 run 1: warning for exactly the 14 isolates under 10-fold
+PASS s04 run 1: warned depths equal the independent count
+PASS s04 run 1: read_lengths.tsv of all 24 give the independent depth
+t3_s04_run2: rc 0, 3 s, 80 events
+PASS s04 run 2: rc 0, counts reused (read_lengths.tsv unchanged), same warnings; 3 s vs 54 s
+example warning: 2026-12-03T20:16:13Z [WARN] s04_filter G0317_i1: reads of at least 10000 bp cover genome_length 2000000 0.1-fold (read_min_long_depth 10); with few long reads Autocycler's default cluster minimum can reject the chromosome; s11b_consensus_check then tries lower minima. See README, Read length check
+stage end: ['2026-12-03T20:16:31Z [DONE] s04_filter stage finished successfully']
+FASTQ copies removed
+TOTAL 5/5
+PART A rc=0
+FP after_t3 files: 20250 sha256: 43470e0f3472b17d
+FP after_t3 jmarsh-owned in the run and software: 0
+FP_UNCHANGED
+END 2026-12-03T20:16:47Z

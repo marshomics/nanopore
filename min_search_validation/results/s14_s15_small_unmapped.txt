@@ -1,0 +1,62 @@
+START 2026-12-03T20:22:48Z node517
+FP before_t3b files: 20250 sha256: 43470e0f3472b17d
+FP before_t3b jmarsh-owned in the run and software: 0
+Sparse_ecoli: 110 reads, 267257 bp (every 425th of 46830 reads of 2-3 kb)
+Helper_plus: the 139 Helper_aerob unmapped reads and the first 5 Sparse_ecoli reads, 210089 bp
+t3_s14_run1: rc 0, 36 s, 11 events
+   [START] s14_meta_assemble 
+   [OK] s14_meta_assemble LL_i39: starting flye --meta on 17767 unmapped reads (24436114 bp)
+   [OK] s14_meta_assemble LL_i39: flye --meta produced 349 contigs
+   [OK] s14_meta_assemble G0317_i1: starting flye --meta on 522 unmapped reads (672738 bp)
+   [OK] s14_meta_assemble G0317_i1: flye --meta produced 5 contigs
+   [INFO] s14_meta_assemble Helper_aerob: the 139 unmapped reads hold 197723 bp, less than the smallest bin MetaBAT2 makes (200000 bp); skipping meta-assembly
+   [OK] s14_meta_assemble Sparse_ecoli: starting flye --meta on 110 unmapped reads (267257 bp)
+   [INFO] s14_meta_assemble Sparse_ecoli: flye --meta assembled nothing from the 110 unmapped reads (flye: No contigs were assembled); no meta-assembly
+   [OK] s14_meta_assemble Helper_plus: starting flye --meta on 144 unmapped reads (210089 bp)
+   [INFO] s14_meta_assemble Helper_plus: flye --meta assembled nothing from the 144 unmapped reads (flye: No disjointigs were assembled); no meta-assembly
+   [DONE] s14_meta_assemble stage finished successfully
+t3_s15_run1: rc 0, 5 s, 9 events
+   [START] s15_bin 
+   [OK] s15_bin samtools 1.23
+   [OK] s15_bin LL_i39: mapping unmapped reads to meta-assembly for depth
+   [OK] s15_bin LL_i39: metabat2 produced 1 bins
+   [INFO] s15_bin G0317_i1: the meta-assembly has less than 200000 bp in contigs of at least 1500 bp, the smallest bin MetaBAT2 makes; no bins
+   [INFO] s15_bin Helper_aerob: no meta-assembly, skipping binning
+   [INFO] s15_bin Sparse_ecoli: no meta-assembly, skipping binning
+   [INFO] s15_bin Helper_plus: no meta-assembly, skipping binning
+   [DONE] s15_bin stage finished successfully
+PASS s14: Helper_aerob skipped, 139 unmapped reads hold 197723 bp
+PASS s14: Sparse_ecoli: flye ran and assembled nothing (INFO with flye's reason)
+PASS s14: Helper_plus: flye ran and assembled nothing (INFO with flye's reason)
+PASS s14/s15: no SCAN events (flye's abort lines are in the stage log but not reported)
+PASS s14: LL_i39 and G0317_i1 assembled
+PASS s14: finished successfully, no WARN
+PASS s15: G0317_i1 meta-assembly under 200000 bp in contigs >= 1500 bp, no MetaBAT2
+PASS s15: Helper_aerob, Sparse_ecoli and Helper_plus have no meta-assembly
+PASS s15: LL_i39 binned
+PASS s15: finished successfully, no WARN
+t3_s14_run2: rc 0, 2 s, 18 events
+t3_s15_run2: rc 0, 2 s, 17 events
+   [START] s14_meta_assemble 
+   [SKIP] s14_meta_assemble LL_i39 (meta assembly exists)
+   [SKIP] s14_meta_assemble G0317_i1 (meta assembly exists)
+   [SKIP] s14_meta_assemble Helper_aerob (no meta-assembly: the 139 unmapped reads hold 197723 bp, less than the smallest bin MetaBAT2 makes (200000 bp))
+   [SKIP] s14_meta_assemble Sparse_ecoli (no meta-assembly: flye --meta assembled nothing from the 110 unmapped reads (flye: No contigs were assembled))
+   [SKIP] s14_meta_assemble Helper_plus (no meta-assembly: flye --meta assembled nothing from the 144 unmapped reads (flye: No disjointigs were assembled))
+   [DONE] s14_meta_assemble stage finished successfully
+   [START] s15_bin 
+   [OK] s15_bin samtools 1.23
+   [SKIP] s15_bin LL_i39 (binning previously completed)
+   [SKIP] s15_bin G0317_i1 (binning previously completed)
+   [SKIP] s15_bin Helper_aerob (binning previously completed)
+   [SKIP] s15_bin Sparse_ecoli (binning previously completed)
+   [SKIP] s15_bin Helper_plus (binning previously completed)
+   [DONE] s15_bin stage finished successfully
+PASS rerun s14: reasons from the skip files
+PASS rerun s15: all 5 SKIP, finished successfully
+TOTAL 12/12
+PART B rc=0
+FP after_t3b files: 20250 sha256: 43470e0f3472b17d
+FP after_t3b jmarsh-owned in the run and software: 0
+FP_UNCHANGED
+END 2026-12-03T20:23:49Z

@@ -1,0 +1,140 @@
+{
+ "sample": "V356_i4",
+ "genome_length": 1800000,
+ "assemblies": 24,
+ "auto_min": 6,
+ "started": "2026-12-03T17:07:49Z",
+ "december": {
+  "bases": 206552,
+  "contigs": 50,
+  "circular": 0,
+  "longest": 201761,
+  "unitigs": 50,
+  "fully_resolved": false,
+  "pairs_sharing_5kb": 0,
+  "shared_5kb_bases": 0
+ },
+ "candidates": {
+  "2": {
+   "bases": 2449618,
+   "contigs": 68,
+   "circular": 1,
+   "longest": 1551900,
+   "unitigs": 68,
+   "fully_resolved": false,
+   "pairs_sharing_5kb": 6,
+   "shared_5kb_bases": 662512,
+   "cluster_rc": 0,
+   "combine_rc": 0,
+   "passing_clusters": [
+    [
+     2,
+     1685253
+    ],
+    [
+     2,
+     420454
+    ],
+    [
+     3,
+     206031
+    ]
+   ],
+   "seconds": 10
+  },
+  "3": {
+   "bases": 474262,
+   "contigs": 30,
+   "circular": 0,
+   "longest": 200465,
+   "unitigs": 30,
+   "fully_resolved": false,
+   "pairs_sharing_5kb": 0,
+   "shared_5kb_bases": 0,
+   "cluster_rc": 0,
+   "combine_rc": 0,
+   "passing_clusters": [
+    [
+     3,
+     200407
+    ],
+    [
+     3,
+     178823
+    ],
+    [
+     3,
+     87618
+    ]
+   ],
+   "seconds": 10
+  },
+  "4": {
+   "bases": 206552,
+   "contigs": 50,
+   "circular": 0,
+   "longest": 201761,
+   "unitigs": 50,
+   "fully_resolved": false,
+   "pairs_sharing_5kb": 0,
+   "shared_5kb_bases": 0,
+   "cluster_rc": 0,
+   "combine_rc": 0,
+   "passing_clusters": [
+    [
+     6,
+     203239
+    ]
+   ],
+   "seconds": 8
+  },
+  "5": {
+   "bases": 206552,
+   "contigs": 50,
+   "circular": 0,
+   "longest": 201761,
+   "unitigs": 50,
+   "fully_resolved": false,
+   "pairs_sharing_5kb": 0,
+   "shared_5kb_bases": 0,
+   "cluster_rc": 0,
+   "combine_rc": 0,
+   "passing_clusters": [
+    [
+     6,
+     203239
+    ]
+   ],
+   "seconds": 8
+  },
+  "6": {
+   "bases": 206552,
+   "contigs": 50,
+   "circular": 0,
+   "longest": 201761,
+   "unitigs": 50,
+   "fully_resolved": false,
+   "pairs_sharing_5kb": 0,
+   "shared_5kb_bases": 0,
+   "cluster_rc": 0,
+   "combine_rc": 0,
+   "passing_clusters": [
+    [
+     6,
+     203239
+    ]
+   ],
+   "seconds": 8
+  }
+ },
+ "reads": {
+  "reads": 362767,
+  "bases": 461071081,
+  "n50": 1488,
+  "depth": 256.2,
+  "depth_ge10kb": 0.3,
+  "depth_ge20kb": 0.0,
+  "longest": 64707
+ },
+ "finished": "2026-12-03T17:08:37Z"
+}

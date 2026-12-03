@@ -1,0 +1,19 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -o g0333check.log
+#$ -pe parallel 2
+#$ -l h_vmem=4G,h_rt=0:30:00
+# Rebuild G0333_i1 with --min_assemblies 3 and 7 (the automatic one) on copies, print the consensus headers and align
+# the minimum-3 consensus to the minimum-7 one. Writes only under .../recluster/autoeval/g0333.
+set -u
+W=/ebio/abt3_scratch/jmarsh/software/science/recluster
+PY=/tmp/global2/jmarsh/code/conda_envs/nanopore/bin/python
+MM=/tmp/global2/jmarsh/code/conda_envs/mmseqs/bin/minimap2
+$PY $W/scripts/autokeep2.py g0333 G0333_i1:3 G0333_i1:7
+rc=$?
+echo "KEEP rc=$rc"
+for m in 3 7; do grep '>' $W/autoeval/g0333/in/G0333_i1_m$m.fasta | sed "s/^/HDR m$m /"; done
+$MM -x asm5 -c $W/autoeval/g0333/in/G0333_i1_m7.fasta $W/autoeval/g0333/in/G0333_i1_m3.fasta 2> /dev/null | cut -f1-12 | sed 's/^/PAF /'
+echo "END $(date -u +%FT%TZ)"

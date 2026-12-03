@@ -1,0 +1,15 @@
+2026-12-03T19:50:49Z [START] s11b_consensus_check 
+2026-12-03T19:51:19Z [OK] s11b_consensus_check consensus checks: 16 samples, CheckM2 needed for 16 consensus genomes
+2026-12-03T19:55:16Z [OK] s11b_consensus_check consensus checks: CheckM2 assessed 16 consensus genomes
+2026-12-03T19:55:18Z [OK] s11b_consensus_check consensus checks: no sample needs a lower cluster minimum
+2026-12-03T19:55:18Z [WARN] s11b_consensus_check BW29427_SC_ara_C03: 35387 bp of the consensus are in more than one contig (3 pairs of contigs; largest 241+3: 17114 bp). See README, Consensus checks and the cluster minimum
+2026-12-03T19:55:18Z [WARN] s11b_consensus_check BW29427_SC_ara_C03: consensus has 272 unitigs (more than consensus_max_unitigs 100). See README, Consensus checks and the cluster minimum
+2026-12-03T19:55:18Z [WARN] s11b_consensus_check BW29427_Wtara_C01: 202515 bp of the consensus are in more than one contig (9 pairs of contigs; largest 251+309: 72403 bp). See README, Consensus checks and the cluster minimum
+2026-12-03T19:55:18Z [WARN] s11b_consensus_check BW29427_Wtara_C01: consensus has 440 unitigs (more than consensus_max_unitigs 100). See README, Consensus checks and the cluster minimum
+2026-12-03T19:55:18Z [WARN] s11b_consensus_check B4_no1: 77986 bp of the consensus are in more than one contig (1 pairs of contigs; largest 1+2: 77986 bp). See README, Consensus checks and the cluster minimum
+2026-12-03T19:55:18Z [WARN] s11b_consensus_check B4_no2: 77986 bp of the consensus are in more than one contig (1 pairs of contigs; largest 1+2: 77986 bp). See README, Consensus checks and the cluster minimum
+2026-12-03T19:55:18Z [WARN] s11b_consensus_check B4_no3: 77986 bp of the consensus are in more than one contig (1 pairs of contigs; largest 1+2: 77986 bp). See README, Consensus checks and the cluster minimum
+2026-12-03T19:55:18Z [WARN] s11b_consensus_check B4_no4: 77986 bp of the consensus are in more than one contig (1 pairs of contigs; largest 1+2: 77986 bp). See README, Consensus checks and the cluster minimum
+2026-12-03T19:55:18Z [WARN] s11b_consensus_check M_millerae_c1: consensus has 426 unitigs (more than consensus_max_unitigs 100). See README, Consensus checks and the cluster minimum
+2026-12-03T19:55:18Z [OK] s11b_consensus_check consensus checks: 16 samples; 0 consensus genomes replaced (none); table /ebio/abt3_scratch/jmarsh/software/science/recluster/ho/run/min_search/summary.tsv
+2026-12-03T19:55:19Z [DONE] s11b_consensus_check stage finished successfully

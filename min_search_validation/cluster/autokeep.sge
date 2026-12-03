@@ -1,0 +1,20 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -o autokeep.log
+#$ -pe parallel 8
+#$ -l h_vmem=16G,h_rt=2:00:00
+# Rebuild five sweep candidates (autokeep.py) and run CheckM2 on them with the December consensus genomes and bins
+# of the same isolates. Writes only under /ebio/abt3_scratch/jmarsh/software/science/recluster/autoeval/keep.
+set -u
+K=/ebio/abt3_scratch/jmarsh/software/science/recluster/autoeval/keep
+export PATH=/tmp/global2/jmarsh/code/conda_envs/checkm2/bin:$PATH
+export CHECKM2DB=/ebio/abt3_scratch/jmarsh/checkm2/db/CheckM2_database/uniref100.KO.1.dmnd
+echo "START $(date -u +%FT%TZ) $(hostname) $(checkm2 --version 2>&1 | tail -1)"
+/tmp/global2/jmarsh/code/conda_envs/nanopore/bin/python /ebio/abt3_scratch/jmarsh/software/science/recluster/scripts/autokeep.py
+echo "KEEP rc=$?"
+checkm2 predict --threads 8 --input $K/in --output-directory $K/checkm2 --force --extension fasta > $K/checkm2.log 2>&1
+echo "CHECKM2 rc=$?"
+cut -f1-3,7,9 $K/checkm2/quality_report.tsv | sed 's/^/QUALITY /'
+echo "END $(date -u +%FT%TZ)"

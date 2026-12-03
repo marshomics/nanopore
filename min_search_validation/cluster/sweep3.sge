@@ -1,0 +1,31 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -o sweep3.log
+#$ -pe parallel 4
+#$ -l h_vmem=8G,h_rt=2:00:00
+# Exploratory: the three other small consensus genomes whose largest failed cluster is near genome size but in only
+# two assemblies. Autocycler 0.8.1 cluster on copies with --min_assemblies 2 and 3, then the s10/s11 commands; prints
+# the passing clusters, the consensus (contigs >= 50 kb, total, unitigs, fully resolved) and contigs sharing >= 5 kb.
+W=/ebio/abt3_scratch/jmarsh/software/science/recluster; AC=/ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env/bin/autocycler
+MM=/tmp/global2/jmarsh/code/conda_envs/mmseqs/bin; R=/ebio/abt3_scratch/<user>/output/20250430_1510
+echo "START $(date -u +%FT%TZ) $(hostname) $($AC --version)"
+mkdir -p $W/sweep3 && cd $W/sweep3
+for g in G0174_i2 LL_i39 V356_i4; do
+  for n in 2 3; do
+    d=${g}_m$n; rm -rf $d; mkdir $d; cp $R/autocycler/$g/input_assemblies.gfa $R/autocycler/$g/input_assemblies.yaml $d/
+    $AC cluster -a $d --min_assemblies $n > $d.log 2>&1; rc=$?
+    printf 'SWEEP %s %s rc=%s pass=%s ::' $g $n $rc "$(grep -m1 pass_cluster_count $d/clustering/clustering.yaml | cut -d' ' -f2)"
+    for y in $d/clustering/qc_pass/cluster_*/1_untrimmed.yaml; do
+      m=$(grep -m1 untrimmed_cluster_median $y | cut -d' ' -f2); [ "$m" -ge 50000 ] && printf ' %s x%s;' $m $(grep -m1 untrimmed_cluster_size $y | cut -d' ' -f2)
+    done; echo
+    for c in $d/clustering/qc_pass/cluster_*; do $AC trim -c $c > $c.trim.log 2>&1 && $AC resolve -c $c > $c.resolve.log 2>&1; done
+    $AC combine -a $d -i $d/clustering/qc_pass/cluster_*/5_final.gfa > $d.combine.log 2>&1
+    big=$(grep '^>' $d/consensus_assembly.fasta | sed 's/.*length=\([0-9]*\).*/\1/' | awk '$1 >= 50000' | tr '\n' ' ')
+    y=$(grep -E '^consensus_assembly_(bases|unitigs|fully_resolved)' $d/consensus_assembly.yaml | awk '{printf "%s ", $2}')
+    ov=$($MM/minimap2 -t 4 -x asm5 -c -X $d/consensus_assembly.fasta $d/consensus_assembly.fasta 2>/dev/null | awk '$1 != $6 && $11 >= 5000' | wc -l)
+    echo "CONS $g $n contigs>=50kb: $big| bases unitigs resolved: $y| pairs sharing >=5 kb: $ov"
+  done
+done
+echo "END $(date -u +%FT%TZ)"

@@ -1,0 +1,80 @@
+2026-12-03T19:47:49Z [START] s11b_consensus_check 
+2026-12-03T19:47:49Z [START] s09_cluster 
+2026-12-03T19:47:49Z [SKIP] s09_cluster G0075_i4 (clustering/ exists)
+2026-12-03T19:47:49Z [SKIP] s09_cluster G0174_i2 (clustering/ exists)
+2026-12-03T19:47:49Z [SKIP] s09_cluster V356_i4 (clustering/ exists)
+2026-12-03T19:47:49Z [SKIP] s09_cluster G0416_i3 (clustering/ exists)
+2026-12-03T19:47:49Z [SKIP] s09_cluster G0349_i1 (clustering/ exists)
+2026-12-03T19:47:49Z [SKIP] s09_cluster G0354_i4 (clustering/ exists)
+2026-12-03T19:47:49Z [SKIP] s09_cluster G0380_i2 (clustering/ exists)
+2026-12-03T19:47:50Z [SKIP] s09_cluster G0391_i2 (clustering/ exists)
+2026-12-03T19:47:50Z [SKIP] s09_cluster LL_i39 (clustering/ exists; min_assemblies 3 chosen by s11b_consensus_check)
+2026-12-03T19:47:50Z [SKIP] s09_cluster G0032_i2 (clustering/ exists; min_assemblies 3 chosen by s11b_consensus_check)
+2026-12-03T19:47:50Z [SKIP] s09_cluster G0065_i2 (clustering/ exists; min_assemblies 3 chosen by s11b_consensus_check)
+2026-12-03T19:47:50Z [SKIP] s09_cluster G0393_i1 (clustering/ exists)
+2026-12-03T19:47:50Z [SKIP] s09_cluster G0333_i1 (clustering/ exists)
+2026-12-03T19:47:50Z [SKIP] s09_cluster G0361_i1 (clustering/ exists; min_assemblies 5 chosen by s11b_consensus_check)
+2026-12-03T19:47:50Z [SKIP] s09_cluster G0363_i4 (clustering/ exists)
+2026-12-03T19:47:50Z [SKIP] s09_cluster G0317_i1 (clustering/ exists; min_assemblies 3 chosen by s11b_consensus_check)
+2026-12-03T19:47:50Z [SKIP] s09_cluster G0411_i1 (clustering/ exists)
+2026-12-03T19:47:50Z [SKIP] s09_cluster Helper_anaerob (clustering/ exists)
+2026-12-03T19:47:50Z [SKIP] s09_cluster Helper_aerob (clustering/ exists; min_assemblies 3 chosen by s11b_consensus_check)
+2026-12-03T19:47:50Z [SKIP] s09_cluster T002_E_coli (clustering/ exists)
+2026-12-03T19:47:50Z [SKIP] s09_cluster T112_E_coli (clustering/ exists)
+2026-12-03T19:47:50Z [SKIP] s09_cluster T150_E_coli (clustering/ exists)
+2026-12-03T19:47:50Z [SKIP] s09_cluster Copy_Cutter_Epi400 (clustering/ exists)
+2026-12-03T19:47:50Z [SKIP] s09_cluster ElectroMAX_St614 (clustering/ exists)
+2026-12-03T19:47:50Z [DONE] s09_cluster stage finished successfully
+2026-12-03T19:48:18Z [OK] s11b_consensus_check consensus checks: 24 samples, CheckM2 needed for 0 consensus genomes
+2026-12-03T19:48:19Z [SKIP] s11b_consensus_check G0075_i4 (searched before: keep)
+2026-12-03T19:48:19Z [SKIP] s11b_consensus_check G0174_i2 (searched before: keep)
+2026-12-03T19:48:19Z [SKIP] s11b_consensus_check V356_i4 (searched before: keep)
+2026-12-03T19:48:19Z [SKIP] s11b_consensus_check G0416_i3 (searched before: keep)
+2026-12-03T19:48:19Z [SKIP] s11b_consensus_check G0391_i2 (searched before: keep)
+2026-12-03T19:48:19Z [SKIP] s11b_consensus_check LL_i39 (searched before: installed --min_assemblies 3)
+2026-12-03T19:48:19Z [SKIP] s11b_consensus_check G0032_i2 (searched before: installed --min_assemblies 3)
+2026-12-03T19:48:19Z [SKIP] s11b_consensus_check G0065_i2 (searched before: installed --min_assemblies 3)
+2026-12-03T19:48:19Z [SKIP] s11b_consensus_check G0393_i1 (searched before: keep)
+2026-12-03T19:48:19Z [SKIP] s11b_consensus_check G0361_i1 (searched before: installed --min_assemblies 5)
+2026-12-03T19:48:19Z [SKIP] s11b_consensus_check G0317_i1 (searched before: installed --min_assemblies 3)
+2026-12-03T19:48:19Z [SKIP] s11b_consensus_check Helper_aerob (searched before: installed --min_assemblies 3)
+2026-12-03T19:48:19Z [OK] s11b_consensus_check consensus checks: no sample needs a lower cluster minimum
+2026-12-03T19:48:19Z [WARN] s11b_consensus_check G0354_i4: consensus has 241 unitigs (more than consensus_max_unitigs 100). See README, Consensus checks and the cluster minimum
+2026-12-03T19:48:19Z [WARN] s11b_consensus_check G0393_i1: consensus has 385 unitigs (more than consensus_max_unitigs 100). See README, Consensus checks and the cluster minimum
+2026-12-03T19:48:19Z [WARN] s11b_consensus_check G0393_i1: consensus is 86.21 % complete, 0.02 % contamination (CheckM2; below consensus_min_completeness 90); no lower --min_assemblies was acceptable (/ebio/abt3_scratch/jmarsh/software/science/recluster/ms/run/min_search/G0393_i1/candidates.tsv)
+2026-12-03T19:48:19Z [WARN] s11b_consensus_check G0317_i1: consensus has 157 unitigs (more than consensus_max_unitigs 100). See README, Consensus checks and the cluster minimum
+2026-12-03T19:48:19Z [WARN] s11b_consensus_check Helper_aerob: 35069 bp of the consensus are in more than one contig (3 pairs of contigs; largest 124+33: 21059 bp). See README, Consensus checks and the cluster minimum
+2026-12-03T19:48:19Z [WARN] s11b_consensus_check Helper_aerob: consensus has 157 unitigs (more than consensus_max_unitigs 100). See README, Consensus checks and the cluster minimum
+2026-12-03T19:48:19Z [OK] s11b_consensus_check consensus checks: 24 samples; 0 consensus genomes replaced (none); table /ebio/abt3_scratch/jmarsh/software/science/recluster/ms/run/min_search/summary.tsv
+2026-12-03T19:48:19Z [DONE] s11b_consensus_check stage finished successfully
+2026-12-03T19:48:49Z [START] s12_collect 
+2026-12-03T19:48:49Z [OK] s12_collect G0075_i4 collected from /ebio/abt3_scratch/jmarsh/software/science/recluster/ms/run/autocycler/G0075_i4/consensus_assembly.fasta
+2026-12-03T19:48:51Z [WARN] s12_collect G0075_i4: consensus is 211180 bp in 1 contigs, 10.6 % of genome_length 2000000; Autocycler passed 1 of 340 clusters with min_assemblies 6 (automatic, 24 assemblies); longest failed clusters (median length, assemblies): 775164 bp in 1, 701648 bp in 1, 680267 bp in 1; s11b_consensus_check found no acceptable lower minimum (/ebio/abt3_scratch/jmarsh/software/science/recluster/ms/run/min_search/G0075_i4/candidates.tsv). See README, Consensus smaller than the genome
+2026-12-03T19:48:51Z [OK] s12_collect G0174_i2 collected from /ebio/abt3_scratch/jmarsh/software/science/recluster/ms/run/autocycler/G0174_i2/consensus_assembly.fasta
+2026-12-03T19:48:55Z [WARN] s12_collect G0174_i2: consensus is 191923 bp in 1 contigs, 9.6 % of genome_length 2000000; Autocycler passed 1 of 227 clusters with min_assemblies 6 (automatic, 25 assemblies); longest failed clusters (median length, assemblies): 1762927 bp in 2, 1651185 bp in 1, 1173266 bp in 2; s11b_consensus_check found no acceptable lower minimum (/ebio/abt3_scratch/jmarsh/software/science/recluster/ms/run/min_search/G0174_i2/candidates.tsv). See README, Consensus smaller than the genome
+2026-12-03T19:48:55Z [OK] s12_collect V356_i4 collected from /ebio/abt3_scratch/jmarsh/software/science/recluster/ms/run/autocycler/V356_i4/consensus_assembly.fasta
+2026-12-03T19:48:59Z [WARN] s12_collect V356_i4: consensus is 206552 bp in 50 contigs, 11.5 % of genome_length 1800000; Autocycler passed 1 of 305 clusters with min_assemblies 6 (automatic, 24 assemblies); longest failed clusters (median length, assemblies): 1685253 bp in 2, 1357013 bp in 1, 1145527 bp in 2; s11b_consensus_check found no acceptable lower minimum (/ebio/abt3_scratch/jmarsh/software/science/recluster/ms/run/min_search/V356_i4/candidates.tsv). See README, Consensus smaller than the genome
+2026-12-03T19:48:59Z [OK] s12_collect G0416_i3 collected from /ebio/abt3_scratch/jmarsh/software/science/recluster/ms/run/autocycler/G0416_i3/consensus_assembly.fasta
+2026-12-03T19:49:01Z [WARN] s12_collect G0416_i3: consensus is 187576 bp in 1 contigs, 9.4 % of genome_length 2000000; Autocycler passed 1 of 270 clusters with min_assemblies 6 (automatic, 24 assemblies); longest failed clusters (median length, assemblies): 837086 bp in 2, 755645 bp in 2, 689613 bp in 1; s11b_consensus_check found no acceptable lower minimum (/ebio/abt3_scratch/jmarsh/software/science/recluster/ms/run/min_search/G0416_i3/candidates.tsv). See README, Consensus smaller than the genome
+2026-12-03T19:49:01Z [OK] s12_collect G0349_i1 collected from /ebio/abt3_scratch/jmarsh/software/science/recluster/ms/run/autocycler/G0349_i1/consensus_assembly.fasta
+2026-12-03T19:49:01Z [OK] s12_collect G0354_i4 collected from /ebio/abt3_scratch/jmarsh/software/science/recluster/ms/run/autocycler/G0354_i4/consensus_assembly.fasta
+2026-12-03T19:49:01Z [OK] s12_collect G0380_i2 collected from /ebio/abt3_scratch/jmarsh/software/science/recluster/ms/run/autocycler/G0380_i2/consensus_assembly.fasta
+2026-12-03T19:49:01Z [OK] s12_collect G0391_i2 collected from /ebio/abt3_scratch/jmarsh/software/science/recluster/ms/run/autocycler/G0391_i2/consensus_assembly.fasta
+2026-12-03T19:49:04Z [WARN] s12_collect G0391_i2: consensus is 246806 bp in 2 contigs, 12.3 % of genome_length 2000000; Autocycler passed 2 of 353 clusters with min_assemblies 6 (automatic, 25 assemblies); longest failed clusters (median length, assemblies): 936632 bp in 1, 651395 bp in 1, 627579 bp in 1; s11b_consensus_check found no acceptable lower minimum (/ebio/abt3_scratch/jmarsh/software/science/recluster/ms/run/min_search/G0391_i2/candidates.tsv). See README, Consensus smaller than the genome
+2026-12-03T19:49:04Z [OK] s12_collect LL_i39 collected from /ebio/abt3_scratch/jmarsh/software/science/recluster/ms/run/autocycler/LL_i39/consensus_assembly.fasta
+2026-12-03T19:49:04Z [OK] s12_collect G0032_i2 collected from /ebio/abt3_scratch/jmarsh/software/science/recluster/ms/run/autocycler/G0032_i2/consensus_assembly.fasta
+2026-12-03T19:49:04Z [OK] s12_collect G0065_i2 collected from /ebio/abt3_scratch/jmarsh/software/science/recluster/ms/run/autocycler/G0065_i2/consensus_assembly.fasta
+2026-12-03T19:49:04Z [OK] s12_collect G0393_i1 collected from /ebio/abt3_scratch/jmarsh/software/science/recluster/ms/run/autocycler/G0393_i1/consensus_assembly.fasta
+2026-12-03T19:49:04Z [OK] s12_collect G0333_i1 collected from /ebio/abt3_scratch/jmarsh/software/science/recluster/ms/run/autocycler/G0333_i1/consensus_assembly.fasta
+2026-12-03T19:49:04Z [OK] s12_collect G0361_i1 collected from /ebio/abt3_scratch/jmarsh/software/science/recluster/ms/run/autocycler/G0361_i1/consensus_assembly.fasta
+2026-12-03T19:49:04Z [OK] s12_collect G0363_i4 collected from /ebio/abt3_scratch/jmarsh/software/science/recluster/ms/run/autocycler/G0363_i4/consensus_assembly.fasta
+2026-12-03T19:49:04Z [OK] s12_collect G0317_i1 collected from /ebio/abt3_scratch/jmarsh/software/science/recluster/ms/run/autocycler/G0317_i1/consensus_assembly.fasta
+2026-12-03T19:49:04Z [OK] s12_collect G0411_i1 collected from /ebio/abt3_scratch/jmarsh/software/science/recluster/ms/run/autocycler/G0411_i1/consensus_assembly.fasta
+2026-12-03T19:49:04Z [OK] s12_collect Helper_anaerob collected from /ebio/abt3_scratch/jmarsh/software/science/recluster/ms/run/autocycler/Helper_anaerob/consensus_assembly.fasta
+2026-12-03T19:49:04Z [OK] s12_collect Helper_aerob collected from /ebio/abt3_scratch/jmarsh/software/science/recluster/ms/run/autocycler/Helper_aerob/consensus_assembly.fasta
+2026-12-03T19:49:04Z [OK] s12_collect T002_E_coli collected from /ebio/abt3_scratch/jmarsh/software/science/recluster/ms/run/autocycler/T002_E_coli/consensus_assembly.fasta
+2026-12-03T19:49:04Z [OK] s12_collect T112_E_coli collected from /ebio/abt3_scratch/jmarsh/software/science/recluster/ms/run/autocycler/T112_E_coli/consensus_assembly.fasta
+2026-12-03T19:49:04Z [OK] s12_collect T150_E_coli collected from /ebio/abt3_scratch/jmarsh/software/science/recluster/ms/run/autocycler/T150_E_coli/consensus_assembly.fasta
+2026-12-03T19:49:05Z [OK] s12_collect Copy_Cutter_Epi400 collected from /ebio/abt3_scratch/jmarsh/software/science/recluster/ms/run/autocycler/Copy_Cutter_Epi400/consensus_assembly.fasta
+2026-12-03T19:49:05Z [OK] s12_collect ElectroMAX_St614 collected from /ebio/abt3_scratch/jmarsh/software/science/recluster/ms/run/autocycler/ElectroMAX_St614/consensus_assembly.fasta
+2026-12-03T19:49:05Z [DONE] s12_collect stage finished successfully

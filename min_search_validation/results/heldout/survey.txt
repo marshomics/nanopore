@@ -1,0 +1,21 @@
+RUN /ebio/abt3_scratch/jmarsh/nanopore/meghna_june/output
+S	BW29427_SC_ara_C03	clustering=y	assemblies=32	genome_size=4713442	consensus_bp=4738742	contigs=272	checkm2=100.0/0.32
+S	BW29427_Wtara_C01	clustering=y	assemblies=32	genome_size=4713442	consensus_bp=4923318	contigs=440	checkm2=100.0/2.67
+S	SCS110_SC_ara_C4	clustering=y	assemblies=31	genome_size=4713442	consensus_bp=4756248	contigs=3	checkm2=100.0/0.11
+S	SCS110_Wtara_C01	clustering=y	assemblies=31	genome_size=4713442	consensus_bp=4722486	contigs=2	checkm2=100.0/0.11
+RUN /ebio/abt3_scratch/jmarsh/nanopore/no_sample_id/output
+S	B4_no1	clustering=y	assemblies=31	genome_size=3500000	consensus_bp=3625485	contigs=2	checkm2=100.0/0.52
+S	B4_no2	clustering=y	assemblies=31	genome_size=3500000	consensus_bp=3625484	contigs=2	checkm2=100.0/0.58
+S	B4_no3	clustering=y	assemblies=29	genome_size=3500000	consensus_bp=3625484	contigs=2	checkm2=99.99/1.95
+S	B4_no4	clustering=y	assemblies=29	genome_size=3500000	consensus_bp=3625483	contigs=2	checkm2=100.0/0.52
+S	M_millerae_c1	clustering=y	assemblies=32	genome_size=2700000	consensus_bp=2579779	contigs=426	checkm2=93.78/0.6
+S	M_millerae_c2	clustering=y	assemblies=32	genome_size=2700000	consensus_bp=2818901	contigs=7	checkm2=99.96/0.86
+S	M_wolinii_c1	clustering=y	assemblies=28	genome_size=2000000	consensus_bp=2067572	contigs=1	checkm2=99.92/0.35
+S	M_wolinii_c2	clustering=y	assemblies=28	genome_size=2000000	consensus_bp=2067565	contigs=1	checkm2=99.87/0.2
+RUN /ebio/abt3_scratch/jmarsh/nanopore/20261012_cm_conjugation/no_sample_id/output
+S	Cminuta01	clustering=y	assemblies=29	genome_size=2969292	consensus_bp=2944442	contigs=1	checkm2=99.99/0.13
+S	Cminuta02	clustering=y	assemblies=29	genome_size=2969292	consensus_bp=2944442	contigs=1	checkm2=99.99/0.14
+S	Tube14_T002_conj	clustering=y	assemblies=29	genome_size=1788725	consensus_bp=1788724	contigs=1	checkm2=99.92/0.14
+S	Tube15_T002_conj	clustering=y	assemblies=29	genome_size=1788725	consensus_bp=1788726	contigs=1	checkm2=99.92/0.14
+RUN /ebio/abt3_scratch/jmarsh/nanopore/20261020_Jan_Conjugation/output
+RUN /ebio/abt3_scratch/jmarsh/nanopore/20261020_Jan_Conjugation/output2

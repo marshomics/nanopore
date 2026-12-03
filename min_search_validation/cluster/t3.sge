@@ -1,0 +1,17 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -o t3.log
+#$ -pe parallel 8
+#$ -l h_vmem=4G,h_rt=3:00:00
+W=/ebio/abt3_scratch/jmarsh/software/science/recluster
+echo "START $(date -u +%FT%TZ) $(hostname)"
+bash $W/scripts/fingerprint2.sh before_t3
+/tmp/global2/jmarsh/code/conda_envs/nanopore/bin/python $W/scripts/t3.py ms3 B
+echo "PART B rc=$?"
+/tmp/global2/jmarsh/code/conda_envs/nanopore/bin/python $W/scripts/t3.py ms3 A
+echo "PART A rc=$?"
+bash $W/scripts/fingerprint2.sh after_t3
+cmp -s $W/evidence2/fp_before_t3.tsv $W/evidence2/fp_after_t3.tsv && echo FP_UNCHANGED || echo FP_CHANGED
+echo "END $(date -u +%FT%TZ)"

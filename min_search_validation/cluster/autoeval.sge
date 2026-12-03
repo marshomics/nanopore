@@ -1,0 +1,15 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -o autoeval.$TASK_ID.log
+#$ -pe parallel 2
+#$ -l h_vmem=8G,h_rt=6:00:00
+#$ -t 1-24
+# one December-run isolate per task (autoeval.py); the sample list is the samplesheet's sample column
+W=/ebio/abt3_scratch/jmarsh/software/science/recluster
+S=$(tr -d '\r' < /ebio/abt3_scratch/<user>/software/metadata_tables/Nanopore_20250430_Table.tsv \
+    | awk -F'\t' 'NR==1 {for (i=1;i<=NF;i++) if ($i=="sample") c=i; next} NF {print $c}' | sed -n "${SGE_TASK_ID}p")
+echo "START $(date -u +%FT%TZ) $(hostname) task $SGE_TASK_ID sample $S"
+/tmp/global2/jmarsh/code/conda_envs/nanopore/bin/python $W/scripts/autoeval.py "$S"; rc=$?
+echo "END $(date -u +%FT%TZ) rc=$rc"

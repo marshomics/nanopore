@@ -1,0 +1,218 @@
+{
+ "sample": "Helper_anaerob",
+ "genome_length": 5000000,
+ "assemblies": 32,
+ "auto_min": 8,
+ "started": "2026-12-03T17:07:49Z",
+ "december": {
+  "bases": 5353610,
+  "contigs": 3,
+  "circular": 3,
+  "longest": 5198330,
+  "unitigs": 3,
+  "fully_resolved": true,
+  "pairs_sharing_5kb": 0,
+  "shared_5kb_bases": 0
+ },
+ "candidates": {
+  "2": {
+   "bases": 5353610,
+   "contigs": 3,
+   "circular": 3,
+   "longest": 5198330,
+   "unitigs": 3,
+   "fully_resolved": true,
+   "pairs_sharing_5kb": 0,
+   "shared_5kb_bases": 0,
+   "cluster_rc": 0,
+   "combine_rc": 0,
+   "passing_clusters": [
+    [
+     19,
+     5198331
+    ],
+    [
+     32,
+     150113
+    ],
+    [
+     17,
+     5167
+    ]
+   ],
+   "seconds": 53
+  },
+  "3": {
+   "bases": 5353610,
+   "contigs": 3,
+   "circular": 3,
+   "longest": 5198330,
+   "unitigs": 3,
+   "fully_resolved": true,
+   "pairs_sharing_5kb": 0,
+   "shared_5kb_bases": 0,
+   "cluster_rc": 0,
+   "combine_rc": 0,
+   "passing_clusters": [
+    [
+     19,
+     5198331
+    ],
+    [
+     32,
+     150113
+    ],
+    [
+     17,
+     5167
+    ]
+   ],
+   "seconds": 50
+  },
+  "4": {
+   "bases": 5353610,
+   "contigs": 3,
+   "circular": 3,
+   "longest": 5198330,
+   "unitigs": 3,
+   "fully_resolved": true,
+   "pairs_sharing_5kb": 0,
+   "shared_5kb_bases": 0,
+   "cluster_rc": 0,
+   "combine_rc": 0,
+   "passing_clusters": [
+    [
+     19,
+     5198331
+    ],
+    [
+     32,
+     150113
+    ],
+    [
+     17,
+     5167
+    ]
+   ],
+   "seconds": 50
+  },
+  "5": {
+   "bases": 5353610,
+   "contigs": 3,
+   "circular": 3,
+   "longest": 5198330,
+   "unitigs": 3,
+   "fully_resolved": true,
+   "pairs_sharing_5kb": 0,
+   "shared_5kb_bases": 0,
+   "cluster_rc": 0,
+   "combine_rc": 0,
+   "passing_clusters": [
+    [
+     19,
+     5198331
+    ],
+    [
+     32,
+     150113
+    ],
+    [
+     17,
+     5167
+    ]
+   ],
+   "seconds": 53
+  },
+  "6": {
+   "bases": 5353610,
+   "contigs": 3,
+   "circular": 3,
+   "longest": 5198330,
+   "unitigs": 3,
+   "fully_resolved": true,
+   "pairs_sharing_5kb": 0,
+   "shared_5kb_bases": 0,
+   "cluster_rc": 0,
+   "combine_rc": 0,
+   "passing_clusters": [
+    [
+     19,
+     5198331
+    ],
+    [
+     32,
+     150113
+    ],
+    [
+     17,
+     5167
+    ]
+   ],
+   "seconds": 51
+  },
+  "7": {
+   "bases": 5353610,
+   "contigs": 3,
+   "circular": 3,
+   "longest": 5198330,
+   "unitigs": 3,
+   "fully_resolved": true,
+   "pairs_sharing_5kb": 0,
+   "shared_5kb_bases": 0,
+   "cluster_rc": 0,
+   "combine_rc": 0,
+   "passing_clusters": [
+    [
+     19,
+     5198331
+    ],
+    [
+     32,
+     150113
+    ],
+    [
+     17,
+     5167
+    ]
+   ],
+   "seconds": 52
+  },
+  "8": {
+   "bases": 5353610,
+   "contigs": 3,
+   "circular": 3,
+   "longest": 5198330,
+   "unitigs": 3,
+   "fully_resolved": true,
+   "pairs_sharing_5kb": 0,
+   "shared_5kb_bases": 0,
+   "cluster_rc": 0,
+   "combine_rc": 0,
+   "passing_clusters": [
+    [
+     19,
+     5198331
+    ],
+    [
+     32,
+     150113
+    ],
+    [
+     17,
+     5167
+    ]
+   ],
+   "seconds": 65
+  }
+ },
+ "reads": {
+  "reads": 284354,
+  "bases": 1212277256,
+  "n50": 7401,
+  "depth": 242.5,
+  "depth_ge10kb": 87.3,
+  "depth_ge20kb": 18.6,
+  "longest": 54831
+ },
+ "finished": "2026-12-03T17:14:10Z"
+}

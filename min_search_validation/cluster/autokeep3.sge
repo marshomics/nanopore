@@ -1,0 +1,25 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -o autokeep3.$TASK_ID.log
+#$ -pe parallel 2
+#$ -l h_vmem=8G,h_rt=2:00:00
+#$ -t 1-13
+# Rebuild every --min_assemblies candidate below the automatic one (autokeep2.py, same commands as autoeval.py) for the
+# 11 isolates whose default consensus is < 0.5 x genome_length and the two fragmented ones (G0354_i4, G0393_i1).
+# Writes only under /ebio/abt3_scratch/jmarsh/software/science/recluster/autoeval/keep3/<sample>.
+set -u
+W=/ebio/abt3_scratch/jmarsh/software/science/recluster
+PY=/tmp/global2/jmarsh/code/conda_envs/nanopore/bin/python
+SAMPLES=(G0361_i1 G0032_i2 G0317_i1 G0065_i2 G0416_i3 G0174_i2 G0075_i4 V356_i4 G0391_i2 LL_i39 Helper_aerob G0354_i4 G0393_i1)
+S=${SAMPLES[$((SGE_TASK_ID - 1))]}
+AUTO=$($PY -c "import json; print(json.load(open('$W/autoeval/$S.json'))['auto_min'])")
+CANDS=$(seq 2 $((AUTO - 1)) | sed "s/^/$S:/" | tr '\n' ' ')
+echo "START $(date -u +%FT%TZ) $(hostname) $S auto=$AUTO candidates=$CANDS"
+mkdir -p $W/autoeval/keep3
+$PY $W/scripts/autokeep2.py keep3/$S $CANDS
+rc=$?
+# (The run of 3 December used `echo "END $(date ...) rc=$?"`, which reports the status of date, not of the Python
+#  step; completion of all 13 tasks was checked instead by autokeep2.py's final INPUTS line and the 64 FASTA files.)
+echo "END $(date -u +%FT%TZ) rc=$rc"

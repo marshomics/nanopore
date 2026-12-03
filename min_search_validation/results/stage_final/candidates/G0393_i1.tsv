@@ -1,0 +1,6 @@
+min_assemblies	bases	fraction_of_genome_length	contigs	circular	longest	n50	unitigs	fully_resolved	shared_bp	completeness	contamination	score	acceptable	reason	chosen	build_seconds
+6	605653	0.303	139	0	556552	556552	139	false	0	22.02	0.24		False	completeness 22.02 < 90	False	24
+5	236161	0.118	6	0	233951	233951	6	false	0	11.89	0.0		False	completeness 11.89 < 90	False	34
+4	2302716	1.151	220	0	1515895	1515895	220	false	6450	99.97	2.25		False	contamination 2.25 > 1	False	43
+3	2658227	1.329	98	0	1550170	1550170	98	false	8336	100.0	13.46		False	contamination 13.46 > 1	False	92
+2	3756335	1.878	83	0	1550170	569953	83	false	304777	100.0	40.33		False	contamination 40.33 > 1	False	165

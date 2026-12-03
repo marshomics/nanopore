@@ -1,0 +1,18 @@
+== LL_i39: consensus 1917671 bp in 44 contigs (longest 1514808), stamp 3, CheckM2 99.77/0.32, GTDB-Tk d__Archaea;p__Methanobacteriota;c__Methanobacteria;o__Methanobacteriales;f__Methanobacteriaceae;g__Methanobrevibacter_A;s__Methanobrevibacter_A smithii_A, CDS 1810, bins ['LL_i39_bin.1.fa']
+   LL_i39_bin.1: CheckM2 45.08/0.94 d__Bacteria;p__Spirochaetota;c__Spirochaetia;o__Sphaerochaetales;f__Sphaerochaetaceae;g__Sphaerochaeta;s__
+PASS LL_i39: consensus 1917671 bp, stamp 3, CheckM2 99.77/0.32
+PASS LL_i39: no s12 size WARN
+PASS LL_i39: annotated (1810 CDS) and MIJAMP output present
+== G0317_i1: consensus 2018135 bp in 157 contigs (longest 710370), stamp 3, CheckM2 99.82/0.41, GTDB-Tk d__Archaea;p__Methanobacteriota;c__Methanobacteria;o__Methanobacteriales;f__Methanobacteriaceae;g__Methanobrevibacter_A;s__Methanobrevibacter_A smithii_A, CDS 1856, bins []
+   WARN s15_bin G0317_i1: metabat2 rc=139
+PASS G0317_i1: consensus 2018135 bp, stamp 3, CheckM2 99.82/0.41
+PASS G0317_i1: no s12 size WARN
+PASS G0317_i1: annotated (1856 CDS) and MIJAMP output present
+== Helper_aerob: consensus 5352609 bp in 157 contigs (longest 885399), stamp 3, CheckM2 100.0/0.74, GTDB-Tk d__Bacteria;p__Pseudomonadota;c__Gammaproteobacteria;o__Enterobacterales;f__Enterobacteriaceae;g__Escherichia;s__Escherichia coli, CDS 5075, bins []
+   WARN s14_meta_assemble Helper_aerob: flye --meta rc=1 (assembly may be empty)
+PASS Helper_aerob: consensus 5352609 bp, stamp 3, CheckM2 100.0/0.74
+PASS Helper_aerob: no s12 size WARN
+PASS Helper_aerob: annotated (5075 CDS) and MIJAMP output present
+PASS every stage s09-s21 finished
+stages not "finished successfully": {'s14_meta_assemble': 'finished with 1 per-sample failures', 's15_bin': 'finished with 1 per-sample failures'}
+TOTAL 10/10

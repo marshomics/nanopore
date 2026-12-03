@@ -1,0 +1,19 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -o autokeep3_checkm2.log
+#$ -pe parallel 8
+#$ -l h_vmem=16G,h_rt=3:00:00
+# CheckM2 on every candidate rebuilt by autokeep3.sge (only the <sample>_m<n>.fasta files).
+set -u
+K=/ebio/abt3_scratch/jmarsh/software/science/recluster/autoeval/keep3
+export PATH=/tmp/global2/jmarsh/code/conda_envs/checkm2/bin:$PATH
+export CHECKM2DB=/ebio/abt3_scratch/jmarsh/checkm2/db/CheckM2_database/uniref100.KO.1.dmnd
+echo "START $(date -u +%FT%TZ) $(hostname) $(checkm2 --version 2>&1 | tail -1)"
+rm -rf $K/all && mkdir -p $K/all
+for f in $K/*/in/*_m*.fasta; do cp "$f" $K/all/; done
+echo "INPUTS $(ls $K/all | wc -l)"
+checkm2 predict --threads 8 --input $K/all --output-directory $K/checkm2 --force --extension fasta > $K/checkm2.log 2>&1
+echo "CHECKM2 rc=$?"
+echo "END $(date -u +%FT%TZ)"

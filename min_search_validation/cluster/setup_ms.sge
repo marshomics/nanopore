@@ -1,0 +1,14 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -o setup_ms.log
+#$ -pe parallel 2
+#$ -l h_vmem=4G,h_rt=2:00:00
+W=/ebio/abt3_scratch/jmarsh/software/science/recluster
+echo "START $(date -u +%FT%TZ) $(hostname)"
+bash $W/scripts/fingerprint2.sh before_ms
+/tmp/global2/jmarsh/code/conda_envs/nanopore/bin/python $W/scripts/setup_ms.py ms1
+rc=$?
+echo "SETUP rc=$rc"
+echo "END $(date -u +%FT%TZ)"

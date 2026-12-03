@@ -1,0 +1,27 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -o helpercheck.log
+#$ -pe parallel 4
+#$ -l h_vmem=4G,h_rt=1:00:00
+# Align every Helper_aerob candidate (keep3) and its December consensus to a copy of Helper_anaerob's December
+# consensus (complete, CheckM2 100/0.77), to see whether the two are one strain and which candidate covers it once.
+# Writes only under /ebio/abt3_scratch/jmarsh/software/science/recluster/autoeval/helper.
+set -u
+W=/ebio/abt3_scratch/jmarsh/software/science/recluster
+R=/ebio/abt3_scratch/<user>/output/20250430_1510
+MM=/tmp/global2/jmarsh/code/conda_envs/mmseqs/bin/minimap2
+H=$W/autoeval/helper
+rm -rf $H && mkdir -p $H
+cp $R/consensus/Helper_anaerob.fasta $H/ref.fasta
+cp $R/consensus/Helper_aerob.fasta $H/Helper_aerob_december.fasta
+cp $W/autoeval/keep3/Helper_aerob/in/Helper_aerob_m*.fasta $H/
+echo "START $(date -u +%FT%TZ) $(hostname) $($MM --version)"
+for f in $H/Helper_aerob_*.fasta; do
+    b=$(basename $f .fasta)
+    $MM -t 4 -x asm5 -c $H/ref.fasta $f > $H/$b.paf 2> /dev/null
+    echo "PAF $b $(wc -l < $H/$b.paf)"
+done
+grep -c '>' $H/ref.fasta | sed 's/^/REF_SEQS /'
+echo "END $(date -u +%FT%TZ)"

@@ -1,0 +1,5 @@
+PASS summary.tsv has the 16 samples
+PASS no sample searched or replaced
+PASS the autocycler folders are unchanged
+PASS CheckM2 of the 16 consensus genomes equals each run's own s17 value
+TOTAL 4/4

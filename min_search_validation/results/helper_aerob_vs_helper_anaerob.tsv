@@ -1,0 +1,8 @@
+query	ref_covered_%	ref_covered_2x_%	chromosome_covered_%	plasmid150k_covered_%	identity	query_bp_aligned
+Helper_aerob_december	31.55	0.0	29.51	100.0	1.0	1689196
+Helper_aerob_m2	98.9	1.85	98.87	100.0	0.99959	5391912
+Helper_aerob_m3	99.07	0.77	99.04	100.0	0.99993	5345212
+Helper_aerob_m4	91.71	0.18	91.46	100.0	0.99998	4916581
+Helper_aerob_m5	78.29	0.38	77.64	100.0	0.99972	4202614
+Helper_aerob_m6	59.5	0.07	58.29	100.0	0.99998	3189266
+Helper_aerob_m7	21.2	0.0	18.85	100.0	1.0	1135143

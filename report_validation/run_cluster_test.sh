@@ -87,5 +87,7 @@ $PY $V/check_report.py --run runR --samplesheet $SS --long-counts results/long_c
 $PY $V/check_report.py --run nosid --samplesheet $SSN --out results/check_nosid.tsv
 $PY $V/check_report.py --run runRp --samplesheet $SS --long-counts results/long_counts_awk.tsv --out results/check_runRp.tsv
 $PYR $V/test_report_unit.py tree_new/generate_pipeline.py
-$PY $V/report_stats.py before/report.html runR/reports/report.html nosid/reports/report.html runRp/reports/report.html \
+# R's own report.html is only read; its path is written with <user>
+$PY $V/report_stats.py $R/reports/report.html before/report.html runR/reports/report.html nosid/reports/report.html \
+    runRp/reports/report.html | sed 's#^/ebio/abt3_scratch/[^/]*/output/#/ebio/abt3_scratch/<user>/output/#' \
     > results/report_stats.tsv

@@ -12,8 +12,9 @@ and compared with the report's tables and TSV files:
                finished and attempted (autocycler/assemblies markers)
   taxonomy     samples whose GTDB-Tk genus differs from the samplesheet
   bins         bins per sample (metrics.tsv)
-  variation    SV mixtures, SNV self calls, minority sites outside groups that change a protein, called
-               invertons, each per sample from the stage's files
+  variation    SV mixtures, SNV self calls (and their median), minority sites outside groups that change a
+               protein, called invertons, each per sample from the stage's files; the assembly differences
+               without a call of near-identical pairs (at most 25 calls)
   warnings     WARN/FAIL/SCAN events of the latest attempt of each stage, counted from the log backwards
   stages       the optional stages named as not enabled in the overview against the --<stage>-dir arguments
                of submit_scripts/s20_report.sh (s12b, s18b-s18e)
@@ -138,6 +139,14 @@ def fasta(p):
 
 def as_int(v):
     return int(v.replace(",", "")) if v not in ("", "—", None) else None
+
+
+def as_num(v):
+    """A number from a TSV cell; None for '', NA and other text."""
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return None
 
 
 def main():
@@ -286,6 +295,21 @@ def main():
                 if r["kind"] == "self":
                     check("variation", f"{r['sample']}: SNV self calls", int(r["n_calls"]),
                           as_int(V.get(r["sample"], {}).get("self calls")))
+            selfv = sorted(int(as_num(r.get("n_calls"))) for r in comps
+                           if r["kind"] == "self" and as_num(r.get("n_calls")) is not None)
+            if selfv:
+                mid = len(selfv) // 2
+                med = selfv[mid] if len(selfv) % 2 else (selfv[mid - 1] + selfv[mid]) / 2
+                m = re.search(r"median ([\d.]+) per sample", html)
+                check("variation", "SNV self calls: median per sample in the lead", f"{med:g}", m.group(1) if m else None)
+            text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", html))
+            for r in comps:
+                k = int(as_num(r.get("assembly_diffs_without_call")) or 0)
+                if r["kind"] != "self" and (as_num(r.get("n_calls")) or 0) <= 25 and k:
+                    pat = (rf"{re.escape(r['sample'])} vs {re.escape(r['reference'])}: [^;]*?, and {k} differences "
+                           r"between the two assemblies without a call")
+                    check("variation", f"{r['sample']} vs {r['reference']}: assembly differences without a call "
+                          "named as such", True, bool(re.search(pat, text)))
         for s in samples:
             sp = run / "minor" / s / "sites.tsv"
             if sp.is_file():

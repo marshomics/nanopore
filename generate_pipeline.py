@@ -6558,17 +6558,20 @@ def snv_section(R, d):
                  f" ({R.fint(r.get('n_coding_change'))} protein-changing)")
             k = R.num(r.get("assembly_diffs_without_call")) or 0
             if k:
-                t += f", and {int(k)} differences between the two assemblies that no read supports"
+                t += f", and {int(k)} differences between the two assemblies without a call"
             return t
+        any_k = any((R.num(r.get("assembly_diffs_without_call")) or 0) > 0 for r in near)
         R.finding(f"Near-identical samples (s18c, at most {NOTABLE_MAX_CALLS} calls): "
-                  + "; ".join(pair_text(r) for r in near) + ".", 65)
+                  + "; ".join(pair_text(r) for r in near) + "."
+                  + (" An assembly difference without a call is a site to inspect: no PASS call was made there, "
+                     "which does not mean that no read supports it." if any_k else ""), 65)
     if high:
         R.finding(f"Residual consensus errors (s18c, reads against their own main assembly; at least "
                   f"{SELF_MIN_CALLS} calls and more than {SELF_CALLS_PER_MB} per Mb): "
                   + ", ".join(f"{R.esc(s)} {n} calls" for s, n, _ in sorted(high, key=lambda t: -t[2])) + ".", 45)
     vals = [v["self calls"] for v in per.values() if v["self calls"] is not None]
     lead = (f"{R.plural(len(selfc), 'self comparison')} (reads against their own main assembly: residual consensus "
-            f"errors; median {int(pd.Series(vals).median()) if vals else 0} per sample"
+            f"errors; median {float(pd.Series(vals).median()) if vals else 0:g} per sample"
             + (f"; more than {SELF_CALLS_PER_MB} per Mb in {R.esc(R.names([h[0] for h in high]))}" if high else "")
             + f") and {R.plural(len(other), 'comparison')} between near-identical samples or with reference genomes"
             + (f"; {len(notable)} protein-changing calls in the pairs with at most {NOTABLE_MAX_CALLS} calls "

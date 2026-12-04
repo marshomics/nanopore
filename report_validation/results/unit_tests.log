@@ -1,14 +1,14 @@
 PASS  count_fastq equals a direct computation
 PASS  count_fastq on an empty file
-read lengths of A counted from /ebio/abt3_scratch/jmarsh/tmp/report_unit_cvm1io8b/run/fastq_filtered/A.fastq in 0 s
+read lengths of A counted from /ebio/abt3_scratch/jmarsh/tmp/report_unit_gmtw2aej/run/fastq_filtered/A.fastq in 0 s
 PASS  read_stats: FASTQ counted when no other source
 PASS  read_stats: s04 + s05 files used without reading the FASTQ
 PASS  read_stats: s05 only gives reads, bases, N50 and no long-read bases
 PASS  read_stats: nothing at all
 PASS  read_stats: cache used while the FASTQ is unchanged
-read lengths of A counted from /ebio/abt3_scratch/jmarsh/tmp/report_unit_cvm1io8b/run/fastq_filtered/A.fastq in 0 s
+read lengths of A counted from /ebio/abt3_scratch/jmarsh/tmp/report_unit_gmtw2aej/run/fastq_filtered/A.fastq in 0 s
 PASS  read_stats: a changed FASTQ is counted again
-read lengths of A counted from /ebio/abt3_scratch/jmarsh/tmp/report_unit_cvm1io8b/run/fastq_filtered/A.fastq in 0 s
+read lengths of A counted from /ebio/abt3_scratch/jmarsh/tmp/report_unit_gmtw2aej/run/fastq_filtered/A.fastq in 0 s
 PASS  read_stats: another read_long_length is counted again
 PASS  latest_warnings: only the latest attempt; copies ignored; s20 left out
 PASS  latest_warnings: a stage without DONE or FAIL is reported

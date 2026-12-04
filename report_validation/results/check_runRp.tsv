@@ -248,6 +248,10 @@ variation	T112_E_coli: SNV self calls	0	0	PASS
 variation	T150_E_coli: SNV self calls	1	1	PASS
 variation	Copy_Cutter_Epi400: SNV self calls	0	0	PASS
 variation	ElectroMAX_St614: SNV self calls	0	0	PASS
+variation	SNV self calls: median per sample in the lead	1.5	1.5	PASS
+variation	G0032_i2 vs G0349_i1: assembly differences without a call named as such	True	True	PASS
+variation	G0411_i1 vs G0349_i1: assembly differences without a call named as such	True	True	PASS
+variation	Helper_aerob vs Helper_anaerob: assembly differences without a call named as such	True	True	PASS
 variation	G0075_i4: minority sites outside groups that change a protein	0	0	PASS
 variation	G0174_i2: minority sites outside groups that change a protein	0	0	PASS
 variation	V356_i4: minority sites outside groups that change a protein	0	0	PASS

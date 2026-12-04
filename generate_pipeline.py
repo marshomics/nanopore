@@ -40,7 +40,9 @@ Stages (each emits one SGE script unless noted)
   s11_combine        autocycler combine per sample
   s11b_consensus_check  checks of each consensus (size, shared sequence, unitigs,
                      CheckM2) and, with autocycler_min_search (default), a lower
-                     --min_assemblies where Autocycler's consensus failed
+                     --min_assemblies where Autocycler's consensus failed, or, when
+                     no minimum is acceptable (min_search_flye_fallback, default),
+                     a Flye assembly of all reads that passes the same rule
                      (min_search.py; README "Consensus checks and the cluster minimum")
   s12_collect        gather consensus_assembly.fasta -> consensus/<sample>.fasta
   s12b_polish        (polish_enabled) dorado polish --bacteria on each consensus,
@@ -321,6 +323,8 @@ def resolve_consensus_checks(cfg: dict) -> None:
     """The keys of s04's read length check and of s11b_consensus_check (README "Consensus checks and the cluster
     minimum", "Read length check"), checked and filled with their defaults before anything is written."""
     cfg["autocycler_min_search"] = resolve_bool(cfg.get("autocycler_min_search"), "autocycler_min_search", True)
+    cfg["min_search_flye_fallback"] = resolve_bool(cfg.get("min_search_flye_fallback"), "min_search_flye_fallback",
+                                                   True)
     cfg["consensus_min_completeness"] = resolve_number(cfg.get("consensus_min_completeness"),
                                                        "consensus_min_completeness", 90.0, 0, 100)
     cfg["min_search_max_contamination"] = resolve_number(cfg.get("min_search_max_contamination"),
@@ -2083,9 +2087,14 @@ def stage_consensus_check(cfg: dict, layout: Layout, samples: List[Sample], hold
     under consensus_min_fraction of genome_length, or under consensus_min_completeness, gets every lower
     --min_assemblies built on a copy of its assembly graph (min_search/<sample>/m<n>/), CheckM2 assesses those
     candidates, and the best acceptable one replaces Autocycler's consensus before s12 collects it (Autocycler's
-    own result is kept in min_search/<sample>/default/). Then the checks of every consensus are logged."""
+    own result is kept in min_search/<sample>/default/). With min_search_flye_fallback (default true), a searched
+    sample for which no minimum is acceptable gets a Flye assembly of all its filtered reads (conda_env_flye_meta;
+    again with --genome-size and --asm-coverage when Flye stops with "No disjointigs were assembled"), CheckM2
+    assesses it, and it replaces Autocycler's consensus when it passes the rule of the candidates
+    (min_search/<sample>/flye/). Then the checks of every consensus are logged."""
     name = "s11b_consensus_check"
     search = cfg["autocycler_min_search"]
+    fallback = search and cfg["min_search_flye_fallback"]
     if not MIN_SEARCH_ENGINE.is_file():
         raise SystemExit(f"pipeline_config.yaml (s11b_consensus_check): {MIN_SEARCH_ENGINE} is missing "
                          "(it ships next to generate_pipeline.py)")
@@ -2108,7 +2117,8 @@ def stage_consensus_check(cfg: dict, layout: Layout, samples: List[Sample], hold
             f"--min-completeness {cfg['consensus_min_completeness']:g} "
             f"--max-contamination {cfg['min_search_max_contamination']:g} "
             f"--min-gain {cfg['min_search_min_gain']:g} --tolerance {cfg['min_search_tolerance']:g} "
-            f"--shared-warn-bp {cfg['consensus_shared_warn_bp']} --max-unitigs {cfg['consensus_max_unitigs']}")
+            f"--shared-warn-bp {cfg['consensus_shared_warn_bp']} --max-unitigs {cfg['consensus_max_unitigs']}"
+            + (f" --reads-dir {layout.fastq_filtered}" if fallback else ""))
     body += textwrap.dedent(
         f"""
         MS={engine}
@@ -2118,10 +2128,10 @@ def stage_consensus_check(cfg: dict, layout: Layout, samples: List[Sample], hold
 
         # One phase of min_search.py: its events (lines "LEVEL<tab>message") go to pipeline.log as they come, its
         # own errors to $D/engine.log. Returns the phase's exit status (call it in an if).
-        ms_phase() {{  # phase [--search]
+        ms_phase() {{  # phase [--search [--flye-fallback]]
             local rc lvl msg
             set +e
-            python3 "$MS" "$1" {args} --minimap2 "$MM" --autocycler-bin "$(command -v autocycler || echo autocycler)" ${{2:-}} \\
+            python3 "$MS" "$1" {args} --minimap2 "$MM" --autocycler-bin "$(command -v autocycler || echo autocycler)" "${{@:2}}" \\
                 2>> "$D/engine.log" | while IFS=$'\\t' read -r lvl msg; do
                     case "$lvl" in
                         OK|SKIP|WARN) log_event "$lvl" "$msg" ;;
@@ -2172,17 +2182,56 @@ def stage_consensus_check(cfg: dict, layout: Layout, samples: List[Sample], hold
                 fi
             }}
 
-            if ms_phase phase1 --search; then
-                run_checkm2 "$D/checkm2_consensus/input" "$D/checkm2_consensus/output" "consensus genomes"
-                if ms_phase phase2 --search; then
-                    run_checkm2 "$D/checkm2_candidates/input" "$D/checkm2_candidates/output" "candidates"
-                    ms_phase phase3 --search || true
-                else
-                    ms_phase phase3 || true      # no search results to use: the checks only
-                fi
-            fi
             """
         )
+        if fallback:
+            env_fl = cfg["conda_env_flye_meta"]
+            body += textwrap.dedent(
+                f"""
+                # Flye in its env (conda_env_flye_meta) on all reads of the samples in $D/flye_plan.tsv (the samples for
+                # which no cluster minimum is acceptable); back to the autocycler env afterwards.
+                run_flye() {{
+                    local rc
+                    OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 mamba activate {env_fl}
+                    ms_phase flye --search --flye-fallback
+                    rc=$?
+                    OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 mamba activate {env_ac}
+                    return $rc
+                }}
+
+                if ms_phase phase1 --search --flye-fallback; then
+                    run_checkm2 "$D/checkm2_consensus/input" "$D/checkm2_consensus/output" "consensus genomes"
+                    if ms_phase phase2 --search --flye-fallback; then
+                        run_checkm2 "$D/checkm2_candidates/input" "$D/checkm2_candidates/output" "candidates"
+                        # phase3 writes flye_plan.tsv when no minimum is acceptable for a sample; phase4 then decides on
+                        # the Flye assemblies and makes the checks (README "Consensus checks and the cluster minimum")
+                        if ms_phase phase3 --search --flye-fallback && [ -s "$D/flye_plan.tsv" ]; then
+                            if run_flye; then
+                                run_checkm2 "$D/checkm2_flye/input" "$D/checkm2_flye/output" "Flye assemblies"
+                            fi
+                            ms_phase phase4 --search --flye-fallback || true
+                        fi
+                    else
+                        ms_phase phase3 || true      # no search results to use: the checks only
+                    fi
+                fi
+                """
+            )
+        else:
+            body += textwrap.dedent(
+                """
+                # min_search_flye_fallback: false, so Autocycler's minima only
+                if ms_phase phase1 --search; then
+                    run_checkm2 "$D/checkm2_consensus/input" "$D/checkm2_consensus/output" "consensus genomes"
+                    if ms_phase phase2 --search; then
+                        run_checkm2 "$D/checkm2_candidates/input" "$D/checkm2_candidates/output" "candidates"
+                        ms_phase phase3 --search || true
+                    else
+                        ms_phase phase3 || true      # no search results to use: the checks only
+                    fi
+                fi
+                """
+            )
     else:
         body += textwrap.dedent(
             """

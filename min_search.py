@@ -12,13 +12,22 @@ and CheckM2 in its own env between them:
   phase3  the candidates' CheckM2 values; per searched sample the decision (min_search/<sample>/candidates.tsv,
           decision.tsv), the chosen candidate installed in autocycler/<sample>/ (Autocycler's own result kept in
           min_search/<sample>/default/) unless consensus/<sample>.fasta was already collected; then the consensus
-          checks of every sample (min_search/summary.tsv).
+          checks of every sample (min_search/summary.tsv). With --flye-fallback, the samples for which no minimum
+          was acceptable go to min_search/flye_plan.tsv instead, and the checks wait for phase4.
+With --flye-fallback, and only when phase3 wrote min_search/flye_plan.tsv, two more phases follow:
+  flye    (in the env that has flye) Flye on all filtered reads of each planned sample, again with --genome-size and
+          --asm-coverage when Flye stops with "No disjointigs were assembled" (min_search/<sample>/flye/); the
+          CheckM2 inputs for the assemblies (min_search/checkm2_flye/input)
+  phase4  their CheckM2 values; per sample the same rule as for the candidates; an acceptable Flye assembly is
+          installed as autocycler/<sample>/consensus_assembly.* (Autocycler's consensus files kept in
+          min_search/<sample>/default/, its clustering left in place) unless consensus/<sample>.fasta was already
+          collected; then the consensus checks of every sample (min_search/summary.tsv).
 
 A sample is searched when its consensus is shorter than --fraction x genome_length or CheckM2 puts it below
 --min-completeness. A candidate is acceptable when its CheckM2 contamination is at most --max-contamination and its
 completeness at least --min-completeness and at least the default's plus --min-gain. Among acceptable candidates,
 those within --tolerance of the best completeness - 5 x contamination are compared by contiguity: fully resolved
-first, then fewer contigs, then the higher minimum.
+first, then fewer contigs, then the higher minimum. The Flye assembly is acceptable by the same rule.
 
 Every phase prints events as lines "<LEVEL>\\t<message>" (OK, SKIP, WARN) for the stage's log_event.
 Python 3.6 or newer, standard library only.
@@ -46,7 +55,14 @@ CAND_COLS = ["min_assemblies", "bases", "fraction_of_genome_length", "contigs", 
 SUMMARY_COLS = ["sample", "genome_length", "explicit_min", "auto_min", "searched", "reasons", "default_bases",
                 "default_completeness", "default_contamination", "decision", "chosen_min_assemblies", "installed",
                 "bases", "fraction_of_genome_length", "contigs", "circular", "unitigs", "fully_resolved", "shared_bp",
-                "completeness", "contamination", "warnings"]
+                "completeness", "contamination", "warnings", "method", "flye_run", "flye_bases", "flye_contigs",
+                "flye_circular", "flye_completeness", "flye_contamination", "flye_result"]
+# Flye fallback (README "Consensus checks and the cluster minimum")
+FLYE_NO_DISJOINTIGS = "No disjointigs were assembled"   # flye 2.9.5 main.py: the disjointig step assembled nothing
+FLYE_PLAN_COLS = ["sample", "genome_length", "reads", "default_bases", "default_completeness", "default_contamination",
+                  "autocycler"]
+FLYE_RUN_COLS = ["run", "arguments", "rc", "seconds", "result"]
+FLYE_NAME_COLS = ["contig", "flye_contig", "length", "circular", "coverage"]
 
 
 # ---------------------------------------------------------------------------- small helpers
@@ -255,25 +271,29 @@ def build_candidate(autocycler, ac, cand, m, trim_threads):
 
 # ---------------------------------------------------------------------------- the choice
 
+def judge(c, default_completeness, min_completeness, max_contamination, min_gain):
+    """The acceptance rule of a candidate (and of the Flye assembly): sets c["acceptable"] and c["reason"] (and
+    c["score"] when acceptable) from c["completeness"] and c["contamination"]; returns c["acceptable"]."""
+    base = default_completeness if default_completeness is not None else 0.0
+    comp, cont = c.get("completeness"), c.get("contamination")
+    if comp is None or cont is None:
+        c["acceptable"], c["reason"] = False, "no CheckM2 value"
+    elif cont > max_contamination:
+        c["acceptable"], c["reason"] = False, "contamination %.2f > %g" % (cont, max_contamination)
+    elif comp < min_completeness:
+        c["acceptable"], c["reason"] = False, "completeness %.2f < %g" % (comp, min_completeness)
+    elif comp < base + min_gain:
+        c["acceptable"], c["reason"] = False, "completeness %.2f < default %.2f + %g" % (comp, base, min_gain)
+    else:
+        c["acceptable"], c["reason"] = True, ""
+        c["score"] = round(comp - 5 * cont, 2)
+    return c["acceptable"]
+
+
 def choose(cands, default_completeness, min_completeness, max_contamination, min_gain, tolerance):
     """cands: dicts with min_assemblies, completeness, contamination, fully_resolved, contigs. Marks each one
     acceptable or not (with the reason) and returns the chosen one or None."""
-    base = default_completeness if default_completeness is not None else 0.0
-    ok = []
-    for c in cands:
-        comp, cont = c.get("completeness"), c.get("contamination")
-        if comp is None or cont is None:
-            c["acceptable"], c["reason"] = False, "no CheckM2 value"
-        elif cont > max_contamination:
-            c["acceptable"], c["reason"] = False, "contamination %.2f > %g" % (cont, max_contamination)
-        elif comp < min_completeness:
-            c["acceptable"], c["reason"] = False, "completeness %.2f < %g" % (comp, min_completeness)
-        elif comp < base + min_gain:
-            c["acceptable"], c["reason"] = False, "completeness %.2f < default %.2f + %g" % (comp, base, min_gain)
-        else:
-            c["acceptable"], c["reason"] = True, ""
-            c["score"] = round(comp - 5 * cont, 2)
-            ok.append(c)
+    ok = [c for c in cands if judge(c, default_completeness, min_completeness, max_contamination, min_gain)]
     if not ok:
         return None
     best = max(c["score"] for c in ok)
@@ -320,6 +340,201 @@ def install(ac, sdir, m):
         raise
 
 
+# ---------------------------------------------------------------------------- the Flye fallback
+
+def flye_attempt(sdir):
+    """metrics.json of the sample's Flye fallback ({} when there is none)."""
+    f = Path(sdir) / "flye" / "metrics.json"
+    try:
+        return json.loads(f.read_text()) if f.exists() else {}
+    except ValueError:
+        return {}
+
+
+def wants_flye(sdir):
+    """True when the sample's recorded decision leaves the Flye fallback to do: Autocycler's consensus was kept (no
+    acceptable minimum) and there is no verdict on a Flye assembly yet (not tried, Flye could not be run, or the run
+    stopped before the decision; an assembly made already is used again), or an acceptable Flye assembly was not
+    installed (consensus already collected, or the installation failed)."""
+    d = read_decision(sdir)
+    if d.get("decision") == "keep":
+        return not d.get("flye_result")
+    return d.get("decision") == "not installed" and d.get("method") == "flye"
+
+
+def run_flye(flye_bin, reads, out, threads, extra, log_path):
+    """One flye --nano-hq run on all reads into <out> (made anew). Returns (rc, seconds, stopped with no
+    disjointigs). Flye's intermediate folders (alignments of all reads) are removed; its results and log stay."""
+    t0 = time.time()
+    if out.exists():
+        shutil.rmtree(str(out))
+    cmd = [flye_bin, "--nano-hq", reads, "--out-dir", out, "--threads", threads] + list(extra)
+    with open(str(log_path), "w") as log:
+        log.write("$ %s\n" % " ".join(str(c) for c in cmd))
+        log.flush()
+        try:
+            rc = subprocess.run([str(c) for c in cmd], stdout=log, stderr=subprocess.STDOUT).returncode
+        except OSError as e:
+            log.write("flye could not be started: %s\n" % e)
+            rc = None
+    text = ""
+    for f in (out / "flye.log", Path(log_path)):
+        if f.exists():
+            text += f.read_text(errors="ignore")
+    if out.exists():
+        for p in out.iterdir():
+            if p.is_dir():
+                shutil.rmtree(str(p), ignore_errors=True)
+    return rc, round(time.time() - t0), FLYE_NO_DISJOINTIGS in text
+
+
+def read_fasta(path):
+    name, seq = None, []
+    with open(str(path)) as fh:
+        for line in fh:
+            if line.startswith(">"):
+                if name is not None:
+                    yield name, "".join(seq)
+                words = line[1:].split()
+                name, seq = (words[0] if words else ""), []
+            else:
+                seq.append(line.strip())
+    if name is not None:
+        yield name, "".join(seq)
+
+
+def flye_consensus(run, out, command):
+    """Writes the assembly of a finished flye run (<run>) to <out> in the form of an Autocycler consensus:
+    consensus_assembly.fasta (contigs by decreasing length as >1, >2, ... 'length=<n>', with Autocycler's
+    'circular=true topology=circular' where Flye's assembly_info.txt says circular), consensus_assembly.gfa (Flye's
+    assembly_graph.gfa), consensus_assembly.yaml (bases, contigs as unitigs, the method) and contig_names.tsv (the
+    contigs' names in Flye's assembly). Returns the metrics, or None when the assembly is empty."""
+    run, out = Path(run), Path(out)
+    info = {}
+    if (run / "assembly_info.txt").exists():
+        for line in (run / "assembly_info.txt").read_text().splitlines():
+            x = line.split("\t")
+            if len(x) >= 4 and not line.startswith("#"):
+                info[x[0]] = (x[3].strip().upper() == "Y", x[2].strip())
+    recs = [(n, s) for n, s in read_fasta(run / "assembly.fasta") if s] if (run / "assembly.fasta").exists() else []
+    if not recs:
+        return None
+    recs.sort(key=lambda r: (-len(r[1]), r[0]))
+    names = []
+    tmp = out / "consensus_assembly.fasta.tmp"
+    with tmp.open("w") as fh:
+        for i, (n, s) in enumerate(recs, 1):
+            circ, cov = info.get(n, (False, ""))
+            fh.write(">%d length=%d%s\n" % (i, len(s), " circular=true topology=circular" if circ else ""))
+            for j in range(0, len(s), 80):
+                fh.write(s[j:j + 80] + "\n")
+            names.append({"contig": i, "flye_contig": n, "length": len(s), "circular": "yes" if circ else "no",
+                          "coverage": cov})
+    os.replace(str(tmp), str(out / "consensus_assembly.fasta"))
+    if (run / "assembly_graph.gfa").exists():
+        shutil.copy2(str(run / "assembly_graph.gfa"), str(out / "consensus_assembly.gfa"))
+    else:
+        (out / "consensus_assembly.gfa").write_text("H\tVN:Z:1.0\n")
+    total = sum(len(s) for _, s in recs)
+    (out / "consensus_assembly.yaml").write_text(
+        "consensus_assembly_bases: %d\nconsensus_assembly_unitigs: %d\nconsensus_assembly_method: flye\n"
+        "consensus_assembly_command: %s\n" % (total, len(recs), command))
+    write_tsv(out / "contig_names.tsv", names, FLYE_NAME_COLS)
+    return {"bases": total, "contigs": len(recs), "circular": sum(1 for r in names if r["circular"] == "yes"),
+            "longest": len(recs[0][1])}
+
+
+def flye_sample(a, S, p, fd):
+    """The Flye fallback for one sample: flye --nano-hq on all its filtered reads; when Flye stops with "No
+    disjointigs were assembled", again with --genome-size <genome_length> --asm-coverage <a.flye_asm_coverage>
+    (flye accepts --asm-coverage only with --genome-size). Writes <fd>/runs.tsv, the consensus files of the
+    assembly and <fd>/metrics.json (status: assembled, nothing, failed, or error when Flye could not be run)."""
+    reads, G = Path(p["reads"]), int(num(p["genome_length"], 0))
+    fd = reset_dir(fd)
+    info = {"sample": S, "status": "", "reason": "", "run": "", "arguments": "", "sha256": ""}
+    runs = []
+
+    def record():
+        write_tsv(fd / "runs.tsv", runs, FLYE_RUN_COLS)
+        (fd / "metrics.json").write_text(json.dumps(info, indent=1))
+        return info
+
+    if not reads.is_file() or reads.stat().st_size == 0:
+        info.update(status="error", reason="no reads at %s" % reads)
+        return record()
+    attempts = [("default", [])]
+    if G > 0:
+        attempts.append(("asm_coverage", ["--genome-size", str(G), "--asm-coverage", str(a.flye_asm_coverage)]))
+    use = None
+    for k, (run, extra) in enumerate(attempts):
+        if k == 1:
+            emit("OK", "%s: Flye stopped with \"%s\"; running it again with %s" % (S, FLYE_NO_DISJOINTIGS, " ".join(extra)))
+        rc, secs, empty = run_flye(a.flye_bin, reads, fd / run, a.threads, extra, fd / ("%s.log" % run))
+        fa = fd / run / "assembly.fasta"
+        ok = rc == 0 and fa.exists() and fa.stat().st_size > 0
+        result = ("assembled" if ok else "could not be started" if rc is None else
+                  "no disjointigs" if empty else "failed")
+        runs.append({"run": run, "arguments": " ".join(extra), "rc": "" if rc is None else rc, "seconds": secs,
+                     "result": result})
+        if ok:
+            use = (run, extra)
+            break
+        if rc is None:
+            info.update(status="error", reason="flye could not be started (%s)" % a.flye_bin)
+            return record()
+        if not empty:
+            info.update(status="failed", reason="flye rc=%s (%s)" % (rc, fd / ("%s.log" % run)))
+            return record()
+    if use is None:
+        info.update(status="nothing", reason="Flye assembled nothing (\"%s\"%s)" % (
+            FLYE_NO_DISJOINTIGS, ", also with --asm-coverage" if len(runs) > 1 else ""))
+        return record()
+    run, extra = use
+    command = "flye --nano-hq %s --threads %s%s" % (reads, a.threads, (" " + " ".join(extra)) if extra else "")
+    m = flye_consensus(fd / run, fd, command)
+    if m is None:
+        info.update(status="nothing", reason="Flye's assembly.fasta is empty")
+        return record()
+    info.update(m)
+    info.update(status="assembled", run=run, arguments=" ".join(extra), command=command,
+                sha256=sha256_of(fd / "consensus_assembly.fasta"))
+    if m["contigs"] > 1:
+        sh = shared_sequence(fd / "consensus_assembly.fasta", a.minimap2, a.threads)
+        if sh is not None:
+            info.update(sh)
+    return record()
+
+
+def install_flye(ac, sdir):
+    """Move Autocycler's consensus files to <sdir>/default/ and the Flye assembly's (<sdir>/flye/consensus_assembly.*)
+    into the autocycler folder. Autocycler's clustering stays where it is, so s09 and s10 keep it on later runs. On
+    any error everything is moved back."""
+    ac, sdir = Path(ac), Path(sdir)
+    src, dflt = sdir / "flye", sdir / "default"
+    if dflt.exists():
+        raise RuntimeError("%s exists already" % dflt)
+    missing = [n for n in CONSENSUS_FILES if not (src / n).exists()]
+    if missing:
+        raise RuntimeError("the Flye assembly lacks %s" % ", ".join(missing))
+    dflt.mkdir()
+    moved_out, moved_in = [], []
+    try:
+        for n in CONSENSUS_FILES:
+            if (ac / n).exists():
+                shutil.move(str(ac / n), str(dflt / n))
+                moved_out.append(n)
+        for n in CONSENSUS_FILES:
+            shutil.move(str(src / n), str(ac / n))
+            moved_in.append(n)
+    except Exception:
+        for n in moved_in:
+            shutil.move(str(ac / n), str(src / n))
+        for n in moved_out:
+            shutil.move(str(dflt / n), str(ac / n))
+        shutil.rmtree(str(dflt), ignore_errors=True)
+        raise
+
+
 # ---------------------------------------------------------------------------- phases
 
 def sample_rows(a):
@@ -347,7 +562,7 @@ def phase1(a):
     values = load_values(D / "checkm2_values.tsv")
     items = [(r["sample"], Path(a.autocycler) / r["sample"] / "consensus_assembly.fasta") for r in rows
              if not r["explicit_min"] and r["sha256"] and r["sha256"] not in values
-             and final_decision(D / r["sample"]) is None]
+             and (final_decision(D / r["sample"]) is None or (a.flye_fallback and wants_flye(D / r["sample"])))]
     n = link_inputs(D / "checkm2_consensus" / "input", items)
     emit("OK", "consensus checks: %d samples, CheckM2 needed for %d consensus genomes" % (len(rows), n))
     return 0
@@ -371,7 +586,8 @@ def phase2(a):
         dec = final_decision(sdir)
         if dec is not None:
             emit("SKIP", "%s (searched before: %s%s)" % (S, dec.get("decision"), " --min_assemblies %s" %
-                                                         dec["min_assemblies"] if dec.get("min_assemblies") else ""))
+                                                         dec["min_assemblies"] if dec.get("min_assemblies") else
+                                                         " Flye assembly" if dec.get("method") == "flye" else ""))
             continue
         G, bases = int(num(r["genome_length"], 0)), int(num(r["bases"], 0))
         comp, cont = values.get(r["sha256"], (None, None))
@@ -444,10 +660,14 @@ def read_decision(sdir):
 
 
 def final_decision(sdir):
-    """The recorded decision when it is final (installed, or Autocycler's consensus kept); None otherwise, so a
-    candidate that could not be installed (consensus already collected) is searched for again on the next run."""
+    """The recorded decision when it is final for the search of minima (installed, Autocycler's consensus kept, or an
+    acceptable Flye assembly that was not installed: no minimum was acceptable, only its installation is left to
+    phase4); None otherwise, so a candidate that could not be installed (consensus already collected) is searched for
+    again on the next run."""
     d = read_decision(sdir)
-    return d if d.get("decision") in ("installed", "keep") else None
+    if d.get("decision") in ("installed", "keep"):
+        return d
+    return d if d.get("decision") == "not installed" and d.get("method") == "flye" else None
 
 
 def fmt_cx(c, x):
@@ -492,10 +712,16 @@ def phase3(a):
         dflt = "%s bp, CheckM2 %s" % (rows[S]["bases"], fmt_cx(dc, dx))
         if best is None:
             write_decision(sdir, {"decision": "keep", "reason": "no acceptable candidate", "default": dflt})
-            emit("WARN", "%s: no lower --min_assemblies (%s) gave a consensus at least %g %% complete with at most %g %% "
-                         "contamination; Autocycler's consensus is kept (%s). Candidates: %s" % (
-                             S, p["minima"].replace(",", " "), a.min_completeness, a.max_contamination, dflt,
-                             sdir / "candidates.tsv"))
+            if a.flye_fallback:   # phase4 reports the outcome (OK when the Flye assembly replaces the consensus)
+                emit("OK", "%s: no lower --min_assemblies (%s) gave a consensus at least %g %% complete with at most %g %% "
+                           "contamination (Autocycler's consensus: %s; candidates: %s); a Flye assembly of all reads is "
+                           "tried next" % (S, p["minima"].replace(",", " "), a.min_completeness, a.max_contamination,
+                                           dflt, sdir / "candidates.tsv"))
+            else:
+                emit("WARN", "%s: no lower --min_assemblies (%s) gave a consensus at least %g %% complete with at most %g %% "
+                             "contamination; Autocycler's consensus is kept (%s). Candidates: %s" % (
+                                 S, p["minima"].replace(",", " "), a.min_completeness, a.max_contamination, dflt,
+                                 sdir / "candidates.tsv"))
         else:
             m = best["min_assemblies"]
             desc = "--min_assemblies %d: %s bp in %s contigs, CheckM2 %s" % (
@@ -522,16 +748,46 @@ def phase3(a):
             cl = sdir / ("m%d" % c["min_assemblies"]) / "clustering"
             if cl.exists():
                 shutil.rmtree(str(cl), ignore_errors=True)
-    # the consensus checks, for every sample
+    # the Flye fallback for the samples for which no minimum is acceptable; phase4 makes the checks then
+    fplan_path = D / "flye_plan.tsv"
+    if fplan_path.exists():
+        fplan_path.unlink()
+    if a.search and a.flye_fallback:
+        fplan = []
+        for S, r in rows.items():
+            if r.get("explicit_min") or not wants_flye(D / S):
+                continue
+            comp, cont = values.get(r.get("sha256", ""), (None, None))
+            fplan.append({"sample": S, "genome_length": r["genome_length"],
+                          "reads": str(Path(a.reads_dir) / ("%s.fastq" % S)) if a.reads_dir else "",
+                          "default_bases": r.get("bases", ""), "default_completeness": "" if comp is None else comp,
+                          "default_contamination": "" if cont is None else cont,
+                          "autocycler": read_decision(D / S).get("reason", "")})
+        if fplan:
+            write_tsv(fplan_path, fplan, FLYE_PLAN_COLS)
+            emit("OK", "consensus checks: no cluster minimum is acceptable for %d samples (%s); each gets a Flye "
+                       "assembly of all its reads" % (len(fplan), ", ".join(p["sample"] for p in fplan)))
+            return 0
+    return consensus_checks(a, D, rows, values, plan)
+
+
+def consensus_checks(a, D, rows, values, plan):
+    """The checks of every sample's consensus as it is now (replaced or not in this run) and min_search/summary.tsv."""
     planned = {p["sample"]: p for p in plan}
-    out = []
+    out, replaced = [], []
     for S, r in rows.items():
         ac, sdir = Path(a.autocycler) / S, D / S
         G = int(num(r["genome_length"], 0))
-        fin = consensus_metrics(ac, a.minimap2, a.threads) if S in installed else r
+        fa = ac / "consensus_assembly.fasta"
+        now = sha256_of(fa) if fa.exists() and fa.stat().st_size > 0 else ""
+        changed = now != r.get("sha256", "")       # replaced in this run (phase3 or phase4)
+        fin = consensus_metrics(ac, a.minimap2, a.threads) if changed else r
         comp, cont = values.get(fin.get("sha256", ""), (None, None))
         dec = read_decision(sdir)
         chosen = (sdir / "chosen_min_assemblies.txt").read_text().strip() if (sdir / "chosen_min_assemblies.txt").exists() else ""
+        method = "flye" if dec.get("decision") == "installed" and dec.get("method") == "flye" else "autocycler"
+        if changed:
+            replaced.append("%s: %s" % (S, "Flye" if method == "flye" else (chosen or "?")))
         warns = []
         bases, unitigs, shared = int(num(fin.get("bases"), 0)), int(num(fin.get("unitigs"), 0)), num(fin.get("shared_bp"))
         if a.max_fraction > 0 and G and bases > a.max_fraction * G:
@@ -551,30 +807,140 @@ def phase3(a):
         if a.search and comp is not None and comp < a.min_completeness and bases >= a.fraction * G:
             warns.append("completeness")
             emit("WARN", "%s: consensus is %.2f %% complete, %.2f %% contamination (CheckM2; below "
-                         "consensus_min_completeness %g)%s" % (S, comp, cont, a.min_completeness,
+                         "consensus_min_completeness %g)%s%s" % (S, comp, cont, a.min_completeness,
                          "; no lower --min_assemblies was acceptable (%s)" % (sdir / "candidates.tsv")
-                         if dec.get("decision") == "keep" and (sdir / "candidates.tsv").exists() else ""))
+                         if dec.get("decision") == "keep" and (sdir / "candidates.tsv").exists() else "",
+                         "; Flye: %s" % dec["flye_result"] if dec.get("decision") == "keep" and dec.get("flye_result") else ""))
         p = planned.get(S, {})
         dvals = values.get(r.get("sha256", ""), (None, None))
+        fl = flye_attempt(sdir)
+        fc, fx = values.get(fl.get("sha256", ""), (None, None)) if fl.get("sha256") else (None, None)
         out.append({"sample": S, "genome_length": G, "explicit_min": r.get("explicit_min", ""), "auto_min": r.get("auto_min", ""),
                     "searched": "yes" if p else ("before" if dec and not p else "no"), "reasons": p.get("reasons", ""),
                     "default_bases": r.get("bases", ""), "default_completeness": "" if dvals[0] is None else dvals[0],
                     "default_contamination": "" if dvals[1] is None else dvals[1], "decision": dec.get("decision", ""),
-                    "chosen_min_assemblies": chosen, "installed": "yes" if S in installed else "",
+                    "chosen_min_assemblies": chosen, "installed": "yes" if changed else "",
                     "bases": bases, "fraction_of_genome_length": round(bases / G, 3) if G else "",
                     "contigs": fin.get("contigs", ""), "circular": fin.get("circular", ""), "unitigs": unitigs,
                     "fully_resolved": fin.get("fully_resolved", ""), "shared_bp": "" if shared is None else int(shared),
                     "completeness": "" if comp is None else comp, "contamination": "" if cont is None else cont,
-                    "warnings": ",".join(warns)})
+                    "warnings": ",".join(warns), "method": method,
+                    "flye_run": fl.get("run", "") if fl.get("status") == "assembled" else fl.get("status", ""),
+                    "flye_bases": fl.get("bases", ""), "flye_contigs": fl.get("contigs", ""),
+                    "flye_circular": fl.get("circular", ""), "flye_completeness": "" if fc is None else fc,
+                    "flye_contamination": "" if fx is None else fx,
+                    "flye_result": dec.get("flye_result", "") or dec.get("flye_error", "")})
     write_tsv(D / "summary.tsv", out, SUMMARY_COLS)
     emit("OK", "consensus checks: %d samples; %d consensus genomes replaced (%s); table %s" % (
-        len(out), len(installed), ", ".join("%s: %d" % kv for kv in sorted(installed.items())) or "none", D / "summary.tsv"))
+        len(out), len(replaced), ", ".join(sorted(replaced)) or "none", D / "summary.tsv"))
     return 0
+
+
+def phase_flye(a):
+    """Flye on all reads of every sample in min_search/flye_plan.tsv (run in the env that has flye); the CheckM2
+    inputs for the assemblies without a CheckM2 value."""
+    D = Path(a.search_dir)
+    plan = read_tsv(D / "flye_plan.tsv")
+    shutil.rmtree(str(D / "checkm2_flye" / "output"), ignore_errors=True)
+    values = load_values(D / "checkm2_values.tsv")
+    items, t0 = [], time.time()
+    for p in plan:
+        S = p["sample"]
+        fd = D / S / "flye"
+        prev, fa = flye_attempt(D / S), fd / "consensus_assembly.fasta"
+        if prev.get("status") == "assembled" and fa.exists() and sha256_of(fa) == prev.get("sha256"):
+            info = prev
+            emit("SKIP", "%s (Flye assembly made in an earlier run: %s)" % (S, fd))
+        elif prev.get("status") in ("nothing", "failed"):
+            info = prev
+            emit("SKIP", "%s (Flye tried in an earlier run: %s; remove %s to try again)" % (S, prev.get("reason"), fd))
+        else:
+            emit("OK", "%s: Flye on all its reads (%s), %d threads" % (S, p["reads"], a.threads))
+            info = flye_sample(a, S, p, fd)
+            secs = sum(int(num(x.get("seconds"), 0)) for x in read_tsv(fd / "runs.tsv"))
+            if info["status"] == "assembled":
+                emit("OK", "%s: Flye%s assembled %d bp in %d contigs (%d circular) in %d s" % (
+                    S, " with %s" % info["arguments"] if info.get("arguments") else "", info["bases"], info["contigs"],
+                    info["circular"], secs))
+            else:   # phase4 logs the WARN with the decision
+                emit("OK", "%s: no Flye assembly: %s" % (S, info["reason"]))
+        if info.get("status") == "assembled" and info.get("sha256") not in values:
+            items.append(("%s__flye" % S, fa))
+    link_inputs(D / "checkm2_flye" / "input", items)
+    emit("OK", "consensus checks: Flye for %d samples in %d s; CheckM2 needed for %d assemblies" % (
+        len(plan), time.time() - t0, len(items)))
+    return 0
+
+
+def phase4(a):
+    """The decisions on the Flye assemblies (the rule of the candidates) and their installation; then the checks of
+    every sample (min_search/summary.tsv)."""
+    D = Path(a.search_dir)
+    rows = {r["sample"]: r for r in read_tsv(D / "consensus_metrics.tsv")}
+    plan = read_tsv(D / "plan.tsv") if a.search else []
+    fplan = read_tsv(D / "flye_plan.tsv") if a.search and a.flye_fallback else []
+    rep = D / "checkm2_flye" / "output" / "quality_report.tsv"
+    if rep.exists() and fplan:
+        merge_report(D / "checkm2_values.tsv", rep,
+                     {"%s__flye" % p["sample"]: flye_attempt(D / p["sample"]).get("sha256", "") for p in fplan})
+    values = load_values(D / "checkm2_values.tsv")
+    for p in fplan:
+        S = p["sample"]
+        sdir, ac = D / S, Path(a.autocycler) / S
+        info, auto = flye_attempt(sdir), p.get("autocycler", "")
+        dc, dx = num(p["default_completeness"]), num(p["default_contamination"])
+        dflt = "%s bp, CheckM2 %s" % (p["default_bases"], fmt_cx(dc, dx))
+        st = info.get("status", "error")
+        if st != "assembled":
+            d = {"decision": "keep", "reason": auto, "default": dflt}
+            if st == "error":
+                d["flye_error"] = info.get("reason") or "Flye did not run"
+            else:
+                d["flye_result"] = "no assembly: %s" % info.get("reason")
+            write_decision(sdir, d)
+            emit("WARN", "%s: no Flye assembly (%s); Autocycler's consensus is kept (%s)%s" % (
+                S, info.get("reason") or "Flye did not run", dflt, "; Flye is tried again on the next run" if st == "error" else ""))
+            continue
+        comp, cont = values.get(info.get("sha256", ""), (None, None))
+        c = {"completeness": comp, "contamination": cont}
+        judge(c, dc, a.min_completeness, a.max_contamination, a.min_gain)
+        desc = "Flye assembly%s (%d bp in %d contigs, %d circular; CheckM2 %s)" % (
+            " (%s)" % info["arguments"] if info.get("arguments") else "", info["bases"], info["contigs"],
+            info["circular"], fmt_cx(comp, cont))
+        if not c["acceptable"]:
+            write_decision(sdir, {"decision": "keep", "reason": auto, "flye": desc,
+                                  "flye_result": "not acceptable: %s" % c["reason"], "default": dflt})
+            emit("WARN", "%s: the %s is not acceptable (%s); Autocycler's consensus is kept (%s). See README, Consensus "
+                         "checks and the cluster minimum" % (S, desc, c["reason"], dflt))
+        elif (Path(a.consensus_dir) / ("%s.fasta" % S)).exists():
+            write_decision(sdir, {"decision": "not installed", "method": "flye", "reason": auto, "flye": desc,
+                                  "flye_result": "not installed: consensus/%s.fasta was already collected" % S,
+                                  "default": dflt})
+            emit("WARN", "%s: the %s would replace Autocycler's consensus (%s), but consensus/%s.fasta was already "
+                         "collected, so it was not installed. See README, Consensus checks and the cluster minimum"
+                 % (S, desc, dflt, S))
+        else:
+            try:
+                install_flye(ac, sdir)
+            except Exception as e:
+                write_decision(sdir, {"decision": "not installed", "method": "flye", "reason": auto, "flye": desc,
+                                      "flye_result": "install failed: %s" % e, "default": dflt})
+                emit("WARN", "%s: installing the %s failed (%s); Autocycler's consensus is kept" % (S, desc, e))
+            else:
+                write_decision(sdir, {"decision": "installed", "method": "flye", "reason": auto, "flye": desc,
+                                      "flye_result": "installed", "default": dflt})
+                (sdir / "assembly_method.txt").write_text(
+                    "method\tflye\ncommand\t%s\nassembly\t%s\ncontig_names\t%s\nautocycler_consensus\t%s\n" % (
+                        info.get("command", ""), ac / "consensus_assembly.fasta", sdir / "flye" / "contig_names.tsv",
+                        sdir / "default"))
+                emit("OK", "%s: the %s replaces Autocycler's consensus (%s; %s); Autocycler's consensus files are kept "
+                           "in %s" % (S, desc, dflt, auto or "no acceptable minimum", sdir / "default"))
+    return consensus_checks(a, D, rows, values, plan)
 
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("phase", choices=["phase1", "phase2", "phase3"])
+    p.add_argument("phase", choices=["phase1", "phase2", "phase3", "flye", "phase4"])
     p.add_argument("--samples", required=True, help="TSV: sample, genome_length, explicit_min")
     p.add_argument("--autocycler", required=True, help="the run's autocycler/ folder")
     p.add_argument("--search-dir", required=True, help="the run's min_search/ folder")
@@ -591,10 +957,16 @@ def main(argv=None):
     p.add_argument("--tolerance", type=float, default=1.0)
     p.add_argument("--shared-warn-bp", type=int, default=20000)
     p.add_argument("--max-unitigs", type=int, default=100)
+    p.add_argument("--flye-fallback", action="store_true",
+                   help="with --search: a Flye assembly of all reads where no minimum is acceptable (min_search_flye_fallback)")
+    p.add_argument("--reads-dir", default="", help="the run's fastq_filtered/ folder (<sample>.fastq)")
+    p.add_argument("--flye-bin", default="flye")
+    p.add_argument("--flye-asm-coverage", type=int, default=50,
+                   help="--asm-coverage of the second Flye run (after 'No disjointigs were assembled')")
     a = p.parse_args(argv)
     a.minimap2 = a.minimap2 or None
     a.threads = max(1, a.threads)
-    return {"phase1": phase1, "phase2": phase2, "phase3": phase3}[a.phase](a)
+    return {"phase1": phase1, "phase2": phase2, "phase3": phase3, "flye": phase_flye, "phase4": phase4}[a.phase](a)
 
 
 if __name__ == "__main__":

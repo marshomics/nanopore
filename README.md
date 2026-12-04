@@ -379,7 +379,7 @@ What each stage looks at to decide whether to skip:
 | `s04_filter`      | `fastq_filtered/<sample>.fastq` exists                                          |
 | `s05_subsample`   | `autocycler/<sample>/sample_04.fastq` exists (all four subsamples present)      |
 | `s06_assemble_*`  | `autocycler/assemblies/<sample>_<asm>_<sub>.fasta` is non-empty, or `<sample>_<asm>_<sub>.done` records an assembly or Plassembler without plasmids (below) |
-| `s07_organize`    | `assemblies_fasta/<sample>/<file>.fasta` exists per file                        |
+| `s07_organize`    | `assemblies_fasta/<sample>/<file>.fasta` exists per file (filtered again: a copy with more than `max_contigs` contigs, and a Plassembler copy with contigs of `plassembler_keep_longer_than` bp or less while the sample has no `input_assemblies.gfa`; "Plassembler contigs of 2000 bp or less") |
 | `s08_compress`    | `autocycler/<sample>/input_assemblies.gfa` is non-empty                         |
 | `s09_cluster`     | `autocycler/<sample>/clustering/` exists                                        |
 | `s10_trim_resolve`| `cluster_*/5_final.gfa` exists (resolve); trimmed marker (trim)                 |
@@ -454,11 +454,92 @@ If you still hit the error, two knobs in `pipeline_config.yaml`:
   from 25 (autocycler's default), so older versions of autocycler that
   don't accept the flag still work at the default.
 
-After changing either, regenerate and resubmit. Already-organized
-samples will reorganize against the new threshold because the python
-filter respects the existing output and only rewrites missing files —
-to apply a stricter threshold to already-filtered samples, delete the
-`assemblies_fasta/` subdir for those samples first.
+After changing either, regenerate and resubmit. `s07_organize` keeps a copy that is already in
+`assemblies_fasta/<sample>/` (it filters again only a copy with more contigs than `max_contigs`), and
+`s08_compress` keeps an existing `autocycler/<sample>/input_assemblies.gfa`. To apply a stricter
+`min_contig_length` to samples that were organized already, move aside their `assemblies_fasta/<sample>/`
+together with what was made from it (the list under "Applying it to a finished run" below) and submit from
+`s07_organize`.
+
+### Plassembler contigs of 2000 bp or less
+
+`s07_organize` keeps only the Plassembler contigs (`<sample>_plassembler_<NN>.fasta`) longer than
+`plassembler_keep_longer_than` bp (default 2000; 0 keeps them all) in the copies it makes for compress, before
+`min_contig_length` and `max_contigs` apply. The contigs of the other assemblers are filtered as before. The key
+is not in the shipped `pipeline_config.yaml`; add it there to change it:
+
+```yaml
+plassembler_keep_longer_than: 2000   # bp; s07 drops Plassembler contigs of this length or less (0: none)
+```
+
+In four finished runs (`plassembler_filter_validation/`), 19 Plassembler contigs of 1,001 to 1,930 bp reached
+compress, in 4 samples (the shorter ones were already dropped by `min_contig_length`). Plassembler put their copy
+number at 0.26 to 2.22 times the chromosome's; each ended in a cluster of one or two Plassembler contigs that failed
+QC, and their sequence was part of a larger consensus contig or absent from the consensus. Run again from s07 to
+s11b without them, the three samples concerned in run 20250430_1510 got the same clusters for all other contigs and
+the same consensus, base for base.
+
+For every Plassembler assembly it copies, the stage logs what it dropped, e.g.
+
+```
+[OK] s07_organize G0393_i1/G0393_i1_plassembler_04.fasta: Plassembler contigs of 2000 bp or less dropped: 13 of 26 (12451 bp), 5 of them (7653 bp) of 1000 bp or more; 13 kept (2396579 bp)
+```
+
+and a summary line (`Plassembler filter (plassembler_keep_longer_than=2000): ...`). The contigs of
+`min_contig_length` or more among those dropped are the ones the filter keeps out of compress; the shorter ones were
+dropped before as well. A Plassembler assembly
+without a contig over the threshold is not copied (an `INFO` line says so), as for a Plassembler run that found no
+plasmids: Autocycler 0.8.1 stops `compress` at an empty input file (`... is an empty file`), and earlier versions
+of this stage wrote one for a Plassembler assembly whose contigs were all shorter than `min_contig_length`. Such an
+assembly no longer counts among the sample's assemblies, so the automatic `--min_assemblies` of `s09_cluster` (a
+quarter of the assemblies, rounded) can be one lower: 7 instead of 8 when 4 of 32 assemblies drop out.
+
+An existing copy is kept, with one exception: a Plassembler copy that still holds contigs of the threshold or less
+(made by an earlier version) is filtered again while its sample has no `autocycler/<sample>/input_assemblies.gfa`.
+Once compress has used it, `s07_organize` keeps it as it is and logs a `WARN` naming it, because the sample's
+compress input, clusters and consensus were made from it. To apply the filter to such samples, follow the next
+section; to keep a finished run as it is without these warnings, set `plassembler_keep_longer_than: 0` in its
+configuration.
+
+#### Applying it to a finished run
+
+The samples concerned are those whose Plassembler copies in `assemblies_fasta/` hold contigs of 2000 bp or less
+(once the scripts are regenerated, `s07_organize` names these copies in a `WARN` line each time it runs):
+
+```bash
+cd <output-dir>/autocycler/assemblies_fasta && for f in */*_plassembler_*.fasta; do awk -v f="$f" '/^>/{if(n&&n<=2000)c++;n=0;next}{n+=length($0)}END{if(n&&n<=2000)c++;if(c)print f": "c" contigs of 2000 bp or less"}' "$f"; done
+```
+
+Wait until no stage of the run is queued or running, then move aside the samples' compress input and everything
+made from it; `s07_organize` filters their Plassembler copies again, since their `input_assemblies.gfa` is gone.
+As in "Consensus smaller than the genome", GTDB-Tk, CheckM2, SV and SNV results are made again for all samples:
+
+```bash
+R=<output-dir>; SAMPLES="<sample> <sample>"
+cd $R && A=before_plassembler_filter_$(date +%Y%m%d%H%M%S)
+for S in $SAMPLES; do
+  for d in autocycler/$S/input_assemblies.gfa autocycler/$S/input_assemblies.yaml autocycler/$S/clustering autocycler/$S/consensus_assembly.* min_search/$S consensus/$S.fasta polish/$S mapping/$S meta_flye/$S bins/$S bakta/$S bakta/${S}_bin.* minor/$S phava/$S mijamp/$S; do
+    [ -e "$d" ] && mkdir -p "$A/${d%/*}" && mv "$d" "$A/${d%/*}/"
+  done
+done
+for d in gtdbtk checkm2 sv snv; do [ -e "$d" ] && mv "$d" "$A/"; done
+```
+
+Then regenerate the scripts with this version of `generate_pipeline.py` and the same arguments, and submit:
+
+```bash
+cd $R/submit_scripts && for s in s07_organize s08_compress s09_cluster s10_trim_resolve s11_combine s11b_consensus_check s12_collect s12b_polish s13_map_reads s14_meta_assemble s15_bin s16_classify s17_checkm2 s18_annotate s18b_sv s18c_snv s18d_minor s18e_phava s19_aggregate s20_report s21_mijamp; do [ -f $s.sh ] && qsub $s.sh; done
+```
+
+Each stage is held (`-hold_jid`) until the stages it needs have finished. `s07_organize` logs `... refiltering`
+and the contigs it dropped for each copy of these samples, and `s11b_consensus_check` checks (and, where needed,
+searches) their new consensus.
+
+These steps were tested on a copy of the three samples concerned in run 20250430_1510, finished with the previous
+version (`plassembler_filter_validation/`). With the regenerated scripts alone, `s07_organize` kept their 9
+Plassembler copies with such contigs and named them in `WARN` lines, and `s08_compress` skipped the samples; after
+the steps, `s07_organize` filtered the 9 copies again, and s08 to s12 made the same consensus as the run had for all
+three samples. In that run the filter therefore changes no genome.
 
 ## Consensus checks and the cluster minimum
 
@@ -711,7 +792,7 @@ samples.
 ├── fastq_filtered/<sample>.read_lengths.tsv  # s04_filter — reads, bases, bases in reads >= read_long_length
 ├── autocycler/<sample>/           # s05_subsample, s08_compress, s09_cluster (s11b may install a candidate here)
 ├── autocycler/assemblies/         # s06_assemble (flat)
-├── autocycler/assemblies_fasta/   # s07_organize (per-sample, length-filtered)
+├── autocycler/assemblies_fasta/   # s07_organize (per-sample, length-filtered; Plassembler contigs > 2000 bp)
 ├── autocycler/cluster/<sample>/   # s09_cluster (symlink)
 ├── min_search/                    # s11b_consensus_check
 │   ├── summary.tsv                # one row per sample: checks, search, decision, CheckM2
@@ -772,7 +853,7 @@ s01_basecall (GPU; basecall_split_jobs > 1: an array, one GPU job per chunk of p
           └─ s04_filter (chopper)
               └─ s05_subsample
                   └─ s06_assemble_batch_001..NNN  (parallel)
-                      └─ s07_organize  (with contig filter)
+                      └─ s07_organize  (with contig filter; Plassembler contigs > 2000 bp)
                           └─ s08_compress
                               └─ s09_cluster
                                   └─ s10_trim_resolve

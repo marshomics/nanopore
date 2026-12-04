@@ -29,7 +29,11 @@ Stages (each emits one SGE script unless noted)
                      split into N parallel batches (jobs_per_assembly_batch)
   s07_organize       group flat *.fasta into per-sample subdirs AND drop
                      contigs below min_contig_length (fixes compress's
-                     "contigs per input exceeds threshold" error)
+                     "contigs per input exceeds threshold" error) and
+                     Plassembler contigs of plassembler_keep_longer_than
+                     (2000) bp or less; a Plassembler assembly left without
+                     contigs is not copied (README "Plassembler contigs of
+                     2000 bp or less")
   s08_compress       autocycler compress per sample
   s09_cluster        autocycler cluster per sample
   s10_trim_resolve   autocycler trim + resolve on every cluster_*
@@ -248,6 +252,14 @@ def load_config(path: Path) -> dict:
         raise SystemExit(f"Config {path} did not parse to a mapping.")
     cfg.setdefault("min_contig_length", 1000)
     cfg.setdefault("max_contigs", 25)
+    # s07_organize keeps only Plassembler contigs longer than this (bp); 0 keeps them all (README
+    # "Plassembler contigs of 2000 bp or less"). Not in pipeline_config.yaml: add it there to change it.
+    if cfg.get("plassembler_keep_longer_than") is None:
+        cfg["plassembler_keep_longer_than"] = 2000
+    keep = cfg["plassembler_keep_longer_than"]
+    if isinstance(keep, bool) or not isinstance(keep, int) or keep < 0:
+        raise SystemExit("plassembler_keep_longer_than must be a whole number of bp, 0 or more "
+                         f"(0 keeps every Plassembler contig), got {keep!r}")
     return cfg
 
 
@@ -1653,6 +1665,13 @@ def stage_assemble(cfg: dict, layout: Layout, samples: List[Sample], hold: str) 
 # ---- s07 organize (with contig-length filter) ---------------------------
 
 def stage_organize(cfg: dict, layout: Layout, hold: str) -> str:
+    """s07_organize: copy every assembly of autocycler/assemblies/ into assemblies_fasta/<sample>/ for compress,
+    without contigs shorter than min_contig_length and with at most max_contigs (the longest). Plassembler
+    assemblies (<sample>_plassembler_<NN>.fasta) also lose their contigs of plassembler_keep_longer_than bp or less
+    (0: none), and one left without contigs is not copied, as for a Plassembler run without plasmids (compress stops
+    at an empty file). An existing copy is kept, except one over max_contigs, or a Plassembler copy that still holds
+    such short contigs while its sample has no input_assemblies.gfa yet (README "Plassembler contigs of 2000 bp or
+    less")."""
     name = "s07_organize"
     body = sge_header(
         name, layout.stdout_dir, cfg["sge_h_rt_cpu"], cfg["sge_h_vmem_cpu"],
@@ -1661,19 +1680,25 @@ def stage_organize(cfg: dict, layout: Layout, hold: str) -> str:
     body += log_setup(name, layout) + "\n\n"
     min_len = int(cfg["min_contig_length"])
     max_contigs = int(cfg["max_contigs"])
+    plass_keep = int(cfg["plassembler_keep_longer_than"])   # checked in load_config
     body += textwrap.dedent(
         f"""
-        log_event OK "organizing assemblies (min_contig_length={min_len}, max_contigs_per_assembly={max_contigs})"
-        python3 - <<'PYEOF'
-        import sys, shutil
+        log_event OK "organizing assemblies (min_contig_length={min_len}, max_contigs_per_assembly={max_contigs}, plassembler_keep_longer_than={plass_keep})"
+        # a crash of the python below would otherwise leave assemblies_fasta/ incomplete without a WARN
+        python3 - <<'PYEOF' || {{ log_event WARN "organizing stopped: python exited with code $? (see $STAGE_LOG); assemblies_fasta/ may be incomplete"; STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1)); }}
+        import re, sys, shutil
         from collections import defaultdict
         from pathlib import Path
 
         src = Path("{layout.assemblies_flat}")
         dst = Path("{layout.assemblies_fasta}")
         dst.mkdir(parents=True, exist_ok=True)
+        AUTOCYCLER = Path("{layout.autocycler}")
         MIN_LEN = {min_len}
         MAX_CONTIGS = {max_contigs}
+        # Plassembler contigs of this length or less are dropped (0: none are)
+        PLASS_KEEP_LONGER = {plass_keep}
+        PLASS_RE = re.compile(r"_plassembler_\\d+$")
         PIPELINE_LOG = Path("{layout.root}/pipeline.log")
 
         def log(level, msg):
@@ -1707,21 +1732,26 @@ def stage_organize(cfg: dict, layout: Layout, hold: str) -> str:
             if header is not None:
                 yield header, "".join(seq)
 
-        def count_contigs(path):
-            n = 0
-            with path.open() as fh:
-                for line in fh:
-                    if line.startswith(">"):
-                        n += 1
-            return n
+        def contig_lengths(path):
+            return [len(seq) for _, seq in read_fasta(path)]
 
-        def filter_and_cap(in_path, out_path, min_len, max_contigs):
-            \"\"\"Drop contigs shorter than min_len, then keep only the top
-            max_contigs longest remaining contigs. Writes to out_path.\"\"\"
+        def filter_and_cap(in_path, out_path, min_len, max_contigs, keep_longer=0, write_empty=True):
+            \"\"\"Drop contigs of keep_longer bp or less (Plassembler; 0: none), then contigs shorter
+            than min_len, then keep only the max_contigs longest remaining contigs. Writes to
+            out_path; with write_empty False an assembly left without contigs is not written (and an
+            older copy at out_path is removed).\"\"\"
             kept_short_filter = []
             dropped_short = 0
+            n_in = plass_dropped = plass_dropped_bp = plass_dropped_long = plass_dropped_long_bp = 0
             for header, seq in read_fasta(in_path):
-                if len(seq) >= min_len:
+                n_in += 1
+                if keep_longer > 0 and len(seq) <= keep_longer:
+                    plass_dropped += 1
+                    plass_dropped_bp += len(seq)
+                    if len(seq) >= min_len:  # would have passed min_len
+                        plass_dropped_long += 1
+                        plass_dropped_long_bp += len(seq)
+                elif len(seq) >= min_len:
                     kept_short_filter.append((header, seq))
                 else:
                     dropped_short += 1
@@ -1730,12 +1760,18 @@ def stage_organize(cfg: dict, layout: Layout, hold: str) -> str:
             capped_out = max_contigs > 0 and len(kept_short_filter) > max_contigs
             final = kept_short_filter[:max_contigs] if max_contigs > 0 else kept_short_filter
             dropped_cap = len(kept_short_filter) - len(final)
-            with out_path.open("w") as fout:
-                for header, seq in final:
-                    fout.write(header + "\\n")
-                    for i in range(0, len(seq), 80):
-                        fout.write(seq[i:i+80] + "\\n")
-            return len(final), dropped_short, dropped_cap, capped_out
+            if final or write_empty:
+                with out_path.open("w") as fout:
+                    for header, seq in final:
+                        fout.write(header + "\\n")
+                        for i in range(0, len(seq), 80):
+                            fout.write(seq[i:i+80] + "\\n")
+            elif out_path.exists():
+                out_path.unlink()
+            return dict(kept=len(final), kept_bp=sum(len(s) for _, s in final), dropped_short=dropped_short,
+                        dropped_cap=dropped_cap, capped=capped_out, contigs=n_in,
+                        plass_dropped=plass_dropped, plass_dropped_bp=plass_dropped_bp,
+                        plass_dropped_long=plass_dropped_long, plass_dropped_long_bp=plass_dropped_long_bp)
 
         files = list(src.glob("*.fasta"))
         groups = defaultdict(list)
@@ -1755,32 +1791,64 @@ def stage_organize(cfg: dict, layout: Layout, hold: str) -> str:
         total_dropped_short = 0
         total_dropped_cap = 0
         capped_count = 0
+        plass_done = plass_dropped = plass_dropped_bp = plass_not_copied = plass_kept_old = 0
+        plass_dropped_long = plass_dropped_long_bp = 0
         for sample, members in groups.items():
             sub = dst / sample
             sub.mkdir(exist_ok=True)
-            for f in members:
+            gfa = AUTOCYCLER / sample / "input_assemblies.gfa"
+            compressed = gfa.is_file() and gfa.stat().st_size > 0
+            for f in sorted(members):
                 out = sub / f.name
+                plass = PLASS_RE.search(f.stem) is not None
+                keep = PLASS_KEEP_LONGER if plass else 0
                 if out.exists() and out.stat().st_size > 0:
                     # Skip only if existing output already satisfies the cap.
                     # If it has more contigs than the cap, re-filter to apply
-                    # the new threshold.
-                    existing = count_contigs(out)
-                    if MAX_CONTIGS <= 0 or existing <= MAX_CONTIGS:
+                    # the new threshold. A Plassembler copy that still holds contigs
+                    # of PLASS_KEEP_LONGER bp or less (copied by an older version) is
+                    # filtered again while compress has not used it yet.
+                    lengths = contig_lengths(out)
+                    existing = len(lengths)
+                    short_left = [n for n in lengths if keep > 0 and n <= keep]
+                    if MAX_CONTIGS > 0 and existing > MAX_CONTIGS:
+                        log("INFO", f"{{sample}}/{{f.name}} has {{existing}} contigs > cap {{MAX_CONTIGS}}, refiltering")
+                    elif short_left and not compressed:
+                        log("INFO", f"{{sample}}/{{f.name}} holds {{len(short_left)}} Plassembler contigs of {{keep}} bp or less (copied before plassembler_keep_longer_than), refiltering")
+                    else:
+                        if short_left:
+                            plass_kept_old += 1
+                            log("WARN", f"{{sample}}/{{f.name}} holds {{len(short_left)}} Plassembler contigs of {{keep}} bp or less ({{sum(short_left)}} bp), copied before plassembler_keep_longer_than; kept as it is, because compress has used it (autocycler/{{sample}}/input_assemblies.gfa). To apply the filter to {{sample}}, see README, Plassembler contigs of 2000 bp or less")
                         log("SKIP", f"{{sample}}/{{f.name}} already filtered ({{existing}} contigs)")
                         continue
-                    else:
-                        log("INFO", f"{{sample}}/{{f.name}} has {{existing}} contigs > cap {{MAX_CONTIGS}}, refiltering")
-                kept, ds, dc, capped = filter_and_cap(f, out, MIN_LEN, MAX_CONTIGS)
-                total_kept += kept
-                total_dropped_short += ds
-                total_dropped_cap += dc
-                if capped:
+                r = filter_and_cap(f, out, MIN_LEN, MAX_CONTIGS, keep_longer=keep, write_empty=not plass)
+                total_kept += r["kept"]
+                total_dropped_short += r["dropped_short"]
+                total_dropped_cap += r["dropped_cap"]
+                if r["capped"]:
                     capped_count += 1
-                if kept == 0:
+                if plass:
+                    plass_done += 1
+                    plass_dropped += r["plass_dropped"]
+                    plass_dropped_bp += r["plass_dropped_bp"]
+                    plass_dropped_long += r["plass_dropped_long"]
+                    plass_dropped_long_bp += r["plass_dropped_long_bp"]
+                    what = (f"Plassembler contigs of {{keep}} bp or less dropped: {{r['plass_dropped']}} of {{r['contigs']}} ({{r['plass_dropped_bp']}} bp), {{r['plass_dropped_long']}} of them ({{r['plass_dropped_long_bp']}} bp) of {{MIN_LEN}} bp or more"
+                            if keep > 0 else f"{{r['contigs']}} Plassembler contigs (plassembler_keep_longer_than 0)")
+                    if r["dropped_short"]:
+                        what += f", {{r['dropped_short']}} more under min_contig_length {{MIN_LEN}}"
+                    if r["kept"] == 0:
+                        plass_not_copied += 1
+                        log("INFO", f"{{sample}}/{{f.name}}: {{what}}; no contig left, so it is not copied and compress does not get an empty file (as for a Plassembler run without plasmids)")
+                    elif keep > 0 or r["dropped_short"] or r["dropped_cap"]:
+                        log("OK", f"{{sample}}/{{f.name}}: {{what}}; {{r['kept']}} kept ({{r['kept_bp']}} bp)")
+                elif r["kept"] == 0:
                     log("WARN", f"{{sample}}/{{f.name}} kept 0 contigs after filter (min_len={{MIN_LEN}})")
             log("OK", f"{{sample}}: {{len(members)}} assemblies organized")
 
         log("OK", f"contig filter: kept={{total_kept}} dropped_short={{total_dropped_short}} dropped_over_cap={{total_dropped_cap}} (capped {{capped_count}} assemblies at {{MAX_CONTIGS}})")
+        if plass_done or plass_kept_old:
+            log("OK", f"Plassembler filter (plassembler_keep_longer_than={{PLASS_KEEP_LONGER}}): {{plass_dropped}} contigs ({{plass_dropped_bp}} bp) dropped from {{plass_done}} assemblies filtered in this run, {{plass_dropped_long}} of them ({{plass_dropped_long_bp}} bp) of {{MIN_LEN}} bp or more; {{plass_not_copied}} left without contigs and not copied; {{plass_kept_old}} older copies with short contigs kept (see WARN above)")
         PYEOF
 
         log_warn_errors_from "$STAGE_LOG"

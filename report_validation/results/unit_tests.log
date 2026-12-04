@@ -1,0 +1,22 @@
+PASS  count_fastq equals a direct computation
+PASS  count_fastq on an empty file
+PASS  read_stats: FASTQ counted when no other source
+PASS  read_stats: s04 + s05 files used without reading the FASTQ
+PASS  read_stats: s05 only gives reads, bases, N50 and no long-read bases
+PASS  read_stats: nothing at all
+PASS  read_stats: cache used while the FASTQ is unchanged
+PASS  read_stats: a changed FASTQ is counted again
+PASS  read_stats: another read_long_length is counted again
+PASS  latest_warnings: only the latest attempt; copies ignored; s20 left out
+PASS  latest_warnings: a stage without DONE or FAIL is reported
+PASS  latest_warnings: no pipeline.log
+PASS  message_template: same template across samples, numbers and paths
+PASS  message_template: number lists of different length group
+PASS  assembly_markers: samples with underscores, .done wins over .failed
+PASS  bare run folder: report written
+PASS  bare run folder: each missing step has a note
+PASS  broken _report_phava.py: report written and the problem named
+PASS  every linked file exists
+PASS  no external resource
+
+20 of 20 checks passed

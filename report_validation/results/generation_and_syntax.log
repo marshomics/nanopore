@@ -1,0 +1,9 @@
+generate final runR rc=0
+generate final nosid rc=0
+runR: bash -n on 224 scripts, 0 failed
+runR: py_compile (python 3.10.14) on 10 scripts, 0 failed
+nosid: bash -n on 92 scripts, 0 failed
+nosid: py_compile (python 3.10.14) on 5 scripts, 0 failed
+generate 34de4bb runR rc=0
+expected_taxonomy.tsv: generator output = run R's
+34de4bb s20_report rc=0 in 366 s

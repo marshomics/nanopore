@@ -1,0 +1,58 @@
+area	check	expected	observed	result
+structure	no <img> (no embedded PNG)	0	0	PASS
+structure	no external resource	[]	[]	PASS
+structure	every linked file exists	[]	[]	PASS
+structure	report.html under 300 KB	True	True	PASS
+reads	M_wolinii_c1: reads, bases, N50 = s05 subsample.yaml	('2344797', '15252385155', '9761')	('2344797', '15252385155', '9761')	PASS
+reads	M_millerae_c1: reads, bases, N50 = s05 subsample.yaml	('9174178', '28014482366', '4143')	('9174178', '28014482366', '4143')	PASS
+reads	M_wolinii_c2: reads, bases, N50 = s05 subsample.yaml	('2480277', '12789773289', '8072')	('2480277', '12789773289', '8072')	PASS
+reads	M_millerae_c2: reads, bases, N50 = s05 subsample.yaml	('4859361', '15778356858', '5571')	('4859361', '15778356858', '5571')	PASS
+reads	B4_no1: reads, bases, N50 = s05 subsample.yaml	('2886227', '23278625603', '11469')	('2886227', '23278625603', '11469')	PASS
+reads	B4_no2: reads, bases, N50 = s05 subsample.yaml	('2197555', '16705638398', '11076')	('2197555', '16705638398', '11076')	PASS
+reads	B4_no3: reads, bases, N50 = s05 subsample.yaml	('2955273', '24084882970', '12295')	('2955273', '24084882970', '12295')	PASS
+reads	B4_no4: reads, bases, N50 = s05 subsample.yaml	('2361934', '18273847077', '11527')	('2361934', '18273847077', '11527')	PASS
+reads	M_wolinii_c1: depth shown = bases / genome_length	7,626	7,626	PASS
+reads	M_millerae_c1: depth shown = bases / genome_length	10,376	10,376	PASS
+reads	M_wolinii_c2: depth shown = bases / genome_length	6,395	6,395	PASS
+reads	M_millerae_c2: depth shown = bases / genome_length	5,844	5,844	PASS
+reads	B4_no1: depth shown = bases / genome_length	6,651	6,651	PASS
+reads	B4_no2: depth shown = bases / genome_length	4,773	4,773	PASS
+reads	B4_no3: depth shown = bases / genome_length	6,881	6,881	PASS
+reads	B4_no4: depth shown = bases / genome_length	5,221	5,221	PASS
+assembly	M_wolinii_c1: contigs (circular)	1 (1)	1 (1)	PASS
+assembly	M_wolinii_c1: size 2.07 Mb = 2,067,572 bp	True	True	PASS
+assembly	M_wolinii_c1: CheckM2 completeness	99.9	99.9	PASS
+assembly	M_millerae_c1: contigs (circular)	426 (1)	426 (1)	PASS
+assembly	M_millerae_c1: size 2.58 Mb = 2,579,779 bp	True	True	PASS
+assembly	M_millerae_c1: CheckM2 completeness	93.8	93.8	PASS
+assembly	M_wolinii_c2: contigs (circular)	1 (1)	1 (1)	PASS
+assembly	M_wolinii_c2: size 2.07 Mb = 2,067,565 bp	True	True	PASS
+assembly	M_wolinii_c2: CheckM2 completeness	99.9	99.9	PASS
+assembly	M_millerae_c2: contigs (circular)	7 (1)	7 (1)	PASS
+assembly	M_millerae_c2: size 2.82 Mb = 2,818,901 bp	True	True	PASS
+assembly	M_millerae_c2: CheckM2 completeness	100.0	100.0	PASS
+assembly	B4_no1: contigs (circular)	2 (2)	2 (2)	PASS
+assembly	B4_no1: size 3.63 Mb = 3,625,485 bp	True	True	PASS
+assembly	B4_no1: CheckM2 completeness	100.0	100.0	PASS
+assembly	B4_no2: contigs (circular)	2 (2)	2 (2)	PASS
+assembly	B4_no2: size 3.63 Mb = 3,625,484 bp	True	True	PASS
+assembly	B4_no2: CheckM2 completeness	100.0	100.0	PASS
+assembly	B4_no3: contigs (circular)	2 (2)	2 (2)	PASS
+assembly	B4_no3: size 3.63 Mb = 3,625,484 bp	True	True	PASS
+assembly	B4_no3: CheckM2 completeness	100.0	100.0	PASS
+assembly	B4_no4: contigs (circular)	2 (2)	2 (2)	PASS
+assembly	B4_no4: size 3.63 Mb = 3,625,483 bp	True	True	PASS
+assembly	B4_no4: CheckM2 completeness	100.0	100.0	PASS
+assembly	complete main assemblies (CheckM2 >= 90 %, <= 5 % contamination)	8	8	PASS
+assembly	closed (complete, every contig circular)	6	6	PASS
+assembly	M_wolinii_c1: assemblies finished/attempted	32/32	32/32	PASS
+assembly	M_millerae_c1: assemblies finished/attempted	32/32	32/32	PASS
+assembly	M_wolinii_c2: assemblies finished/attempted	32/32	32/32	PASS
+assembly	M_millerae_c2: assemblies finished/attempted	32/32	32/32	PASS
+assembly	B4_no1: assemblies finished/attempted	32/32	32/32	PASS
+assembly	B4_no2: assemblies finished/attempted	32/32	32/32	PASS
+assembly	B4_no3: assemblies finished/attempted	32/32	32/32	PASS
+assembly	B4_no4: assemblies finished/attempted	32/32	32/32	PASS
+taxonomy	samples whose GTDB-Tk genus differs from the samplesheet	['B4_no1', 'B4_no2', 'B4_no3', 'B4_no4']	['B4_no1', 'B4_no2', 'B4_no3', 'B4_no4']	PASS
+bins	bins per sample	{'M_wolinii_c1': 3, 'M_millerae_c1': 3, 'M_wolinii_c2': 1, 'M_millerae_c2': 5, 'B4_no1': 3, 'B4_no2': 2, 'B4_no3': 2, 'B4_no4': 2}	{'M_wolinii_c1': 3, 'M_millerae_c1': 3, 'M_wolinii_c2': 1, 'M_millerae_c2': 5, 'B4_no1': 3, 'B4_no2': 2, 'B4_no3': 2, 'B4_no4': 2}	PASS
+warnings	WARN/FAIL/SCAN events of the latest attempts	2	2	PASS

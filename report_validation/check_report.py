@@ -1,0 +1,310 @@
+#!/usr/bin/env python3
+"""Checks a report.html written by s20_report against the run's own files (README "Report").
+
+Every value is recomputed here from the stage outputs with code of its own (standard library only)
+and compared with the report's tables and TSV files:
+
+  structure    size, tables, rows, no embedded PNG, no external resource, every linked file present
+  reads        read_stats.tsv against Autocycler's subsample.yaml (reads, bases, N50: counted by s05 from
+               the same FASTQ) and, with --long-counts, against an awk count of bases in reads >= L
+  assembly     size and contigs against consensus/<sample>.fasta; CheckM2 against quality_report.tsv;
+               complete and closed counts; the samples s11b changed (min_search/summary.tsv); assemblies
+               finished and attempted (autocycler/assemblies markers)
+  taxonomy     samples whose GTDB-Tk genus differs from the samplesheet
+  bins         bins per sample (metrics.tsv)
+  variation    SV mixtures, SNV self calls, minority sites outside groups that change a protein, called
+               invertons, each per sample from the stage's files
+  warnings     WARN/FAIL/SCAN events of the latest attempt of each stage, counted from the log backwards
+
+Usage: check_report.py --run <run folder> --samplesheet <tsv> [--long-counts <tsv sample, bases_ge_L>]
+       [--long-read-length 10000] [--out results.tsv]          exit 0 when every check passes
+"""
+import argparse
+import csv
+import re
+import sys
+from html.parser import HTMLParser
+from pathlib import Path
+
+PROTEIN = {"missense", "stop_gained", "stop_lost", "start_lost", "frameshift", "inframe_insertion",
+           "inframe_deletion", "start_codon_changed"}
+RESULTS = []
+
+
+def check(area, name, expected, observed, ok=None):
+    ok = (expected == observed) if ok is None else ok
+    RESULTS.append((area, name, str(expected), str(observed), "PASS" if ok else "FAIL"))
+    print(f"{'PASS' if ok else 'FAIL'}  {area}: {name}" + ("" if ok else f"  expected {expected!r}, got {observed!r}"))
+
+
+def rows(p):
+    p = Path(p)
+    if not p.is_file():
+        return []
+    with p.open(newline="") as fh:
+        return list(csv.DictReader(fh, delimiter="\t"))
+
+
+class Tables(HTMLParser):
+    """Every <table> of the page as (section id, header cells, body rows of cell texts)."""
+
+    def __init__(self):
+        super().__init__()
+        self.tables, self.section, self.cur, self.cell, self.row, self.part = [], "", None, None, None, ""
+        self.imgs, self.hrefs, self.srcs = 0, [], []
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "section":
+            self.section = a.get("id", "")
+        elif tag == "table":
+            self.cur = {"section": self.section, "head": [], "body": []}
+        elif tag in ("thead", "tbody"):
+            self.part = tag
+        elif tag == "tr" and self.cur is not None:
+            self.row = []
+        elif tag in ("td", "th") and self.row is not None:
+            self.cell = ""
+        elif tag == "img":
+            self.imgs += 1
+        if "href" in a:
+            self.hrefs.append(a["href"])
+        if "src" in a:
+            self.srcs.append(a["src"])
+
+    def handle_endtag(self, tag):
+        if tag in ("td", "th") and self.cell is not None:
+            self.row.append(self.cell.strip())
+            self.cell = None
+        elif tag == "tr" and self.row is not None:
+            (self.cur["head"] if self.part == "thead" else self.cur["body"]).append(self.row)
+            self.row = None
+        elif tag == "table" and self.cur is not None:
+            self.tables.append(self.cur)
+            self.cur = None
+
+    def handle_data(self, d):
+        if self.cell is not None:
+            self.cell += d
+
+
+def find(tables, section, first_col):
+    for t in tables:
+        if t["section"] == section and t["head"] and t["head"][-1][0] == first_col:
+            cols = t["head"][-1]
+            return [dict(zip(cols, r)) for r in t["body"]]
+    return None
+
+
+def fasta(p):
+    out, n, h = [], None, ""
+    with open(p) as fh:
+        for line in fh:
+            if line.startswith(">"):
+                if n is not None:
+                    out.append((n, h))
+                n, h = 0, line
+            else:
+                n += len(line.strip())
+    if n is not None:
+        out.append((n, h))
+    return out
+
+
+def as_int(v):
+    return int(v.replace(",", "")) if v not in ("", "—", None) else None
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--run", required=True, type=Path)
+    ap.add_argument("--samplesheet", required=True, type=Path)
+    ap.add_argument("--long-counts", type=Path, default=None)
+    ap.add_argument("--long-read-length", type=int, default=10000)
+    ap.add_argument("--report-dir", type=Path, default=None, help="folder of report.html (default <run>/reports)")
+    ap.add_argument("--out", type=Path, default=None)
+    a = ap.parse_args()
+    run = a.run
+    rep = a.report_dir or run / "reports"
+    html = (rep / "report.html").read_text()
+    P = Tables()
+    P.feed(html)
+    ss = rows(a.samplesheet)
+    samples = [r["sample"].strip() for r in ss]
+    gl = {r["sample"].strip(): int(r["genome_length"]) for r in ss}
+
+    # structure
+    n_tr = sum(len(t["head"]) + len(t["body"]) for t in P.tables)
+    print(f"report.html: {len(html.encode()):,} bytes, {len(P.tables)} tables, {n_tr} rows "
+          f"({sum(len(t['body']) for t in P.tables)} body rows)")
+    check("structure", "no <img> (no embedded PNG)", 0, P.imgs)
+    check("structure", "no external resource", [], [x for x in P.hrefs + P.srcs if re.match(r"(https?:)?//", x)])
+    links = [h for h in P.hrefs if not h.startswith("#")]
+    check("structure", "every linked file exists", [], [h for h in links if not (rep / h).is_file()])
+    check("structure", "report.html under 300 KB", True, len(html.encode()) < 300 * 1024)
+
+    # reads
+    rs = {r["sample"]: r for r in rows(rep / "read_stats.tsv")}
+    for s in samples:
+        y = {}
+        yp = run / "autocycler" / s / "subsample.yaml"
+        if yp.is_file():
+            for line in yp.read_text().splitlines():
+                m = re.match(r"^(input_read_\w+):\s*(\d+)\s*$", line)
+                if m:
+                    y[m.group(1)] = m.group(2)
+        r = rs.get(s, {})
+        if y:
+            check("reads", f"{s}: reads, bases, N50 = s05 subsample.yaml",
+                  (y.get("input_read_count"), y.get("input_read_bases"), y.get("input_read_n50")),
+                  (r.get("reads"), r.get("bases"), r.get("n50")))
+    if a.long_counts:
+        lc = {r["sample"]: r["bases_ge"] for r in rows(a.long_counts)}
+        for s in samples:
+            if s in lc:
+                check("reads", f"{s}: bases in reads >= {a.long_read_length} = awk count", lc[s],
+                      rs.get(s, {}).get("bases_in_long_reads"))
+    tab = find(P.tables, "reads", "sample")
+    if tab is not None:
+        for r in tab:
+            s = r["sample"]
+            b = rs.get(s, {}).get("bases")
+            if b and gl.get(s):
+                check("reads", f"{s}: depth shown = bases / genome_length", f"{int(b) / gl[s]:,.0f}", r["depth (×)"])
+            lb = rs.get(s, {}).get("bases_in_long_reads")
+            col = [k for k in r if k.startswith("depth in reads")][0]
+            if lb and gl.get(s):
+                check("reads", f"{s}: long-read depth shown", f"{int(lb) / gl[s]:,.1f}", r[col])
+
+    # main assembly
+    ck = {r["Name"]: r for r in rows(run / "checkm2" / "output" / "quality_report.tsv")}
+    asm = find(P.tables, "assembly", "sample") or []
+    by = {r["sample"]: r for r in asm}
+    n_complete = n_closed = 0
+    for s in samples:
+        fp = run / "consensus" / f"{s}.fasta"
+        r = by.get(s, {})
+        if fp.is_file():
+            cs = fasta(fp)
+            circ = sum(1 for _, h in cs if "circular=true" in h)
+            check("assembly", f"{s}: contigs (circular)", f"{len(cs)} ({circ})", r.get("contigs (circular)"))
+            bp = sum(n for n, _ in cs)
+            shown = r.get("size", "")
+            unit = 1e6 if shown.endswith("Mb") else (1e3 if shown.endswith("kb") else 1)
+            val = float(shown.split()[0]) * unit if shown and shown != "—" else None
+            # the page rounds to 0.01 Mb or 0.1 kb
+            check("assembly", f"{s}: size {shown} = {bp:,} bp", True,
+                  val is not None and abs(val - bp) <= (0.005e6 if unit == 1e6 else 50))
+            c = ck.get(s)
+            if c:
+                comp, cont = float(c["Completeness"]), float(c["Contamination"])
+                check("assembly", f"{s}: CheckM2 completeness", f"{comp:.1f}", r.get("CheckM2 %"))
+                if comp >= 90 and cont <= 5:
+                    n_complete += 1
+                    n_closed += circ == len(cs)
+    lead = re.search(r'<section id="assembly">.*?<p class="lead">(\d+) of (\d+) main assemblies are complete.*?(\d+) of '
+                     r"them are closed", html, re.S)
+    check("assembly", "complete main assemblies (CheckM2 >= 90 %, <= 5 % contamination)", n_complete,
+          int(lead.group(1)) if lead else None)
+    check("assembly", "closed (complete, every contig circular)", n_closed, int(lead.group(3)) if lead else None)
+    ms = rows(run / "min_search" / "summary.tsv")
+    if ms:
+        inst = sorted(r["sample"] for r in ms if r.get("decision") == "installed")
+        check("assembly", "samples whose cluster minimum s11b chose", inst,
+              sorted(s for s, r in by.items() if r.get("cluster minimum", "").endswith("(s11b)")))
+    ad = run / "autocycler" / "assemblies"
+    if ad.is_dir():
+        names = [p.name for p in ad.iterdir()]
+        for s in samples:
+            done = {re.sub(r"\.done$", "", n) for n in names if re.match(re.escape(s) + r"_[^_]+_\d+\.done$", n)}
+            failed = {re.sub(r"\.failed$", "", n) for n in names if re.match(re.escape(s) + r"_[^_]+_\d+\.failed$", n)}
+            check("assembly", f"{s}: assemblies finished/attempted", f"{len(done)}/{len(done | failed)}",
+                  by.get(s, {}).get("assemblies"))
+
+    # taxonomy
+    gt = {}
+    for f in sorted((run / "gtdbtk" / "output").glob("gtdbtk.*.summary.tsv")):
+        for r in rows(f):
+            gt[r["user_genome"]] = r["classification"]
+    diff = []
+    for r in ss:
+        s = r["sample"].strip()
+        g = re.search(r"g__([^;]*)", gt.get(s, ""))
+        g = re.sub(r"_[A-Z]+$", "", g.group(1)).lower() if g else ""
+        if g and g != r["genus"].strip().lower():
+            diff.append(s)
+    tax = find(P.tables, "taxonomy", "sample") or []
+    check("taxonomy", "samples whose GTDB-Tk genus differs from the samplesheet", diff,
+          [r["sample"] for r in tax if r.get("match") == "genus differs"])
+
+    # bins
+    met = rows(run / "reports" / "metrics.tsv")
+    nb = {}
+    for r in met:
+        if r["assembly_type"] == "metagenomic_bin":
+            nb[r["sample"]] = nb.get(r["sample"], 0) + 1
+    bt = find(P.tables, "bins", "sample") or []
+    check("bins", "bins per sample", {s: n for s, n in nb.items()}, {r["sample"]: int(r["bins"]) for r in bt})
+
+    # variation
+    var = find(P.tables, "variation", "sample")
+    if var is not None:
+        V = {r["sample"]: r for r in var}
+        ev = rows(run / "sv" / "events.tsv")
+        if ev:
+            for s in samples:
+                n = sum(1 for r in ev if r["sample"] == s and r["status"] == "mixture")
+                check("variation", f"{s}: SV mixtures", n, as_int(V.get(s, {}).get("mixtures")))
+        comps = rows(run / "snv" / "comparisons.tsv")
+        if comps:
+            for r in comps:
+                if r["kind"] == "self":
+                    check("variation", f"{r['sample']}: SNV self calls", int(r["n_calls"]),
+                          as_int(V.get(r["sample"], {}).get("self calls")))
+        for s in samples:
+            sp = run / "minor" / s / "sites.tsv"
+            if sp.is_file():
+                n = sum(1 for r in rows(sp) if r["group"] in ("-", "") and r["status"] == "called"
+                        and r["effect"] in PROTEIN)
+                check("variation", f"{s}: minority sites outside groups that change a protein", n,
+                      as_int(V.get(s, {}).get("isolated protein-changing")))
+        called = rows(run / "phava" / "invertons_called.tsv")
+        if (run / "phava" / "summary.tsv").is_file():
+            for s in samples:
+                n = sum(1 for r in called if r["sample"] == s)
+                check("variation", f"{s}: called invertons", n, as_int(V.get(s, {}).get("called invertons")))
+
+    # warnings: walk the log backwards; a stage's events count until its START is met
+    log = run / "pipeline.log"
+    if log.is_file():
+        lines, seen = [], set()
+        for line in log.read_text(errors="replace").splitlines():
+            if line not in seen:
+                seen.add(line)
+                lines.append(line)
+        started, n = set(), 0
+        for line in reversed(lines):
+            m = re.match(r"^\S+\s+\[(\w+)\]\s+(\S+)", line)
+            if not m:
+                continue
+            lvl, st = m.groups()
+            if lvl == "START":
+                started.add(st)
+            elif lvl in ("WARN", "FAIL", "SCAN") and st not in started and st != "s20_report":
+                n += 1
+        w = re.search(r'<section id="warnings">.*?<p class="lead">([\d,]+) warnings?', html, re.S)
+        check("warnings", "WARN/FAIL/SCAN events of the latest attempts", n,
+              int(w.group(1).replace(",", "")) if w else 0)
+
+    if a.out:
+        with a.out.open("w") as fh:
+            fh.write("area\tcheck\texpected\tobserved\tresult\n")
+            for r in RESULTS:
+                fh.write("\t".join(x.replace("\t", " ") for x in r) + "\n")
+    n_fail = sum(1 for r in RESULTS if r[4] == "FAIL")
+    print(f"\n{len(RESULTS) - n_fail} of {len(RESULTS)} checks passed")
+    sys.exit(1 if n_fail else 0)
+
+
+if __name__ == "__main__":
+    main()

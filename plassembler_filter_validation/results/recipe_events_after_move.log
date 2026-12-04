@@ -1,0 +1,150 @@
+2026-12-04T21:22:04Z [START] s07_organize 
+2026-12-04T21:22:04Z [OK] s07_organize organizing assemblies (min_contig_length=1000, max_contigs_per_assembly=25, plassembler_keep_longer_than=2000)
+2026-12-04T21:22:04Z [SKIP] s07_organize G0393_i1/G0393_i1_canu_01.fasta already filtered (25 contigs)
+2026-12-04T21:22:04Z [SKIP] s07_organize G0393_i1/G0393_i1_canu_02.fasta already filtered (25 contigs)
+2026-12-04T21:22:04Z [SKIP] s07_organize G0393_i1/G0393_i1_canu_03.fasta already filtered (25 contigs)
+2026-12-04T21:22:04Z [SKIP] s07_organize G0393_i1/G0393_i1_canu_04.fasta already filtered (25 contigs)
+2026-12-04T21:22:04Z [SKIP] s07_organize G0393_i1/G0393_i1_flye_01.fasta already filtered (25 contigs)
+2026-12-04T21:22:04Z [SKIP] s07_organize G0393_i1/G0393_i1_flye_02.fasta already filtered (25 contigs)
+2026-12-04T21:22:04Z [SKIP] s07_organize G0393_i1/G0393_i1_flye_03.fasta already filtered (25 contigs)
+2026-12-04T21:22:04Z [SKIP] s07_organize G0393_i1/G0393_i1_flye_04.fasta already filtered (25 contigs)
+2026-12-04T21:22:04Z [SKIP] s07_organize G0393_i1/G0393_i1_metamdbg_01.fasta already filtered (25 contigs)
+2026-12-04T21:22:04Z [SKIP] s07_organize G0393_i1/G0393_i1_metamdbg_02.fasta already filtered (25 contigs)
+2026-12-04T21:22:04Z [SKIP] s07_organize G0393_i1/G0393_i1_metamdbg_03.fasta already filtered (25 contigs)
+2026-12-04T21:22:04Z [SKIP] s07_organize G0393_i1/G0393_i1_metamdbg_04.fasta already filtered (25 contigs)
+2026-12-04T21:22:04Z [SKIP] s07_organize G0393_i1/G0393_i1_miniasm_01.fasta already filtered (25 contigs)
+2026-12-04T21:22:04Z [SKIP] s07_organize G0393_i1/G0393_i1_miniasm_02.fasta already filtered (25 contigs)
+2026-12-04T21:22:04Z [SKIP] s07_organize G0393_i1/G0393_i1_miniasm_03.fasta already filtered (25 contigs)
+2026-12-04T21:22:04Z [SKIP] s07_organize G0393_i1/G0393_i1_miniasm_04.fasta already filtered (25 contigs)
+2026-12-04T21:22:04Z [SKIP] s07_organize G0393_i1/G0393_i1_nextdenovo_01.fasta already filtered (10 contigs)
+2026-12-04T21:22:04Z [SKIP] s07_organize G0393_i1/G0393_i1_nextdenovo_02.fasta already filtered (5 contigs)
+2026-12-04T21:22:04Z [SKIP] s07_organize G0393_i1/G0393_i1_nextdenovo_03.fasta already filtered (9 contigs)
+2026-12-04T21:22:04Z [SKIP] s07_organize G0393_i1/G0393_i1_nextdenovo_04.fasta already filtered (8 contigs)
+2026-12-04T21:22:04Z [INFO] s07_organize G0393_i1/G0393_i1_plassembler_01.fasta holds 2 Plassembler contigs of 2000 bp or less (copied before plassembler_keep_longer_than), refiltering
+2026-12-04T21:22:04Z [OK] s07_organize G0393_i1/G0393_i1_plassembler_01.fasta: Plassembler contigs of 2000 bp or less dropped: 13 of 29 (5108 bp), 2 of them (2124 bp) of 1000 bp or more; 16 kept (2002825 bp)
+2026-12-04T21:22:05Z [INFO] s07_organize G0393_i1/G0393_i1_plassembler_02.fasta holds 1 Plassembler contigs of 2000 bp or less (copied before plassembler_keep_longer_than), refiltering
+2026-12-04T21:22:05Z [OK] s07_organize G0393_i1/G0393_i1_plassembler_02.fasta: Plassembler contigs of 2000 bp or less dropped: 7 of 21 (3642 bp), 1 of them (1670 bp) of 1000 bp or more; 14 kept (2325608 bp)
+2026-12-04T21:22:05Z [INFO] s07_organize G0393_i1/G0393_i1_plassembler_04.fasta holds 5 Plassembler contigs of 2000 bp or less (copied before plassembler_keep_longer_than), refiltering
+2026-12-04T21:22:05Z [OK] s07_organize G0393_i1/G0393_i1_plassembler_04.fasta: Plassembler contigs of 2000 bp or less dropped: 13 of 26 (12451 bp), 5 of them (7653 bp) of 1000 bp or more; 13 kept (2396579 bp)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0393_i1/G0393_i1_raven_01.fasta already filtered (25 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0393_i1/G0393_i1_raven_02.fasta already filtered (25 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0393_i1/G0393_i1_raven_03.fasta already filtered (25 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0393_i1/G0393_i1_raven_04.fasta already filtered (25 contigs)
+2026-12-04T21:22:05Z [OK] s07_organize G0393_i1: 27 assemblies organized
+2026-12-04T21:22:05Z [SKIP] s07_organize G0361_i1/G0361_i1_canu_01.fasta already filtered (25 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0361_i1/G0361_i1_canu_02.fasta already filtered (25 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0361_i1/G0361_i1_canu_03.fasta already filtered (25 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0361_i1/G0361_i1_canu_04.fasta already filtered (25 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0361_i1/G0361_i1_flye_01.fasta already filtered (24 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0361_i1/G0361_i1_flye_02.fasta already filtered (25 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0361_i1/G0361_i1_flye_03.fasta already filtered (25 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0361_i1/G0361_i1_flye_04.fasta already filtered (25 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0361_i1/G0361_i1_metamdbg_01.fasta already filtered (25 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0361_i1/G0361_i1_metamdbg_02.fasta already filtered (25 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0361_i1/G0361_i1_metamdbg_03.fasta already filtered (25 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0361_i1/G0361_i1_metamdbg_04.fasta already filtered (25 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0361_i1/G0361_i1_miniasm_01.fasta already filtered (25 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0361_i1/G0361_i1_miniasm_02.fasta already filtered (25 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0361_i1/G0361_i1_miniasm_03.fasta already filtered (14 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0361_i1/G0361_i1_necat_01.fasta already filtered (1 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0361_i1/G0361_i1_necat_02.fasta already filtered (1 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0361_i1/G0361_i1_necat_03.fasta already filtered (1 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0361_i1/G0361_i1_necat_04.fasta already filtered (1 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0361_i1/G0361_i1_nextdenovo_01.fasta already filtered (5 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0361_i1/G0361_i1_nextdenovo_02.fasta already filtered (4 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0361_i1/G0361_i1_nextdenovo_03.fasta already filtered (1 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0361_i1/G0361_i1_nextdenovo_04.fasta already filtered (3 contigs)
+2026-12-04T21:22:05Z [INFO] s07_organize G0361_i1/G0361_i1_plassembler_01.fasta holds 1 Plassembler contigs of 2000 bp or less (copied before plassembler_keep_longer_than), refiltering
+2026-12-04T21:22:05Z [OK] s07_organize G0361_i1/G0361_i1_plassembler_01.fasta: Plassembler contigs of 2000 bp or less dropped: 2 of 10 (1480 bp), 1 of them (1223 bp) of 1000 bp or more; 8 kept (463230 bp)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0361_i1/G0361_i1_plassembler_02.fasta already filtered (3 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0361_i1/G0361_i1_plassembler_03.fasta already filtered (3 contigs)
+2026-12-04T21:22:05Z [INFO] s07_organize G0361_i1/G0361_i1_plassembler_04.fasta holds 1 Plassembler contigs of 2000 bp or less (copied before plassembler_keep_longer_than), refiltering
+2026-12-04T21:22:05Z [OK] s07_organize G0361_i1/G0361_i1_plassembler_04.fasta: Plassembler contigs of 2000 bp or less dropped: 3 of 9 (1439 bp), 1 of them (1057 bp) of 1000 bp or more; 6 kept (474099 bp)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0361_i1/G0361_i1_raven_01.fasta already filtered (24 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0361_i1/G0361_i1_raven_02.fasta already filtered (23 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0361_i1/G0361_i1_raven_03.fasta already filtered (21 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0361_i1/G0361_i1_raven_04.fasta already filtered (19 contigs)
+2026-12-04T21:22:05Z [OK] s07_organize G0361_i1: 31 assemblies organized
+2026-12-04T21:22:05Z [SKIP] s07_organize G0411_i1/G0411_i1_canu_01.fasta already filtered (25 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0411_i1/G0411_i1_canu_02.fasta already filtered (25 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0411_i1/G0411_i1_canu_03.fasta already filtered (25 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0411_i1/G0411_i1_canu_04.fasta already filtered (25 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0411_i1/G0411_i1_flye_01.fasta already filtered (25 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0411_i1/G0411_i1_flye_02.fasta already filtered (25 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0411_i1/G0411_i1_flye_03.fasta already filtered (25 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0411_i1/G0411_i1_flye_04.fasta already filtered (25 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0411_i1/G0411_i1_metamdbg_01.fasta already filtered (25 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0411_i1/G0411_i1_metamdbg_02.fasta already filtered (25 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0411_i1/G0411_i1_metamdbg_03.fasta already filtered (25 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0411_i1/G0411_i1_metamdbg_04.fasta already filtered (25 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0411_i1/G0411_i1_miniasm_01.fasta already filtered (18 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0411_i1/G0411_i1_miniasm_02.fasta already filtered (23 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0411_i1/G0411_i1_miniasm_03.fasta already filtered (19 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0411_i1/G0411_i1_miniasm_04.fasta already filtered (25 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0411_i1/G0411_i1_necat_01.fasta already filtered (25 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0411_i1/G0411_i1_necat_02.fasta already filtered (25 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0411_i1/G0411_i1_necat_03.fasta already filtered (25 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0411_i1/G0411_i1_necat_04.fasta already filtered (25 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0411_i1/G0411_i1_nextdenovo_01.fasta already filtered (4 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0411_i1/G0411_i1_nextdenovo_02.fasta already filtered (5 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0411_i1/G0411_i1_nextdenovo_03.fasta already filtered (5 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0411_i1/G0411_i1_nextdenovo_04.fasta already filtered (4 contigs)
+2026-12-04T21:22:05Z [INFO] s07_organize G0411_i1/G0411_i1_plassembler_01.fasta holds 1 Plassembler contigs of 2000 bp or less (copied before plassembler_keep_longer_than), refiltering
+2026-12-04T21:22:05Z [OK] s07_organize G0411_i1/G0411_i1_plassembler_01.fasta: Plassembler contigs of 2000 bp or less dropped: 1 of 6 (1001 bp), 1 of them (1001 bp) of 1000 bp or more; 5 kept (1469540 bp)
+2026-12-04T21:22:05Z [INFO] s07_organize G0411_i1/G0411_i1_plassembler_02.fasta holds 1 Plassembler contigs of 2000 bp or less (copied before plassembler_keep_longer_than), refiltering
+2026-12-04T21:22:05Z [OK] s07_organize G0411_i1/G0411_i1_plassembler_02.fasta: Plassembler contigs of 2000 bp or less dropped: 2 of 7 (1807 bp), 1 of them (1496 bp) of 1000 bp or more; 5 kept (1356626 bp)
+2026-12-04T21:22:05Z [INFO] s07_organize G0411_i1/G0411_i1_plassembler_03.fasta holds 2 Plassembler contigs of 2000 bp or less (copied before plassembler_keep_longer_than), refiltering
+2026-12-04T21:22:05Z [OK] s07_organize G0411_i1/G0411_i1_plassembler_03.fasta: Plassembler contigs of 2000 bp or less dropped: 5 of 10 (4711 bp), 2 of them (3405 bp) of 1000 bp or more; 5 kept (1449823 bp)
+2026-12-04T21:22:05Z [INFO] s07_organize G0411_i1/G0411_i1_plassembler_04.fasta holds 3 Plassembler contigs of 2000 bp or less (copied before plassembler_keep_longer_than), refiltering
+2026-12-04T21:22:05Z [OK] s07_organize G0411_i1/G0411_i1_plassembler_04.fasta: Plassembler contigs of 2000 bp or less dropped: 13 of 25 (8549 bp), 3 of them (5220 bp) of 1000 bp or more; 12 kept (1999752 bp)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0411_i1/G0411_i1_raven_01.fasta already filtered (25 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0411_i1/G0411_i1_raven_02.fasta already filtered (25 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0411_i1/G0411_i1_raven_03.fasta already filtered (25 contigs)
+2026-12-04T21:22:05Z [SKIP] s07_organize G0411_i1/G0411_i1_raven_04.fasta already filtered (25 contigs)
+2026-12-04T21:22:05Z [OK] s07_organize G0411_i1: 32 assemblies organized
+2026-12-04T21:22:05Z [OK] s07_organize contig filter: kept=84 dropped_short=0 dropped_over_cap=0 (capped 0 assemblies at 25)
+2026-12-04T21:22:05Z [OK] s07_organize Plassembler filter (plassembler_keep_longer_than=2000): 59 contigs (40188 bp) dropped from 9 assemblies filtered in this run, 17 of them (24849 bp) of 1000 bp or more; 0 left without contigs and not copied; 0 older copies with short contigs kept (see WARN above)
+2026-12-04T21:22:05Z [DONE] s07_organize stage finished successfully
+2026-12-04T21:22:05Z [START] s08_compress 
+2026-12-04T21:23:55Z [OK] s08_compress G0393_i1 compressed
+2026-12-04T21:25:21Z [OK] s08_compress G0361_i1 compressed
+2026-12-04T21:27:56Z [OK] s08_compress G0411_i1 compressed
+2026-12-04T21:27:56Z [DONE] s08_compress stage finished successfully
+2026-12-04T21:27:56Z [START] s09_cluster 
+2026-12-04T21:28:15Z [OK] s09_cluster G0393_i1 clustered
+2026-12-04T21:28:37Z [OK] s09_cluster G0361_i1 clustered
+2026-12-04T21:29:12Z [OK] s09_cluster G0411_i1 clustered
+2026-12-04T21:29:12Z [DONE] s09_cluster stage finished successfully
+2026-12-04T21:29:12Z [START] s10_trim_resolve 
+2026-12-04T21:29:13Z [OK] s10_trim_resolve trim /ebio/abt3_scratch/jmarsh/software/science/recluster/plass/recipe/run/autocycler/G0411_i1/clustering/qc_pass/cluster_001
+2026-12-04T21:29:13Z [OK] s10_trim_resolve trim /ebio/abt3_scratch/jmarsh/software/science/recluster/plass/recipe/run/autocycler/G0411_i1/clustering/qc_pass/cluster_168
+2026-12-04T21:29:13Z [OK] s10_trim_resolve trim /ebio/abt3_scratch/jmarsh/software/science/recluster/plass/recipe/run/autocycler/G0361_i1/clustering/qc_pass/cluster_316
+2026-12-04T21:29:14Z [OK] s10_trim_resolve trim /ebio/abt3_scratch/jmarsh/software/science/recluster/plass/recipe/run/autocycler/G0393_i1/clustering/qc_pass/cluster_002
+2026-12-04T21:29:14Z [OK] s10_trim_resolve resolve /ebio/abt3_scratch/jmarsh/software/science/recluster/plass/recipe/run/autocycler/G0411_i1/clustering/qc_pass/cluster_001
+2026-12-04T21:29:14Z [OK] s10_trim_resolve resolve /ebio/abt3_scratch/jmarsh/software/science/recluster/plass/recipe/run/autocycler/G0411_i1/clustering/qc_pass/cluster_168
+2026-12-04T21:29:14Z [OK] s10_trim_resolve resolve /ebio/abt3_scratch/jmarsh/software/science/recluster/plass/recipe/run/autocycler/G0361_i1/clustering/qc_pass/cluster_316
+2026-12-04T21:29:14Z [OK] s10_trim_resolve resolve /ebio/abt3_scratch/jmarsh/software/science/recluster/plass/recipe/run/autocycler/G0393_i1/clustering/qc_pass/cluster_002
+2026-12-04T21:29:14Z [DONE] s10_trim_resolve stage finished successfully
+2026-12-04T21:29:14Z [START] s11_combine 
+2026-12-04T21:29:14Z [OK] s11_combine G0393_i1 combined
+2026-12-04T21:29:14Z [OK] s11_combine G0361_i1 combined
+2026-12-04T21:29:14Z [OK] s11_combine G0411_i1 combined
+2026-12-04T21:29:14Z [DONE] s11_combine stage finished successfully
+2026-12-04T21:29:14Z [START] s11b_consensus_check 
+2026-12-04T21:29:18Z [OK] s11b_consensus_check consensus checks: 3 samples, CheckM2 needed for 0 consensus genomes
+2026-12-04T21:29:18Z [OK] s11b_consensus_check consensus checks: building 11 candidates for 2 samples (G0393_i1, G0361_i1), 2 at a time
+2026-12-04T21:32:35Z [OK] s11b_consensus_check G0393_i1: CheckM2 86.21 % complete; built --min_assemblies 6 5 4 3 2 in 297 s
+2026-12-04T21:33:41Z [OK] s11b_consensus_check G0361_i1: size 0.4 % of genome_length; CheckM2 6.60 % complete; built --min_assemblies 7 6 5 4 3 2 in 186 s
+2026-12-04T21:33:41Z [OK] s11b_consensus_check consensus checks: candidates built in 263 s; CheckM2 needed for 3
+2026-12-04T21:34:37Z [OK] s11b_consensus_check consensus checks: CheckM2 assessed 3 candidates
+2026-12-04T21:34:37Z [WARN] s11b_consensus_check G0393_i1: no lower --min_assemblies (6 5 4 3 2) gave a consensus at least 90 % complete with at most 1 % contamination; Autocycler's consensus is kept (1722507 bp, CheckM2 86.21/0.02). Candidates: /ebio/abt3_scratch/jmarsh/software/science/recluster/plass/recipe/run/min_search/G0393_i1/candidates.tsv
+2026-12-04T21:34:39Z [OK] s11b_consensus_check G0361_i1: --min_assemblies 5: 1953623 bp in 15 contigs, CheckM2 99.10/0.10 replaces Autocycler's consensus (8798 bp, CheckM2 6.60/0.00); Autocycler's result is kept in /ebio/abt3_scratch/jmarsh/software/science/recluster/plass/recipe/run/min_search/G0361_i1/default
+2026-12-04T21:34:40Z [WARN] s11b_consensus_check G0393_i1: consensus has 385 unitigs (more than consensus_max_unitigs 100). See README, Consensus checks and the cluster minimum
+2026-12-04T21:34:40Z [WARN] s11b_consensus_check G0393_i1: consensus is 86.21 % complete, 0.02 % contamination (CheckM2; below consensus_min_completeness 90); no lower --min_assemblies was acceptable (/ebio/abt3_scratch/jmarsh/software/science/recluster/plass/recipe/run/min_search/G0393_i1/candidates.tsv)
+2026-12-04T21:34:41Z [OK] s11b_consensus_check consensus checks: 3 samples; 1 consensus genomes replaced (G0361_i1: 5); table /ebio/abt3_scratch/jmarsh/software/science/recluster/plass/recipe/run/min_search/summary.tsv
+2026-12-04T21:34:41Z [DONE] s11b_consensus_check stage finished successfully
+2026-12-04T21:34:41Z [START] s12_collect 
+2026-12-04T21:34:41Z [OK] s12_collect G0393_i1 collected from /ebio/abt3_scratch/jmarsh/software/science/recluster/plass/recipe/run/autocycler/G0393_i1/consensus_assembly.fasta
+2026-12-04T21:34:41Z [OK] s12_collect G0361_i1 collected from /ebio/abt3_scratch/jmarsh/software/science/recluster/plass/recipe/run/autocycler/G0361_i1/consensus_assembly.fasta
+2026-12-04T21:34:41Z [OK] s12_collect G0411_i1 collected from /ebio/abt3_scratch/jmarsh/software/science/recluster/plass/recipe/run/autocycler/G0411_i1/consensus_assembly.fasta
+2026-12-04T21:34:41Z [DONE] s12_collect stage finished successfully

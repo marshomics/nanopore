@@ -1,0 +1,36 @@
+run	sample	plassembler_fasta	plassembler_no_plasmids	short_contigs	short_contigs_entering_compress	short_bp_entering_compress	plassembler_assemblies_left_without_contigs	assemblies_clustered_now	assemblies_clustered_with_filter	automatic_min_now	automatic_min_with_filter	clustering_min_setting	s11b_decision	short_entering_compress_in_passing_cluster	short_in_final_consensus	short_entering_compress_in_final_consensus	consensus_contigs	consensus_bp	affected
+20250430_1510	Copy_Cutter_Epi400	1	3	0	0	0	0	29	29	7	7	automatic		0			1	4565408	no
+20250430_1510	ElectroMAX_St614	4	0	0	0	0	0	32	32	8	8	automatic		0			2	4646547	no
+20250430_1510	G0032_i2	4	0	0	0	0	0	32	32	8	8	3	installed (min_assemblies 3)	0			1	2050018	no
+20250430_1510	G0065_i2	4	0	0	0	0	0	31	31	8	8	3	installed (min_assemblies 3)	0			2	2123299	no
+20250430_1510	G0174_i2	1	0	0	0	0	0	25	25	6	6	automatic	keep (no acceptable candidate)	0			1	191923	no
+20250430_1510	G0333_i1	2	2	0	0	0	0	29	29	7	7	automatic		0			4	2104089	no
+20250430_1510	G0349_i1	0	4	0	0	0	0	28	28	7	7	automatic		0			1	2047735	no
+20250430_1510	G0354_i4	4	0	0	0	0	0	32	32	8	8	automatic		0			241	2003929	no
+20250430_1510	G0361_i1	4	0	5	2	2280	0	31	31	8	8	5	installed (min_assemblies 5)	0	within a larger contig:5	within a larger contig:2	15	1953623	yes
+20250430_1510	G0363_i4	4	0	0	0	0	0	32	32	8	8	automatic		0			1	2121568	no
+20250430_1510	G0380_i2	0	4	0	0	0	0	28	28	7	7	automatic		0			1	1977648	no
+20250430_1510	G0393_i1	3	0	33	8	11447	0	27	27	7	7	automatic	keep (no acceptable candidate)	0	absent:6;partly:11;separate contig:3;within a larger contig:13	partly:4;separate contig:2;within a larger contig:2	385	1722507	yes
+20250430_1510	G0411_i1	4	0	21	7	11122	0	32	32	8	8	automatic		0	absent:21	absent:7	2	2086368	yes
+20250430_1510	Helper_aerob	2	0	45	0	0	0	30	30	8	8	3	installed (min_assemblies 3)	0	separate contig:1;within a larger contig:44		157	5352609	no
+20250430_1510	Helper_anaerob	4	0	0	0	0	0	32	32	8	8	automatic		0			3	5353610	no
+20250430_1510	LL_i39	4	0	1	0	0	0	28	28	7	7	3	installed (min_assemblies 3)	0	within a larger contig:1		44	1917671	no
+20250430_1510	T002_E_coli	4	0	0	0	0	0	32	32	8	8	automatic		0			2	4757693	no
+20250430_1510	T112_E_coli	4	0	0	0	0	0	32	32	8	8	automatic		0			2	4756357	no
+20250430_1510	T150_E_coli	1	3	0	0	0	0	29	29	7	7	automatic		0			1	3428735	no
+meghna_june	BW29427_SC_ara_C03	4	0	0	0	0	0	32	32	8	8			0			272	4738742	no
+meghna_june	BW29427_Wtara_C01	4	0	2	2	3293	0	32	32	8	8			0	within a larger contig:2	within a larger contig:2	440	4923318	yes
+meghna_june	SCS110_SC_ara_C4	3	1	0	0	0	0	31	31	8	8			0			3	4756248	no
+meghna_june	SCS110_Wtara_C01	3	1	0	0	0	0	31	31	8	8			0			2	4722486	no
+no_sample_id	B4_no1	3	1	0	0	0	0	31	31	8	8			0			2	3625485	no
+no_sample_id	B4_no2	3	1	0	0	0	0	31	31	8	8			0			2	3625484	no
+no_sample_id	B4_no3	1	3	0	0	0	0	29	29	7	7			0			2	3625484	no
+no_sample_id	B4_no4	1	3	0	0	0	0	29	29	7	7			0			2	3625483	no
+no_sample_id	M_millerae_c1	4	0	4	0	0	0	32	32	8	8			0	within a larger contig:4		426	2579779	no
+no_sample_id	M_millerae_c2	4	0	0	0	0	0	32	32	8	8			0			7	2818901	no
+no_sample_id	M_wolinii_c1	1	3	0	0	0	0	28	28	7	7			0			1	2067572	no
+no_sample_id	M_wolinii_c2	0	4	0	0	0	0	28	28	7	7			0			1	2067565	no
+20261012_cm_conjugation	Cminuta01	1	3	0	0	0	0	29	29	7	7			0			1	2944442	no
+20261012_cm_conjugation	Cminuta02	1	3	0	0	0	0	29	29	7	7			0			1	2944442	no
+20261012_cm_conjugation	Tube14_T002_conj	1	3	0	0	0	0	29	29	7	7			0			1	1788724	no
+20261012_cm_conjugation	Tube15_T002_conj	1	3	0	0	0	0	29	29	7	7			0			1	1788726	no

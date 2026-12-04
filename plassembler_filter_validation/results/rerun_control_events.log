@@ -1,0 +1,30 @@
+2026-12-04T21:09:51Z [START] s07_organize 
+2026-12-04T21:09:51Z [OK] s07_organize organizing assemblies (min_contig_length=1000, max_contigs_per_assembly=25)
+2026-12-04T21:09:51Z [OK] s07_organize G0393_i1: 27 assemblies organized
+2026-12-04T21:09:51Z [OK] s07_organize G0361_i1: 31 assemblies organized
+2026-12-04T21:09:52Z [OK] s07_organize G0411_i1: 32 assemblies organized
+2026-12-04T21:09:52Z [OK] s07_organize contig filter: kept=1709 dropped_short=46 dropped_over_cap=2269 (capped 53 assemblies at 25)
+2026-12-04T21:09:52Z [DONE] s07_organize stage finished successfully
+2026-12-04T21:09:52Z [START] s08_compress 
+2026-12-04T21:14:24Z [DONE] s08_compress stage finished successfully
+2026-12-04T21:14:25Z [START] s09_cluster 
+2026-12-04T21:14:44Z [OK] s09_cluster G0393_i1 clustered
+2026-12-04T21:15:06Z [OK] s09_cluster G0361_i1 clustered
+2026-12-04T21:15:42Z [OK] s09_cluster G0411_i1 clustered
+2026-12-04T21:15:42Z [DONE] s09_cluster stage finished successfully
+2026-12-04T21:15:42Z [START] s10_trim_resolve 
+2026-12-04T21:15:44Z [DONE] s10_trim_resolve stage finished successfully
+2026-12-04T21:15:44Z [START] s11_combine 
+2026-12-04T21:15:44Z [DONE] s11_combine stage finished successfully
+2026-12-04T21:15:44Z [START] s11b_consensus_check 
+2026-12-04T21:15:48Z [OK] s11b_consensus_check consensus checks: 3 samples, CheckM2 needed for 0 consensus genomes
+2026-12-04T21:15:48Z [OK] s11b_consensus_check consensus checks: building 11 candidates for 2 samples (G0393_i1, G0361_i1), 2 at a time
+2026-12-04T21:19:13Z [OK] s11b_consensus_check G0393_i1: CheckM2 86.21 % complete; built --min_assemblies 6 5 4 3 2 in 317 s
+2026-12-04T21:20:25Z [OK] s11b_consensus_check G0361_i1: size 0.4 % of genome_length; CheckM2 6.60 % complete; built --min_assemblies 7 6 5 4 3 2 in 189 s
+2026-12-04T21:20:25Z [OK] s11b_consensus_check consensus checks: candidates built in 277 s; CheckM2 needed for 0
+2026-12-04T21:20:25Z [WARN] s11b_consensus_check G0393_i1: no lower --min_assemblies (6 5 4 3 2) gave a consensus at least 90 % complete with at most 1 % contamination; Autocycler's consensus is kept (1722507 bp, CheckM2 86.21/0.02). Candidates: /ebio/abt3_scratch/jmarsh/software/science/recluster/plass/rerun/control/run/min_search/G0393_i1/candidates.tsv
+2026-12-04T21:20:28Z [OK] s11b_consensus_check G0361_i1: --min_assemblies 5: 1953623 bp in 15 contigs, CheckM2 99.10/0.10 replaces Autocycler's consensus (8798 bp, CheckM2 6.60/0.00); Autocycler's result is kept in /ebio/abt3_scratch/jmarsh/software/science/recluster/plass/rerun/control/run/min_search/G0361_i1/default
+2026-12-04T21:20:29Z [WARN] s11b_consensus_check G0393_i1: consensus has 385 unitigs (more than consensus_max_unitigs 100). See README, Consensus checks and the cluster minimum
+2026-12-04T21:20:29Z [WARN] s11b_consensus_check G0393_i1: consensus is 86.21 % complete, 0.02 % contamination (CheckM2; below consensus_min_completeness 90); no lower --min_assemblies was acceptable (/ebio/abt3_scratch/jmarsh/software/science/recluster/plass/rerun/control/run/min_search/G0393_i1/candidates.tsv)
+2026-12-04T21:20:30Z [OK] s11b_consensus_check consensus checks: 3 samples; 1 consensus genomes replaced (G0361_i1: 5); table /ebio/abt3_scratch/jmarsh/software/science/recluster/plass/rerun/control/run/min_search/summary.tsv
+2026-12-04T21:20:30Z [DONE] s11b_consensus_check stage finished successfully

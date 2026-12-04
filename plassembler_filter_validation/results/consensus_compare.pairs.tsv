@@ -1,0 +1,10 @@
+sample	pair	organized_identical	organized_differing	short_plassembler_contigs_left_out	clusters_identical_without_short_plassembler	cluster_qc_identical	clusters_only_in_first	clusters_only_in_second	default_identical	default_contigs_lost	default_contigs_gained	final_identical	final_contigs_lost	final_contigs_gained
+G0361_i1	20250430_1510 vs control	31		2	yes	yes	0	0	yes	0	0	yes	0	0
+G0361_i1	control vs filter	29	G0361_i1_plassembler_01.fasta;G0361_i1_plassembler_04.fasta	2	yes	yes	0	0	yes	0	0	yes	0	0
+G0361_i1	20250430_1510 vs filter	29	G0361_i1_plassembler_01.fasta;G0361_i1_plassembler_04.fasta	2	yes	yes	0	0	yes	0	0	yes	0	0
+G0393_i1	20250430_1510 vs control	27		8	yes	yes	0	0	yes	0	0	yes	0	0
+G0393_i1	control vs filter	24	G0393_i1_plassembler_01.fasta;G0393_i1_plassembler_02.fasta;G0393_i1_plassembler_04.fasta	8	yes	yes	0	0	yes	0	0	yes	0	0
+G0393_i1	20250430_1510 vs filter	24	G0393_i1_plassembler_01.fasta;G0393_i1_plassembler_02.fasta;G0393_i1_plassembler_04.fasta	8	yes	yes	0	0	yes	0	0	yes	0	0
+G0411_i1	20250430_1510 vs control	32		7	yes	yes	0	0	yes	0	0	yes	0	0
+G0411_i1	control vs filter	28	G0411_i1_plassembler_01.fasta;G0411_i1_plassembler_02.fasta;G0411_i1_plassembler_03.fasta;G0411_i1_plassembler_04.fasta	7	yes	yes	0	0	yes	0	0	yes	0	0
+G0411_i1	20250430_1510 vs filter	28	G0411_i1_plassembler_01.fasta;G0411_i1_plassembler_02.fasta;G0411_i1_plassembler_03.fasta;G0411_i1_plassembler_04.fasta	7	yes	yes	0	0	yes	0	0	yes	0	0

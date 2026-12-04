@@ -1,0 +1,15 @@
+check	result	detail
+without_move_no_file_changed	PASS	3648 files; changed: []
+without_move_warns_name_the_copies	PASS	9 WARN lines: G0393_i1/G0393_i1_plassembler_01.fasta (2), G0393_i1/G0393_i1_plassembler_02.fasta (1), G0393_i1/G0393_i1_plassembler_04.fasta (5), G0361_i1/G0361_i1_plassembler_01.fasta (1), G0361_i1/G0361_i1_plassembler_04.fasta (1), G0411_i1/G0411_i1_plassembler_01.fasta (1), G0411_i1/G0411_i1_plassembler_02.fasta (1), G0411_i1/G0411_i1_plassembler_03.fasta (2), G0411_i1/G0411_i1_plassembler_04.fasta (3)
+without_move_compress_skips	PASS	['G0393_i1', 'G0361_i1', 'G0411_i1']
+move_aside_moved_listed_items	PASS	48 of 48 items that existed moved; missing: []
+move_aside_nothing_left_in_place	PASS	[]
+move_aside_rest_untouched	PASS	283 files untouched
+plassembler_copies_as_filter_arm	PASS	11/11 Plassembler copies identical to the filter arm
+no_short_plassembler_contigs_left	PASS	[]
+other_copies_untouched	PASS	79 copies of other assemblers
+refilter_logged	PASS	refiltered 9 copies; dropped per copy: G0393_i1/G0393_i1_plassembler_01.fasta 13 of 29 (5108 bp); G0393_i1/G0393_i1_plassembler_02.fasta 7 of 21 (3642 bp); G0393_i1/G0393_i1_plassembler_04.fasta 13 of 26 (12451 bp); G0361_i1/G0361_i1_plassembler_01.fasta 2 of 10 (1480 bp); G0361_i1/G0361_i1_plassembler_04.fasta 3 of 9 (1439 bp); G0411_i1/G0411_i1_plassembler_01.fasta 1 of 6 (1001 bp); G0411_i1/G0411_i1_plassembler_02.fasta 2 of 7 (1807 bp); G0411_i1/G0411_i1_plassembler_03.fasta 5 of 10 (4711 bp); G0411_i1/G0411_i1_plassembler_04.fasta 13 of 25 (8549 bp)
+consensus_as_filter_arm_G0361_i1	PASS	final f229fb4d8e17 / filter arm f229fb4d8e17 / collected f229fb4d8e17
+consensus_as_filter_arm_G0393_i1	PASS	final f07da8487234 / filter arm f07da8487234 / collected f07da8487234
+consensus_as_filter_arm_G0411_i1	PASS	final 2f0819b222cd / filter arm 2f0819b222cd / collected 2f0819b222cd
+later_stage_outputs_gone	PASS	31 stand-ins moved to the archive folder, 0 left in place []

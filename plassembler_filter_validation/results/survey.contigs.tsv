@@ -1,0 +1,112 @@
+run	sample	assembly	contig	length_bp	copy_number_long	copy_number_short	s07_now	new_filter	cluster	cluster_qc	cluster_sequences	cluster_assemblies	cluster_assemblers	default_cluster_qc	consensus_contig	consensus_contig_bp	covered_fraction	identity	in_final_consensus	in_autocycler_default_consensus
+20250430_1510	G0361_i1	G0361_i1_plassembler_01.fasta	30	1223	0.88x		kept (entered compress)	dropped by the new filter	359	fail	2	2	plassembler:2	fail	11	366419	1.000	1.0000	within a larger contig	absent
+20250430_1510	G0361_i1	G0361_i1_plassembler_01.fasta	31	257	0.98x		dropped by min_contig_length	no change (not in compress already)							11	366419	1.000	1.0000	within a larger contig	absent
+20250430_1510	G0361_i1	G0361_i1_plassembler_04.fasta	17	1057	0.85x		kept (entered compress)	dropped by the new filter	359	fail	2	2	plassembler:2	fail	11	366419	1.000	1.0000	within a larger contig	absent
+20250430_1510	G0361_i1	G0361_i1_plassembler_04.fasta	20	217	1.26x		dropped by min_contig_length	no change (not in compress already)							11	366419	1.000	1.0000	within a larger contig	absent
+20250430_1510	G0361_i1	G0361_i1_plassembler_04.fasta	21	165	0.44x		dropped by min_contig_length	no change (not in compress already)							11	366419	1.000	1.0000	within a larger contig	absent
+20250430_1510	G0393_i1	G0393_i1_plassembler_01.fasta	17	1062	1.09x		kept (entered compress)	dropped by the new filter	396	fail	1	1	plassembler:1		15	7022	0.894	0.9022	partly	
+20250430_1510	G0393_i1	G0393_i1_plassembler_01.fasta	18	1062	1.12x		kept (entered compress)	dropped by the new filter	397	fail	1	1	plassembler:1		15	7022	0.895	1.0000	partly	
+20250430_1510	G0393_i1	G0393_i1_plassembler_01.fasta	19	487	3.42x		dropped by min_contig_length	no change (not in compress already)							42	362	0.743	1.0000	partly	
+20250430_1510	G0393_i1	G0393_i1_plassembler_01.fasta	20	464	1.13x		dropped by min_contig_length	no change (not in compress already)											absent	
+20250430_1510	G0393_i1	G0393_i1_plassembler_01.fasta	21	443	3.47x		dropped by min_contig_length	no change (not in compress already)							75	139	0.314	1.0000	partly	
+20250430_1510	G0393_i1	G0393_i1_plassembler_01.fasta	22	399	0.28x		dropped by min_contig_length	no change (not in compress already)							26	2327	1.000	1.0000	within a larger contig	
+20250430_1510	G0393_i1	G0393_i1_plassembler_01.fasta	24	253	3.35x		dropped by min_contig_length	no change (not in compress already)							51	251	0.992	1.0000	separate contig	
+20250430_1510	G0393_i1	G0393_i1_plassembler_01.fasta	25	212	1.77x		dropped by min_contig_length	no change (not in compress already)							70	150	0.708	1.0000	partly	
+20250430_1510	G0393_i1	G0393_i1_plassembler_01.fasta	26	193	1.78x		dropped by min_contig_length	no change (not in compress already)							67	153	0.793	1.0000	partly	
+20250430_1510	G0393_i1	G0393_i1_plassembler_01.fasta	30	141	2.62x		dropped by min_contig_length	no change (not in compress already)							15	7022	1.000	1.0000	within a larger contig	
+20250430_1510	G0393_i1	G0393_i1_plassembler_01.fasta	31	140	0.42x		dropped by min_contig_length	no change (not in compress already)											absent	
+20250430_1510	G0393_i1	G0393_i1_plassembler_01.fasta	32	140	0.46x		dropped by min_contig_length	no change (not in compress already)											absent	
+20250430_1510	G0393_i1	G0393_i1_plassembler_01.fasta	33	112	0.44x		dropped by min_contig_length	no change (not in compress already)											absent	
+20250430_1510	G0393_i1	G0393_i1_plassembler_02.fasta	15	1670	0.54x		kept (entered compress)	dropped by the new filter	392	fail	1	1	plassembler:1		27	2220	0.935	0.8488	separate contig	
+20250430_1510	G0393_i1	G0393_i1_plassembler_02.fasta	16	609	1.52x		dropped by min_contig_length	no change (not in compress already)							26	2327	1.000	1.0000	within a larger contig	
+20250430_1510	G0393_i1	G0393_i1_plassembler_02.fasta	19	473	1.06x		dropped by min_contig_length	no change (not in compress already)											absent	
+20250430_1510	G0393_i1	G0393_i1_plassembler_02.fasta	20	383	4.3x		dropped by min_contig_length	no change (not in compress already)							76	131	0.342	1.0000	partly	
+20250430_1510	G0393_i1	G0393_i1_plassembler_02.fasta	21	202	0.3x		dropped by min_contig_length	no change (not in compress already)							1	1189897	0.995	0.8806	within a larger contig	
+20250430_1510	G0393_i1	G0393_i1_plassembler_02.fasta	24	164	0.28x		dropped by min_contig_length	no change (not in compress already)							78	123	0.750	1.0000	partly	
+20250430_1510	G0393_i1	G0393_i1_plassembler_02.fasta	25	141	0.7x		dropped by min_contig_length	no change (not in compress already)							15	7022	1.000	1.0000	within a larger contig	
+20250430_1510	G0393_i1	G0393_i1_plassembler_04.fasta	15	1846	0.99x		kept (entered compress)	dropped by the new filter	389	fail	1	1	plassembler:1		30	1328	0.621	0.9107	partly	
+20250430_1510	G0393_i1	G0393_i1_plassembler_04.fasta	16	1812	1.48x		kept (entered compress)	dropped by the new filter	390	fail	1	1	plassembler:1		15	7022	1.000	1.0000	within a larger contig	
+20250430_1510	G0393_i1	G0393_i1_plassembler_04.fasta	17	1414	1.09x		kept (entered compress)	dropped by the new filter	393	fail	1	1	plassembler:1		30	1328	0.806	1.0000	partly	
+20250430_1510	G0393_i1	G0393_i1_plassembler_04.fasta	18	1330	0.5x		kept (entered compress)	dropped by the new filter	394	fail	1	1	plassembler:1		27	2220	0.999	0.8517	separate contig	
+20250430_1510	G0393_i1	G0393_i1_plassembler_04.fasta	19	1251	0.29x		kept (entered compress)	dropped by the new filter	395	fail	1	1	plassembler:1		1	1189897	1.000	0.9997	within a larger contig	
+20250430_1510	G0393_i1	G0393_i1_plassembler_04.fasta	20	989	0.32x		dropped by min_contig_length	no change (not in compress already)							1	1189897	1.000	0.9990	within a larger contig	
+20250430_1510	G0393_i1	G0393_i1_plassembler_04.fasta	21	960	2.19x		dropped by min_contig_length	no change (not in compress already)							15	7022	1.000	0.9979	within a larger contig	
+20250430_1510	G0393_i1	G0393_i1_plassembler_04.fasta	22	724	0.97x		dropped by min_contig_length	no change (not in compress already)							15	7022	1.000	1.0000	within a larger contig	
+20250430_1510	G0393_i1	G0393_i1_plassembler_04.fasta	23	724	0.96x		dropped by min_contig_length	no change (not in compress already)							15	7022	0.997	0.8963	within a larger contig	
+20250430_1510	G0393_i1	G0393_i1_plassembler_04.fasta	24	544	1.48x		dropped by min_contig_length	no change (not in compress already)							15	7022	0.983	0.8777	within a larger contig	
+20250430_1510	G0393_i1	G0393_i1_plassembler_04.fasta	25	463	1.19x		dropped by min_contig_length	no change (not in compress already)											absent	
+20250430_1510	G0393_i1	G0393_i1_plassembler_04.fasta	31	253	1.77x		dropped by min_contig_length	no change (not in compress already)							30	1328	0.747	1.0000	partly	
+20250430_1510	G0393_i1	G0393_i1_plassembler_04.fasta	33	141	2.71x		dropped by min_contig_length	no change (not in compress already)							15	7022	1.000	1.0000	within a larger contig	
+20250430_1510	G0411_i1	G0411_i1_plassembler_01.fasta	24	1001	0.26x		kept (entered compress)	dropped by the new filter	477	fail	1	1	plassembler:1						absent	
+20250430_1510	G0411_i1	G0411_i1_plassembler_02.fasta	20	1496	0.31x		kept (entered compress)	dropped by the new filter	476	fail	1	1	plassembler:1						absent	
+20250430_1510	G0411_i1	G0411_i1_plassembler_02.fasta	22	311	0.28x		dropped by min_contig_length	no change (not in compress already)											absent	
+20250430_1510	G0411_i1	G0411_i1_plassembler_03.fasta	27	1730	0.37x		kept (entered compress)	dropped by the new filter	474	fail	2	2	plassembler:2						absent	
+20250430_1510	G0411_i1	G0411_i1_plassembler_03.fasta	28	1675	0.65x		kept (entered compress)	dropped by the new filter	475	fail	2	2	plassembler:2						absent	
+20250430_1510	G0411_i1	G0411_i1_plassembler_03.fasta	29	686	0.68x		dropped by min_contig_length	no change (not in compress already)											absent	
+20250430_1510	G0411_i1	G0411_i1_plassembler_03.fasta	31	369	0.51x		dropped by min_contig_length	no change (not in compress already)											absent	
+20250430_1510	G0411_i1	G0411_i1_plassembler_03.fasta	32	251	0.57x		dropped by min_contig_length	no change (not in compress already)											absent	
+20250430_1510	G0411_i1	G0411_i1_plassembler_04.fasta	51	1930	0.26x		kept (entered compress)	dropped by the new filter	473	fail	1	1	plassembler:1						absent	
+20250430_1510	G0411_i1	G0411_i1_plassembler_04.fasta	52	1796	0.49x		kept (entered compress)	dropped by the new filter	474	fail	2	2	plassembler:2						absent	
+20250430_1510	G0411_i1	G0411_i1_plassembler_04.fasta	54	1494	0.63x		kept (entered compress)	dropped by the new filter	475	fail	2	2	plassembler:2						absent	
+20250430_1510	G0411_i1	G0411_i1_plassembler_04.fasta	57	705	0.88x		dropped by min_contig_length	no change (not in compress already)											absent	
+20250430_1510	G0411_i1	G0411_i1_plassembler_04.fasta	58	693	0.45x		dropped by min_contig_length	no change (not in compress already)											absent	
+20250430_1510	G0411_i1	G0411_i1_plassembler_04.fasta	59	665	0.27x		dropped by min_contig_length	no change (not in compress already)											absent	
+20250430_1510	G0411_i1	G0411_i1_plassembler_04.fasta	60	257	0.28x		dropped by min_contig_length	no change (not in compress already)											absent	
+20250430_1510	G0411_i1	G0411_i1_plassembler_04.fasta	61	251	0.53x		dropped by min_contig_length	no change (not in compress already)											absent	
+20250430_1510	G0411_i1	G0411_i1_plassembler_04.fasta	62	248	0.84x		dropped by min_contig_length	no change (not in compress already)											absent	
+20250430_1510	G0411_i1	G0411_i1_plassembler_04.fasta	64	154	0.47x		dropped by min_contig_length	no change (not in compress already)											absent	
+20250430_1510	G0411_i1	G0411_i1_plassembler_04.fasta	65	138	0.27x		dropped by min_contig_length	no change (not in compress already)											absent	
+20250430_1510	G0411_i1	G0411_i1_plassembler_04.fasta	66	114	0.56x		dropped by min_contig_length	no change (not in compress already)											absent	
+20250430_1510	G0411_i1	G0411_i1_plassembler_04.fasta	67	104	0.5x		dropped by min_contig_length	no change (not in compress already)											absent	
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_01.fasta	27	1957	1.69x		dropped by max_contigs	no change (not in compress already)							72	402572	1.000	1.0000	within a larger contig	absent
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_01.fasta	28	1727	0.35x		dropped by max_contigs	no change (not in compress already)							1	885399	1.000	0.9890	within a larger contig	absent
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_01.fasta	29	1681	0.36x		dropped by max_contigs	no change (not in compress already)							127	3668	1.000	1.0000	separate contig	absent
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_01.fasta	31	1568	1.03x		dropped by max_contigs	no change (not in compress already)							72	402572	1.000	1.0000	within a larger contig	absent
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_01.fasta	32	1529	1.24x		dropped by max_contigs	no change (not in compress already)							72	402572	1.000	0.9804	within a larger contig	absent
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_01.fasta	34	894	0.36x		dropped by min_contig_length	no change (not in compress already)							126	5535	1.000	0.9933	within a larger contig	absent
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_01.fasta	36	776	0.26x		dropped by min_contig_length	no change (not in compress already)							126	5535	1.000	0.9858	within a larger contig	absent
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_01.fasta	37	713	1.43x		dropped by min_contig_length	no change (not in compress already)							76	2097	0.952	0.9779	within a larger contig	absent
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_01.fasta	39	516	0.38x		dropped by min_contig_length	no change (not in compress already)							72	402572	1.000	1.0000	within a larger contig	absent
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_01.fasta	44	402	0.36x		dropped by min_contig_length	no change (not in compress already)							72	402572	1.000	1.0000	within a larger contig	absent
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_01.fasta	45	362	0.61x		dropped by min_contig_length	no change (not in compress already)							7	562906	1.000	1.0000	within a larger contig	within a larger contig
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_01.fasta	46	346	0.83x		dropped by min_contig_length	no change (not in compress already)							1	885399	1.000	0.9711	within a larger contig	absent
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_01.fasta	47	346	0.66x		dropped by min_contig_length	no change (not in compress already)							72	402572	1.000	1.0000	within a larger contig	absent
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_01.fasta	49	318	0.76x		dropped by min_contig_length	no change (not in compress already)							72	402572	1.000	1.0000	within a larger contig	absent
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_01.fasta	65	143	0.34x		dropped by min_contig_length	no change (not in compress already)							72	402572	1.000	1.0000	within a larger contig	absent
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_01.fasta	70	134	0.31x		dropped by min_contig_length	no change (not in compress already)							72	402572	1.000	1.0000	within a larger contig	absent
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_04.fasta	34	1893	1.05x		dropped by max_contigs	no change (not in compress already)							154	80327	1.000	1.0000	within a larger contig	absent
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_04.fasta	35	1833	0.26x		dropped by max_contigs	no change (not in compress already)							6	780035	1.000	1.0000	within a larger contig	partly
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_04.fasta	36	1726	0.91x		dropped by max_contigs	no change (not in compress already)							6	780035	1.000	1.0000	within a larger contig	absent
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_04.fasta	37	1614	0.79x		dropped by max_contigs	no change (not in compress already)							6	780035	1.000	1.0000	within a larger contig	absent
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_04.fasta	38	1473	2.0x		dropped by max_contigs	no change (not in compress already)							1	885399	1.000	0.9925	within a larger contig	absent
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_04.fasta	39	1331	1.17x		dropped by max_contigs	no change (not in compress already)							1	885399	1.000	1.0000	within a larger contig	partly
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_04.fasta	42	1131	1.28x		dropped by max_contigs	no change (not in compress already)							72	402572	1.000	1.0000	within a larger contig	absent
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_04.fasta	45	730	1.82x		dropped by min_contig_length	no change (not in compress already)							1	885399	1.000	0.9808	within a larger contig	absent
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_04.fasta	50	571	0.95x		dropped by min_contig_length	no change (not in compress already)							125	291230	1.000	1.0000	within a larger contig	partly
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_04.fasta	52	514	0.33x		dropped by min_contig_length	no change (not in compress already)							142	93630	1.000	1.0000	within a larger contig	absent
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_04.fasta	53	498	0.51x		dropped by min_contig_length	no change (not in compress already)							76	2097	1.000	0.9618	within a larger contig	absent
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_04.fasta	54	498	0.65x		dropped by min_contig_length	no change (not in compress already)							76	2097	0.998	0.9000	within a larger contig	absent
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_04.fasta	55	485	1.5x		dropped by min_contig_length	no change (not in compress already)							72	402572	1.000	0.9856	within a larger contig	absent
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_04.fasta	58	399	2.02x		dropped by min_contig_length	no change (not in compress already)							72	402572	1.000	0.9875	within a larger contig	absent
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_04.fasta	59	397	1.3x		dropped by min_contig_length	no change (not in compress already)							76	2097	1.000	0.9773	within a larger contig	absent
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_04.fasta	60	397	0.73x		dropped by min_contig_length	no change (not in compress already)							76	2097	0.995	0.9544	within a larger contig	absent
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_04.fasta	63	386	1.55x		dropped by min_contig_length	no change (not in compress already)							72	402572	1.000	0.9896	within a larger contig	absent
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_04.fasta	66	312	1.06x		dropped by min_contig_length	no change (not in compress already)							142	93630	0.990	0.9935	within a larger contig	within a larger contig
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_04.fasta	69	279	1.71x		dropped by min_contig_length	no change (not in compress already)							1	885399	1.000	1.0000	within a larger contig	absent
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_04.fasta	72	201	0.57x		dropped by min_contig_length	no change (not in compress already)							72	402572	1.000	1.0000	within a larger contig	absent
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_04.fasta	73	201	0.83x		dropped by min_contig_length	no change (not in compress already)							1	885399	1.000	0.9801	within a larger contig	absent
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_04.fasta	74	200	1.79x		dropped by min_contig_length	no change (not in compress already)							154	80327	1.000	0.9950	within a larger contig	absent
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_04.fasta	79	154	0.35x		dropped by min_contig_length	no change (not in compress already)							72	402572	1.000	1.0000	within a larger contig	absent
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_04.fasta	80	146	1.77x		dropped by min_contig_length	no change (not in compress already)							76	2097	1.000	0.9863	within a larger contig	absent
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_04.fasta	82	137	1.37x		dropped by min_contig_length	no change (not in compress already)							72	402572	1.000	1.0000	within a larger contig	absent
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_04.fasta	85	131	1.41x		dropped by min_contig_length	no change (not in compress already)							72	402572	1.000	1.0000	within a larger contig	absent
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_04.fasta	86	131	1.19x		dropped by min_contig_length	no change (not in compress already)							72	402572	1.000	0.9924	within a larger contig	absent
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_04.fasta	89	114	0.65x		dropped by min_contig_length	no change (not in compress already)							72	402572	1.000	1.0000	within a larger contig	absent
+20250430_1510	Helper_aerob	Helper_aerob_plassembler_04.fasta	90	114	0.79x		dropped by min_contig_length	no change (not in compress already)							1	885399	1.000	0.9912	within a larger contig	absent
+20250430_1510	LL_i39	LL_i39_plassembler_04.fasta	4	131	0.48x		dropped by min_contig_length	no change (not in compress already)							1	1514808	1.000	1.0000	within a larger contig	absent
+meghna_june	BW29427_Wtara_C01	BW29427_Wtara_C01_plassembler_02.fasta	8	1647	2.22x		kept (entered compress)	dropped by the new filter	45	fail	2	2	plassembler:2		250	1096458	1.000	1.0000	within a larger contig	
+meghna_june	BW29427_Wtara_C01	BW29427_Wtara_C01_plassembler_04.fasta	8	1646	1.97x		kept (entered compress)	dropped by the new filter	45	fail	2	2	plassembler:2		250	1096458	1.000	1.0000	within a larger contig	
+no_sample_id	M_millerae_c1	M_millerae_c1_plassembler_02.fasta	10	537	1.82x		dropped by min_contig_length	no change (not in compress already)							57	545890	1.000	0.9981	within a larger contig	
+no_sample_id	M_millerae_c1	M_millerae_c1_plassembler_03.fasta	8	757	2.18x		dropped by min_contig_length	no change (not in compress already)							57	545890	1.000	1.0000	within a larger contig	
+no_sample_id	M_millerae_c1	M_millerae_c1_plassembler_03.fasta	9	289	2.21x		dropped by min_contig_length	no change (not in compress already)							57	545890	1.000	1.0000	within a larger contig	
+no_sample_id	M_millerae_c1	M_millerae_c1_plassembler_04.fasta	5	264	0.58x		dropped by min_contig_length	no change (not in compress already)							57	545890	1.000	1.0000	within a larger contig	

@@ -1,0 +1,10 @@
+GENERATE new rc=0 scripts=222
+GENERATE old rc=0 scripts=222
+BASH_N checked=229 failed=0
+PY_COMPILE ok candidate_diff.py
+PY_COMPILE ok compare_consensus.py
+PY_COMPILE ok readme_block.py
+PY_COMPILE ok recipe_check.py
+PY_COMPILE ok s07_test.py
+PY_COMPILE ok survey_short_contigs.py
+GENERATED_DIFFER: submit_scripts/s07_organize.sh

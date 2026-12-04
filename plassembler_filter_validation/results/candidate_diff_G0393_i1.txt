@@ -1,0 +1,29 @@
+== G0393_i1 candidate m6: control (A) vs filter (B); dropped = the 8 short Plassembler contigs of G0393_i1
+contigs: A 139 (605653 bp), B 139 (605651 bp); only in A: 6 (8:1814,16:879,17:870,33:132,75:50,116:19); only in B: 6 (8:1813,16:878,17:869,33:133,75:51,118:18)
+dropped short contigs aligned to these contigs: 6 hits
+  15 (1846 bp) -> B_16 0-878 of 878 bp, identity 1.000
+  15 (1846 bp) -> A_16 1-879 of 879 bp, identity 1.000
+  16 (1812 bp) -> A_8 1-1813 of 1814 bp, identity 1.000
+  16 (1812 bp) -> B_8 0-1812 of 1813 bp, identity 1.000
+  17 (1414 bp) -> B_17 0-869 of 869 bp, identity 1.000
+  17 (1414 bp) -> A_17 0-869 of 870 bp, identity 1.000
+== G0393_i1 candidate m4: control (A) vs filter (B); dropped = the 8 short Plassembler contigs of G0393_i1
+contigs: A 220 (2302716 bp), B 220 (2302714 bp); only in A: 6 (116:1814,123:879,124:870,127:547,133:132,166:50); only in B: 6 (116:1813,123:878,124:869,127:546,133:133,166:51)
+dropped short contigs aligned to these contigs: 6 hits
+  15 (1846 bp) -> B_123 0-878 of 878 bp, identity 1.000
+  15 (1846 bp) -> A_123 1-879 of 879 bp, identity 1.000
+  16 (1812 bp) -> A_116 1-1813 of 1814 bp, identity 1.000
+  16 (1812 bp) -> B_116 0-1812 of 1813 bp, identity 1.000
+  17 (1414 bp) -> B_124 0-869 of 869 bp, identity 1.000
+  17 (1414 bp) -> A_124 0-869 of 870 bp, identity 1.000
+== G0393_i1 candidate m3: control (A) vs filter (B); dropped = the 8 short Plassembler contigs of G0393_i1
+contigs: A 98 (2658227 bp), B 98 (2658226 bp); only in A: 3 (59:1140,62:636,67:50); only in B: 3 (59:1139,62:635,67:51)
+dropped short contigs aligned to these contigs: 8 hits
+  18 (1062 bp) -> A_59 0-63 of 1140 bp, identity 1.000
+  18 (1062 bp) -> B_59 1076-1139 of 1139 bp, identity 1.000
+  15 (1846 bp) -> B_59 1-1139 of 1139 bp, identity 0.911
+  15 (1846 bp) -> A_59 0-1138 of 1140 bp, identity 0.911
+  15 (1846 bp) -> B_62 0-635 of 635 bp, identity 1.000
+  15 (1846 bp) -> A_62 0-635 of 636 bp, identity 1.000
+  17 (1414 bp) -> A_59 0-1139 of 1140 bp, identity 1.000
+  17 (1414 bp) -> B_59 0-1139 of 1139 bp, identity 1.000

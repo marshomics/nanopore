@@ -1,0 +1,27 @@
+BASE s12_collect rc=0
+GENERATE new version rc=0
+STAGE without moving aside: s07_organize rc=0
+STAGE without moving aside: s08_compress rc=0
+MOVE ASIDE rc=0
+README submit block stages: s07_organize s08_compress s09_cluster s10_trim_resolve s11_combine s11b_consensus_check s12_collect s12b_polish s13_map_reads s14_meta_assemble s15_bin s16_classify s17_checkm2 s18_annotate s18b_sv s18c_snv s18d_minor s18e_phava s19_aggregate s20_report s21_mijamp
+STAGE s07_organize rc=0 1 s
+STAGE s08_compress rc=0 351 s
+STAGE s09_cluster rc=0 76 s
+STAGE s10_trim_resolve rc=0 2 s
+STAGE s11_combine rc=0 0 s
+STAGE s11b_consensus_check rc=0 327 s
+STAGE s12_collect rc=0 0 s
+STAGE s12b_polish: no script
+STAGE s13_map_reads: not run in this test
+STAGE s14_meta_assemble: not run in this test
+STAGE s15_bin: not run in this test
+STAGE s16_classify: not run in this test
+STAGE s17_checkm2: not run in this test
+STAGE s18_annotate: not run in this test
+STAGE s18b_sv: not run in this test
+STAGE s18c_snv: not run in this test
+STAGE s18d_minor: not run in this test
+STAGE s18e_phava: not run in this test
+STAGE s19_aggregate: not run in this test
+STAGE s20_report: not run in this test
+STAGE s21_mijamp: not run in this test

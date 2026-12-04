@@ -6,7 +6,8 @@ read-mapping → unmapped-read meta-assembly (Flye --meta) → MetaBAT2
 binning → CheckM2 → GTDB-Tk → structural-heterogeneity genotyping (two or
 more versions of a genome in one sample) → small variants between samples and
 against reference genomes → minority variants within samples, and produces an
-HTML report with publication-ready plots and per-sample summary tables.
+HTML report: a run overview and one short summary per step, with the long
+tables as TSV files beside it (see "Report").
 Optional consensus polishing (dorado polish) sits between assembly and mapping;
 it is off by default because it did not improve this pipeline's consensus
 genomes in validation.
@@ -951,8 +952,10 @@ samples.
 │   └── proteins_prepared/         # --proteins references converted for Bakta or Prokka (cached)
 ├── reports/
 │   ├── metrics.tsv                # s19_aggregate — long-format per-assembly metrics
-│   ├── plots/*.png                # s20_report — publication-ready figures
-│   └── report.html                # s20_report — final HTML report
+│   ├── consensus_bin_notes.tsv    # s19_aggregate — bins that are probably the rest of an incomplete isolate
+│   ├── report.html                # s20_report — the report (see "Report")
+│   ├── report_*.tsv, read_stats.tsv  # s20_report — the report's long tables, linked from report.html
+│   └── plots/completeness_vs_long_read_depth.svg  # s20_report — the report's figure
 ├── sv/                            # s18b_sv — structural heterogeneity
 │   ├── events.tsv                 # one row per sample x locus: allele fractions, status, segment, genes
 │   ├── sample_summary.tsv         # per-sample counts by status + reported events
@@ -979,6 +982,76 @@ samples.
 ├── submit_all.sh
 └── pipeline_status.sh             # status of the latest attempt of each stage
 ```
+
+## Report
+
+`s20_report` writes `reports/report.html`: one self-contained page (styles and its one figure
+inline, nothing loaded from elsewhere) with a run overview and a short summary of each step, one row
+per sample where that fits. Tables of single calls, sites and loci are written as TSV files next to
+it and linked. For run 20250430_1510 (24 samples, every stage enabled) the page has 12 tables with
+218 rows in 91 KB, where the earlier report had 16 tables with 7,186 rows and 14 plots in 6.2 MB
+(`report_validation/`).
+
+| section | rows | content | from |
+|---|---|---|---|
+| Run overview | — | samples, filtered reads and bases, complete and closed main assemblies, samples whose genus differs from the samplesheet, bins, warnings; the key findings of every step; CheckM2 completeness against the depth in reads of at least `read_long_length` (the figure) | the sections below |
+| Warnings | message group | WARN, FAIL and SCAN events of the latest attempt of each stage, grouped when they differ only in sample names, numbers or paths; stages whose latest attempt has no end | `pipeline.log` |
+| Reads | sample | raw and filtered reads, Gb, depth over genome_length, read N50, depth in reads of at least `read_long_length` (red below `read_min_long_depth`) | `metrics.tsv`, s04, s05 |
+| Main assembly | sample | cluster minimum (automatic, set, or chosen by s11b), assemblies finished of attempted, size and % of genome_length, contigs and circular contigs, the largest contigs, CheckM2, reads mapped, the checks of s11b and s12 | `consensus/`, `min_search/summary.tsv`, `autocycler/`, `metrics.tsv` |
+| Taxonomy | sample | expected and GTDB-Tk name, ANI and AF to the closest reference, match | samplesheet, `gtdbtk/output/` |
+| Annotation | sample | annotator, origin of `--proteins`, CDS and CDS per Mb, pseudogenes and hypothetical proteins (Bakta), tRNA, rRNA, tmRNA, ncRNA, CRISPR | `metrics.tsv`, `bakta/` |
+| Bins | sample with bins | unmapped reads, bins of the isolate's own genus (s19's note where they are probably the rest of an incomplete main assembly), other organisms with completeness and contamination | `metrics.tsv`, `consensus_bin_notes.tsv` |
+| Variation | sample | counts of s18b (loci, mixtures, consensus discrepancies), s18c (self calls), s18d (sites, groups, sites outside groups, of them protein-changing) and s18e (candidates with inverted reads, called invertons), then each stage's notable calls | `sv/`, `snv/`, `minor/`, `phava/` |
+
+Notable calls, listed on the page (all calls are in the TSV files; a list longer than 60 rows shows
+its first 60):
+
+- s18b_sv: loci of known genome versions (`sv_variant_genomes`) and mixtures.
+- s18c_snv: protein-changing calls of comparisons between samples or with references that have at most
+  25 calls, i.e. near-identical genomes, where each difference may matter. Self comparisons are
+  counted per sample (residual consensus errors); the overview names samples with at least 10 self
+  calls and more than 10 per Mb.
+- s18d_minor: called sites outside any linked group that change a protein. Most minority sites lie in
+  groups of sites carried by the same reads (a second version of a region: a collapsed repeat or
+  paralog, an inversion, a related strain); groups are counted and the three largest named.
+- s18e_phava: every called inverton.
+- s12b_polish (when enabled): one row per polished sample, under the main assembly.
+
+Files next to `report.html`:
+
+| file | content |
+|---|---|
+| `read_stats.tsv` | reads, bases, N50 and bases in reads of at least `read_long_length` per sample, with their source |
+| `report_assembly.tsv` | the main-assembly table with every value |
+| `report_warnings.tsv` | every event behind the warnings table |
+| `report_sv_events.tsv` | `sv/events.tsv` |
+| `report_polish_changes.tsv` | every change made by s12b_polish |
+| `report_snv_calls.tsv`, `report_snv_genes.tsv` | every s18c call; one row per comparison and gene |
+| `report_minor_sites.tsv`, `report_minor_groups.tsv`, `report_minor_genes.tsv` | every s18d site and group; one row per sample and gene |
+| `report_phava_invertons.tsv`, `report_phava_minor_groups.tsv` | the candidate invertons with inverted reads; the s18d groups against the candidate invertons |
+
+A file of a stage that is no longer enabled is removed when the report is written again.
+
+Read numbers come from s04's `fastq_filtered/<sample>.read_lengths.tsv` and s05's
+`autocycler/<sample>/subsample.yaml` when neither is older than the FASTQ. Otherwise the report reads
+`fastq_filtered/<sample>.fastq` once and keeps the numbers in `read_stats.tsv`; the FASTQ is read again
+only when its size or time changes. The 28 GB of run 20250430_1510 took 30 s in the test, with the
+files copied shortly before and so partly cached; reading them from disk takes longer.
+
+The report flags with the settings of the stages that check the same thing: `read_long_length` and
+`read_min_long_depth` (s04), `consensus_min_completeness`, `consensus_min_fraction`,
+`consensus_max_fraction`, `consensus_max_unitigs` and `consensus_shared_warn_bp` (s11b, s12), and
+contamination above 5 % (MIMAG high quality). Complete: CheckM2 completeness at least
+`consensus_min_completeness` and contamination at most 5 %; closed: complete with every contig
+circular (`circular=true` in the consensus FASTA headers). genome_length and the expected taxonomy
+come from the samplesheet: the generator writes them to `submit_scripts/report_samples.tsv` (from
+`reports/expected_taxonomy.tsv` and s11b's sample table); a missing genome_length is taken from
+`min_search/summary.tsv`.
+
+Only `reports/metrics.tsv` (s19_aggregate) is required. A stage that is not enabled is named in the
+overview; an enabled stage without results gets a one-line note; a section module that cannot be
+loaded is named instead of its section. To write the report again after re-running stages:
+`qsub <output-dir>/submit_scripts/s20_report.sh` (after s19_aggregate). Tests: `report_validation/`.
 
 ## Stage order and hold dependencies
 
@@ -1009,7 +1082,7 @@ s01_basecall (GPU; basecall_split_jobs > 1: an array, one GPU job per chunk of p
                                                       │             └─ s18e_phava (optional; needs s13 + s18)
                                                       └─ s17_checkm2 (consensuses + bins)
                                                                   └─ s19_aggregate (waits on s17 + s18 + s18b [+ s18c + s18d + s18e])
-                                                                      └─ s20_report (plots + HTML)
+                                                                      └─ s20_report (HTML report)
                                                                           └─ s21_mijamp (needs s20 done AND s02b_demux_bam done)
 
 GTDB-Tk and CheckM2 both take the raw assemblies and neither needs the other,
@@ -1442,8 +1515,9 @@ columns, and two columns that place the event among the genes:
 | `breakpoint_genes` | for a segment `start contig:S <context> \| end contig:E <context>`, for a junction `junction contig:p^q <context>`. Context: `in locus_tag(gene):product` for each gene containing the site, with ` [cut]` when the gene extends beyond the segment at that end (the breakpoint splits it); otherwise `intergenic (left <gene>, n bp; right <gene>, m bp)`: the nearest gene on each side and the number of bases between it and the site (wrapping around circular contigs) |
 
 Genes are the GFF features other than `gene`, `region` and `source` lines (CDS, tRNA, rRNA, …), the
-same features in all three columns. In the report, each reported event shows its segment, the complete
-list of genes in the segment (folded when longer than three) and its breakpoint genes.
+same features in all three columns. The report lists the loci of known genome versions and the
+mixtures with their segment, genes and breakpoint genes, and counts the other statuses per sample;
+every locus is in `reports/report_sv_events.tsv`.
 
 Statuses:
 
@@ -1693,9 +1767,11 @@ agreement with assembly differences, identity), `snv/calls.tsv` (all calls, colu
 
 Every call carries the gene it falls in, or for an intergenic call the nearest gene and its distance
 (`locus_tag`, `gene`, `product`, `effect`, `aa_change`); on a contig without annotated features (a
-sample without annotation) the effect is `no_annotation`. The report lists every call and a
-**Genes with calls** table: one row per comparison and gene with the number of calls, their effects
-and the protein changes.
+sample without annotation) the effect is `no_annotation`. The report shows the comparisons between
+samples and with references, the number of self calls per sample, and the protein-changing calls of
+comparisons with at most 25 calls (near-identical genomes). Every call is in
+`reports/report_snv_calls.tsv`, and `reports/report_snv_genes.tsv` has one row per comparison and gene
+with the number of calls, their effects and the protein changes.
 
 ### Validation
 
@@ -1804,10 +1880,12 @@ joined by ` | `, where class is the site effect or `intergenic`, an intergenic s
 nearest gene), `summary.tsv` (positions assessed and masked, median depth, detection floor, counts),
 `null_model.tsv` (error rates per context level), and `minor/summary.tsv` for all samples.
 
-The report lists every site with its gene and effect, every group with its genes, and a
-**Genes with minority variants** table: one row per sample and gene with the number of sites (called
-and linked), their effects, the highest fraction and each protein change with its fraction
-(intergenic sites count for the nearest gene).
+The report counts sites, groups and sites outside groups per sample, names the three largest groups,
+and lists the called sites outside any group that change a protein. Every site is in
+`reports/report_minor_sites.tsv`, every group with its genes in `reports/report_minor_groups.tsv`, and
+`reports/report_minor_genes.tsv` has one row per sample and gene with the number of sites (called and
+linked), their effects, the highest fraction and each protein change with its fraction (intergenic
+sites count for the nearest gene).
 
 ### Validation
 
@@ -1968,15 +2046,13 @@ counts would give), `called`, `called_intergenic`, `called_gene_boundary`, `call
 `min_reverse_reads`, `min_reverse_fraction`, `annotation` (the GFF used or `none`),
 `phava_version` and `tools_version`.
 
-The report's **Phase variation** section has these tables:
-
-- the per-sample summary;
-- **Genes at called invertons**: one row per called inverton and gene (genes in the segment,
-  promoter targets, and for other intergenic invertons the nearest gene on each side);
-- **Called invertons**, with PhaVa's joint counts beside the re-count;
-- **Inverted reads below the call threshold**;
-- with s18d enabled, **Minority-variant groups and candidate invertons**: every s18d group with the
-  candidate holding most of its sites.
+The report counts the candidates with inverted reads and the called invertons per sample and lists
+every called inverton with PhaVa's joint counts beside the re-count and the genes it may act on (genes
+in the segment, promoter targets, and for other intergenic invertons the nearest gene on each side).
+The candidates with inverted reads (called and below the thresholds) are in
+`reports/report_phava_invertons.tsv`; with s18d enabled, every s18d group with the candidate holding
+most of its sites is in `reports/report_phava_minor_groups.tsv`, and the report says how many groups
+lie mostly inside a candidate or a called inverton.
 
 Reads carrying an inverted segment differ from the consensus at many linked positions inside it, so
 an s18d group inside a candidate inverton may be that inversion rather than point mutations.

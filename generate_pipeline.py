@@ -5141,887 +5141,1208 @@ if __name__ == "__main__":
 
 
 REPORT_PY = r'''#!/usr/bin/env python3
-"""Generate publication-ready plots + HTML report from metrics.tsv."""
-import argparse, base64, sys
+"""s20_report: reports/report.html, the summary of a run (README "Report").
+
+The page opens with a run overview (samples, reads, complete genomes, key findings) and the
+warnings of pipeline.log, grouped, followed by one section per pipeline step with one row per
+sample where that fits. Tables of single calls, sites and loci are written as TSV files next to
+report.html (report_*.tsv) and linked; the page carries counts and the notable calls only, and
+each section says how it defines notable. The polishing, small-variant and minority-variant parts
+come from _report_smallvar.py, the phase-variation part from _report_phava.py; both sit next to
+this script. Every input except reports/metrics.tsv (s19_aggregate) is optional: a step without
+results gets a one-line note instead of its table.
+"""
+import argparse
+import io
+import math
+import re
+import sys
+import time
+from array import array
 from html import escape
 from pathlib import Path
 
 try:
-    import pandas as pd
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
     import numpy as np
+    import pandas as pd
 except ImportError as e:
     sys.stderr.write(f"missing dependency: {e}\n")
     sys.exit(1)
 
+sys.dont_write_bytecode = True  # the section modules are imported from submit_scripts/
+HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+
+PROTEIN_CHANGING = ("missense", "stop_gained", "stop_lost", "start_lost", "frameshift", "inframe_insertion",
+                    "inframe_deletion", "start_codon_changed")
+NOTABLE_ROWS = 60  # a notable list longer than this shows its first rows; the linked TSV has all
+# every TSV this script can write; one that a run does not write again is removed (a stage turned off)
+REPORT_TSVS = ("read_stats.tsv", "report_assembly.tsv", "report_warnings.tsv", "report_sv_events.tsv",
+               "report_polish_changes.tsv", "report_snv_calls.tsv", "report_snv_genes.tsv",
+               "report_minor_sites.tsv", "report_minor_groups.tsv", "report_minor_genes.tsv",
+               "report_phava_invertons.tsv", "report_phava_minor_groups.tsv")
+STAGE_ORDER = ["submit_all", "s01_basecall", "s01b_merge_bam", "s02_demux", "s02b_demux_bam", "s03_rename",
+               "s04_filter", "s05_subsample", "s06_assemble", "s07_organize", "s08_compress", "s09_cluster",
+               "s10_trim_resolve", "s11_combine", "s11b_consensus_check", "s12_collect", "s12b_polish",
+               "s13_map_reads", "s14_meta_assemble", "s15_bin", "s16_classify", "s17_checkm2", "s18_annotate",
+               "s18b_sv", "s18c_snv", "s18d_minor", "s18e_phava", "s19_aggregate", "s20_report", "s21_mijamp"]
+
+
+# ---------------------------------------------------------------------------- small helpers
+
+def read_tsv(p):
+    """A TSV as strings ('' for empty cells); an empty frame when the file is missing, empty or unreadable."""
+    p = Path(p)
+    if not p.is_file() or p.stat().st_size == 0:
+        return pd.DataFrame()
+    try:
+        return pd.read_csv(p, sep="\t", dtype=str, keep_default_na=False)
+    except Exception:
+        return pd.DataFrame()
+
+
+def num(v):
+    """float(v); None for '', NA, nan and anything else that is not a number."""
+    try:
+        x = float(v)
+    except (TypeError, ValueError):
+        return None
+    return None if math.isnan(x) else x
+
+
+def fint(v, default="—"):
+    x = num(v)
+    return default if x is None else f"{int(round(x)):,}"
+
+
+def fnum(v, nd=1, default="—"):
+    x = num(v)
+    return default if x is None else f"{x:,.{nd}f}"
+
+
+def fbp(v, default="—"):
+    x = num(v)
+    if x is None:
+        return default
+    if x >= 1e6:
+        return f"{x / 1e6:.2f} Mb"
+    if x >= 1e3:
+        return f"{x / 1e3:.1f} kb"
+    return f"{int(x)} bp"
+
+
+def plural(n, one, many=None):
+    return f"{n:,} {one if n == 1 else (many or one + 's')}"
+
+
+def names(items, limit=8):
+    """'a, b and c'; a longer list ends with 'and N more'."""
+    items = [str(i) for i in items]
+    if len(items) > limit:
+        return ", ".join(items[:limit]) + f" and {len(items) - limit} more"
+    if len(items) > 1:
+        return ", ".join(items[:-1]) + " and " + items[-1]
+    return items[0] if items else ""
+
+
+class Cell:
+    """A table cell: text (escaped unless raw), CSS class and tooltip."""
+    __slots__ = ("text", "cls", "raw", "title")
+
+    def __init__(self, text, cls="", raw=False, title=""):
+        self.text, self.cls, self.raw, self.title = text, cls, raw, title
+
+
+def N(v, cls=""):
+    """A right-aligned (numeric) cell."""
+    return Cell("—" if v is None or v == "" else v, ("n " + cls).strip())
+
+
+def table(columns, rows, groups=None):
+    """HTML table; rows hold str, numbers or Cell. groups: [(label, n_columns)] for a header row above
+    the column names."""
+    head = ""
+    if groups:
+        head = "<tr>" + "".join(
+            f'<th class="grp" colspan="{n}">{escape(g)}</th>' if n > 1 else f'<th class="grp">{escape(g)}</th>'
+            for g, n in groups) + "</tr>"
+    head += "<tr>" + "".join(f"<th>{escape(c)}</th>" for c in columns) + "</tr>"
+    body = []
+    for r in rows:
+        cells = []
+        for v in r:
+            if not isinstance(v, Cell):
+                v = Cell("—" if v is None or v == "" else v)
+            txt = v.text if v.raw else escape(str(v.text))
+            attrs = (f' class="{v.cls}"' if v.cls else "") + (f' title="{escape(v.title)}"' if v.title else "")
+            cells.append(f"<td{attrs}>{txt}</td>")
+        body.append("<tr>" + "".join(cells) + "</tr>")
+    return f'<table><thead>{head}</thead><tbody>{"".join(body)}</tbody></table>'
+
+
+def note(text):
+    return f'<p class="note">{text}</p>'
+
+
+class Report:
+    """What the section builders share: samples, helpers, the TSV writer and the overview findings."""
+
+    def __init__(self, args, run, out_dir, samples, info):
+        self.args, self.run, self.out_dir = args, run, out_dir
+        self.samples, self.info = samples, info
+        self.size = {}          # sample -> bases of the main assembly
+        self.files = []         # (name, rows, description) of the TSVs this run wrote
+        self.findings = []      # (order, html) bullets of the overview
+        self.counts = {}        # sample -> {column: value} for the variation table
+        self.count_groups = []  # (group label, [columns]) in the order they were added
+        self.highlight = set()  # columns of the variation table that the notable lists come from
+        # helpers for the section modules
+        self.read_tsv, self.num, self.fint, self.fnum, self.fbp = read_tsv, num, fint, fnum, fbp
+        self.plural, self.names, self.table, self.note = plural, names, table, note
+        self.Cell, self.N, self.esc = Cell, N, escape
+        self.PROTEIN_CHANGING, self.NOTABLE_ROWS = PROTEIN_CHANGING, NOTABLE_ROWS
+
+    def tsv(self, name, df, desc):
+        """Write df as <report folder>/<name>; return the HTML link to it."""
+        p = self.out_dir / name
+        tmp = p.with_name(p.name + ".tmp")
+        df.to_csv(tmp, sep="\t", index=False)
+        tmp.replace(p)
+        self.files.append((name, len(df), desc))
+        return f'<a href="{escape(name)}">{escape(name)}</a>'
+
+    def finding(self, html, order=50):
+        self.findings.append((order, html))
+
+    def add_counts(self, group, per_sample, columns, highlight=()):
+        """Columns of the per-sample variation table: per_sample[sample][column] = value."""
+        self.count_groups.append((group, columns))
+        self.highlight.update(highlight)
+        for s, d in per_sample.items():
+            self.counts.setdefault(s, {}).update(d)
+
+    def capped(self, rows, link):
+        """The first NOTABLE_ROWS rows, and a note when there are more."""
+        if len(rows) <= NOTABLE_ROWS:
+            return rows, ""
+        return rows[:NOTABLE_ROWS], note(f"Showing {NOTABLE_ROWS} of {len(rows):,}; all are in {link}.")
+
+
+# ---------------------------------------------------------------------------- inputs
+
+def load_samples(args, run, iso):
+    """Samples in samplesheet order with genome_length and the expected taxonomy: from --samples (s20_report
+    writes it at generation), else reports/expected_taxonomy.tsv; genome_length missing there comes from
+    s11b's min_search/summary.tsv."""
+    order = list(dict.fromkeys(iso["sample"])) if "sample" in iso.columns else []
+    info = {}
+    st = read_tsv(args.samples) if args.samples else pd.DataFrame()
+    if "sample" not in st.columns:
+        st = read_tsv(run / "reports" / "expected_taxonomy.tsv").rename(
+            columns={"expected_genus": "genus", "expected_species": "species", "expected_strain": "strain"})
+    if "sample" in st.columns:
+        for r in st.to_dict("records"):
+            info[r["sample"]] = {"genome_length": num(r.get("genome_length")), "genus": r.get("genus", ""),
+                                 "species": r.get("species", ""), "strain": r.get("strain", "")}
+        order = list(dict.fromkeys(list(st["sample"]) + order))
+    ms = read_tsv(run / "min_search" / "summary.tsv")
+    gl = dict(zip(ms["sample"], ms["genome_length"])) if "genome_length" in ms.columns else {}
+    for s in order:
+        d = info.setdefault(s, {"genome_length": None, "genus": "", "species": "", "strain": ""})
+        if d["genome_length"] is None:
+            d["genome_length"] = num(gl.get(s))
+    return order, info
+
+
+def fasta_contigs(p):
+    """[(name, length, circular)] of a FASTA; circular from the header (circular=true or topology=circular,
+    False for circular=false or topology=linear, else None). None for a missing file."""
+    p = Path(p)
+    if not p.is_file():
+        return None
+    out, name, n, circ = [], None, 0, None
+    rx_c = re.compile(r"(?:^|\s)(?:circular=(?:true|yes|y|1)|topology=circular)(?:\s|$)", re.I)
+    rx_l = re.compile(r"(?:^|\s)(?:circular=(?:false|no|n|0)|topology=linear)(?:\s|$)", re.I)
+    with p.open(errors="replace") as fh:
+        for line in fh:
+            if line.startswith(">"):
+                if name is not None:
+                    out.append((name, n, circ))
+                h = line[1:].strip()
+                name = h.split()[0] if h else "unnamed"
+                circ = True if rx_c.search(h) else (False if rx_l.search(h) else None)
+                n = 0
+            else:
+                n += len(line.strip())
+    if name is not None:
+        out.append((name, n, circ))
+    return out
+
+
+def subsample_yaml(p):
+    """Autocycler subsample's input read count, bases and N50 (s05)."""
+    d = {}
+    try:
+        for line in Path(p).read_text().splitlines():
+            m = re.match(r"^(input_read_count|input_read_bases|input_read_n50):\s*(\d+)\s*$", line)
+            if m:
+                d[m.group(1)] = int(m.group(2))
+    except OSError:
+        pass
+    return d
+
+
+def read_lengths_tsv(p):
+    """s04's fastq_filtered/<sample>.read_lengths.tsv: reads, bases, bases_in_reads_ge_<L>."""
+    d = {}
+    try:
+        for line in Path(p).read_text().splitlines():
+            k, _, v = line.partition("\t")
+            if num(v) is not None:
+                d[k.strip()] = int(float(v))
+    except OSError:
+        pass
+    return d
+
+
+def count_fastq(p, long_len):
+    """Reads, bases, N50, longest read and bases in reads of at least long_len, in one pass."""
+    lens = array("q")
+    with open(p, "rb", buffering=1 << 22) as fh:
+        rl = fh.readline
+        while rl():
+            seq = rl()
+            rl()
+            rl()
+            lens.append(len(seq.rstrip(b"\r\n")))
+    a = np.frombuffer(lens, dtype=np.int64) if len(lens) else np.zeros(0, dtype=np.int64)
+    bases = int(a.sum())
+    n50 = 0
+    if len(a):
+        s = np.sort(a)[::-1]
+        n50 = int(s[min(len(s) - 1, int(np.searchsorted(np.cumsum(s), bases / 2.0)))])
+    return {"reads": int(len(a)), "bases": bases, "n50": n50, "longest": int(a.max()) if len(a) else 0,
+            "bases_in_long_reads": int(a[a >= long_len].sum())}
+
+
+def read_stats(R):
+    """Per sample: reads, bases, N50 and bases in reads >= L of fastq_filtered/<sample>.fastq. From
+    reports/read_stats.tsv when that was counted from the same file (size and time); else from s04's
+    read_lengths.tsv with s05's subsample.yaml (when not older than the FASTQ); else counted from the
+    FASTQ (one pass, kept in read_stats.tsv); else whatever of those files exists."""
+    run, L = R.run, R.args.long_read_length
+    cache = {r["sample"]: r for r in read_tsv(R.out_dir / "read_stats.tsv").to_dict("records")} \
+        if (R.out_dir / "read_stats.tsv").is_file() else {}
+    out = {}
+    for s in R.samples:
+        fq = run / "fastq_filtered" / f"{s}.fastq"
+        st = fq.stat() if fq.is_file() else None
+        sig = (str(st.st_size), str(int(st.st_mtime))) if st else ("", "")
+        c = cache.get(s) or {}
+        if (st and c.get("source") == "fastq_filtered" and (c.get("fastq_bytes"), c.get("fastq_mtime")) == sig
+                and c.get("long_read_length") == str(L)):
+            out[s] = {k: num(c.get(k)) for k in ("reads", "bases", "n50", "longest", "bases_in_long_reads")}
+            out[s].update(source="fastq_filtered", fastq_bytes=sig[0], fastq_mtime=sig[1])
+            continue
+
+        def fresh(p):
+            return p.is_file() and (st is None or p.stat().st_mtime >= st.st_mtime)
+
+        rl_p, sub_p = run / "fastq_filtered" / f"{s}.read_lengths.tsv", run / "autocycler" / s / "subsample.yaml"
+        rl = read_lengths_tsv(rl_p) if fresh(rl_p) else {}
+        sub = subsample_yaml(sub_p) if fresh(sub_p) else {}
+        key = f"bases_in_reads_ge_{L}"
+        if key in rl and "input_read_n50" in sub:
+            out[s] = {"reads": rl.get("reads"), "bases": rl.get("bases"), "n50": sub["input_read_n50"],
+                      "longest": None, "bases_in_long_reads": rl[key],
+                      "source": "s04 read_lengths.tsv, s05 subsample.yaml"}
+        elif st and st.st_size > 0 and not R.args.no_read_count:
+            t0 = time.time()
+            out[s] = dict(count_fastq(fq, L), source="fastq_filtered", fastq_bytes=sig[0], fastq_mtime=sig[1])
+            print(f"read lengths of {s} counted from {fq} in {time.time() - t0:.0f} s", flush=True)
+        else:
+            src = [x for x, ok in (("s04 read_lengths.tsv", bool(rl)), ("s05 subsample.yaml", bool(sub))) if ok]
+            out[s] = {"reads": rl.get("reads", sub.get("input_read_count")),
+                      "bases": rl.get("bases", sub.get("input_read_bases")), "n50": sub.get("input_read_n50"),
+                      "longest": None, "bases_in_long_reads": rl.get(key), "source": ", ".join(src) or "none"}
+    return out
+
+
+def assembly_markers(run):
+    """s06: per sample the assemblies attempted, those with a .done marker and, by assembler, those with
+    only a .failed one."""
+    d = run / "autocycler" / "assemblies"
+    out = {}
+    if not d.is_dir():
+        return out
+    rx = re.compile(r"^(.+)_([^_]+)_(\d+)\.(done|failed)$")
+    seen = {}
+    for p in d.iterdir():
+        m = rx.match(p.name)
+        if m:
+            s, asm, k, kind = m.groups()
+            seen.setdefault(s, {}).setdefault((asm, k), set()).add(kind)
+    for s, a in seen.items():
+        failed = {}
+        for (asm, _), kinds in a.items():
+            if "done" not in kinds:
+                failed[asm] = failed.get(asm, 0) + 1
+        out[s] = {"done": sum(1 for kinds in a.values() if "done" in kinds), "total": len(a), "failed": failed}
+    return out
+
+
+def cluster_info(run, s):
+    """A sample's Autocycler clustering: the minimum s09 or s11b recorded and the number of input
+    assemblies (clustering.tsv, counted as s12's size check does)."""
+    c = run / "autocycler" / s / "clustering"
+    d = {}
+    t = c / "pipeline_min_assemblies.txt"
+    if t.is_file():
+        d["min_set"] = t.read_text().strip()
+    ct = c / "clustering.tsv"
+    if ct.is_file():
+        seen = set()
+        with ct.open(errors="replace") as fh:
+            next(fh, None)
+            for line in fh:
+                f = line.rstrip("\n").split("\t")
+                if len(f) > 4:
+                    seen.add(f[4])
+        d["assemblies"] = len(seen)
+    return d
+
+
+def parse_taxonomy(cls):
+    out = {}
+    for part in (cls or "").split(";"):
+        part = part.strip()
+        if len(part) > 3 and part[1:3] == "__":
+            out[part[0]] = part[3:]
+    return out
+
+
+def taxon_label(tax):
+    """Species, else '<genus> sp.', else the lowest rank named."""
+    return tax.get("s") or (f"{tax['g']} sp." if tax.get("g") else
+                            next((f"{tax[k]} ({k}__)" for k in "fcopd" if tax.get(k)), ""))
+
+
+def genus_key(g):
+    return re.sub(r"_[A-Z]+$", "", (g or "").strip()).lower()
+
+
+def epithet_key(sp):
+    parts = (sp or "").split()
+    return re.sub(r"_[A-Z]+$", "", parts[-1]).lower() if parts else ""
+
+
+# ---------------------------------------------------------------------------- pipeline.log
+
+LOG_RX = re.compile(r"^(\S+)\s+\[(\w+)\]\s+(\S+)\s?(.*)$")
+
+
+def stage_family(stage):
+    return re.sub(r"(_batch_\d+|\.\d+)$", "", stage)
+
+
+def latest_warnings(path, samples):
+    """WARN, FAIL and SCAN events of the latest attempt of each stage (the events after its last START;
+    s20_report itself left out), and the stages whose latest attempt has no DONE or FAIL. None, [] without
+    a pipeline.log."""
+    p = Path(path)
+    if not p.is_file():
+        return None, []
+    recs, seen = [], set()
+    with p.open(errors="replace") as fh:
+        for line in fh:
+            line = line.rstrip("\n")
+            m = LOG_RX.match(line)
+            # an exact repeat of an earlier line is a copy (earlier s20_report versions appended the stage summary,
+            # START and DONE events included, to the log), not a new attempt
+            if m and line not in seen:
+                seen.add(line)
+                recs.append(m.groups())
+    last_start, ended = {}, {}
+    for i, (ts, lvl, st, msg) in enumerate(recs):
+        if lvl == "START":
+            last_start[st] = i
+    for i, (ts, lvl, st, msg) in enumerate(recs):
+        if lvl in ("DONE", "FAIL") and i > last_start.get(st, -1):
+            ended[st] = lvl
+    by_len = sorted(samples, key=len, reverse=True)
+    rx = {s: re.compile(r"(?<![A-Za-z0-9])" + re.escape(s) + r"(?![A-Za-z0-9])") for s in by_len}
+    events = []
+    for i, (ts, lvl, st, msg) in enumerate(recs):
+        if lvl not in ("WARN", "FAIL", "SCAN") or st == "s20_report" or i < last_start.get(st, -1):
+            continue
+        sample = next((s for s in by_len if rx[s].search(msg)), "")
+        events.append({"stage": st, "family": stage_family(st), "level": lvl, "time": ts, "sample": sample,
+                       "message": msg})
+    unfinished = sorted(st for st in last_start if st not in ended and st not in ("s20_report", "submit_all"))
+    return events, unfinished
+
+
+def message_template(msg, samples):
+    """A message with sample names, paths and numbers blanked: messages that differ only in those group."""
+    t = msg
+    for s in sorted(samples, key=len, reverse=True):
+        t = re.sub(r"(?<![A-Za-z0-9])" + re.escape(s) + r"(?![A-Za-z0-9])", "<sample>", t)
+    t = re.sub(r"\S*/\S*", "<path>", t)
+    t = re.sub(r"\d+(?:\.\d+)?", "#", t)
+    t = re.sub(r"#(?:[\s,;:x×/–-]+#)+", "#", t)
+    return " ".join(t.split())[:150]
+
+
+def short_paths(msg):
+    """Paths cut to their last two parts, so that a message fits in a table cell."""
+    return re.sub(r"(?<![\w.])/(?:[^\s/]+/)+([^\s/]+/[^\s/;,)]+)", r"…/\1", msg)
+
+
+# ---------------------------------------------------------------------------- sections
+
+def section(anchor, title, stage, lead, body):
+    st = f' <span class="stage">{escape(stage)}</span>' if stage else ""
+    return (f'<section id="{anchor}"><h2>{escape(title)}{st}</h2>'
+            + (f'<p class="lead">{lead}</p>' if lead else "") + body + "</section>")
+
+
+def contig_sizes(cs, shown=3):
+    """'4.63 Mb ○, 127.2 kb ○' for the largest contigs (○: circular); the rest as '+ N smaller'."""
+    cs = sorted(cs, key=lambda c: -c[1])
+    txt = ", ".join(fbp(c[1]) + (" ○" if c[2] else "") for c in cs[:shown])
+    if len(cs) > shown:
+        k = sum(1 for c in cs[shown:] if c[2])
+        txt += f" + {len(cs) - shown} smaller" + (f" ({k} ○)" if k else "")
+    return txt
+
+
+def flags_cell(flags):
+    """flags: [(text, 'bad' | 'warn' | '')]."""
+    if not flags:
+        return Cell("")
+    cls = "bad" if any(f[1] == "bad" for f in flags) else ("warn" if any(f[1] == "warn" for f in flags) else "")
+    return Cell("; ".join(f[0] for f in flags), cls)
+
+
+def reads_section(R, M, rs):
+    a, L = R.args, R.args.long_read_length
+    rows, tsv_rows, low, have_long = [], [], [], 0
+    for s in R.samples:
+        m, r, gl = M.get(s, {}), rs.get(s, {}), R.info[s]["genome_length"]
+        bases, long_b = num(r.get("bases")), num(r.get("bases_in_long_reads"))
+        depth = bases / gl if bases is not None and gl else None
+        ldepth = long_b / gl if long_b is not None and gl else None
+        r["depth"], r["long_depth"] = depth, ldepth
+        flag = ""
+        if ldepth is not None:
+            have_long += 1
+            if a.min_long_depth > 0 and ldepth < a.min_long_depth:
+                flag = "bad"
+                low.append(s)
+        reads = r.get("reads") if r.get("reads") is not None else m.get("filtered_reads")
+        n50 = num(r.get("n50"))
+        rows.append([s, N(fint(m.get("raw_reads"))), N(fint(reads)),
+                     N(fnum(bases / 1e9, 2) if bases is not None else None), N(fnum(depth, 0)),
+                     N(fnum(n50 / 1e3, 1) if n50 is not None else None), N(fnum(ldepth, 1), flag)])
+        tsv_rows.append({"sample": s, "raw_reads": m.get("raw_reads", ""), "reads": r.get("reads"),
+                         "bases": r.get("bases"), "n50": r.get("n50"), "longest": r.get("longest"),
+                         "long_read_length": L, "bases_in_long_reads": r.get("bases_in_long_reads"),
+                         "genome_length": gl, "depth": None if depth is None else round(depth, 2),
+                         "long_read_depth": None if ldepth is None else round(ldepth, 2),
+                         "source": r.get("source", ""), "fastq_bytes": r.get("fastq_bytes", ""),
+                         "fastq_mtime": r.get("fastq_mtime", "")})
+    df = pd.DataFrame(tsv_rows)
+    for c in ("reads", "bases", "n50", "longest", "bases_in_long_reads", "genome_length"):
+        df[c] = df[c].map(lambda v: "" if num(v) is None else str(int(num(v))))
+    link = R.tsv("read_stats.tsv", df, "per sample: reads, bases, N50 and bases in long reads of the filtered "
+                                       "reads, with their source (also the cache of the read counts)")
+    tot_b = sum(num(r.get("bases")) or 0 for r in rs.values())
+    depths = [r["depth"] for r in rs.values() if r.get("depth") is not None]
+    lead = (f"{plural(len(R.samples), 'sample')}, {fnum(tot_b / 1e9, 1)} Gb of filtered reads"
+            + (f", median depth {float(np.median(depths)):.0f}× of genome_length" if depths else "") + ". ")
+    if low:
+        lead += (f"{plural(len(low), 'sample')} {'has' if len(low) == 1 else 'have'} less than "
+                 f"{a.min_long_depth:g}× in reads of at least {L / 1000:g} kb (red): {escape(names(low, 30))}. With few "
+                 "long reads only some assemblers build the chromosome in one piece, so Autocycler's cluster minimum "
+                 "can reject it (README \"Read length check\").")
+    elif have_long and a.min_long_depth > 0:
+        lead += f"Every sample has at least {a.min_long_depth:g}× in reads of at least {L / 1000:g} kb."
+    elif not have_long:
+        lead += f"Reads of at least {L / 1000:g} kb were not counted (no FASTQ and no s04 read_lengths.tsv)."
+    body = table(["sample", "raw reads", "filtered reads", "Gb", "depth (×)", "read N50 (kb)",
+                  f"depth in reads ≥ {L / 1000:g} kb (×)"], rows)
+    body += note(f"Raw reads: demultiplexed (s03, counted by s19); filtered: after chopper (s04). Depth: filtered "
+                 f"bases over the samplesheet's genome_length. Per sample with the source of each number: {link}.")
+    return section("reads", "Reads", "s03–s05", lead, body), low
+
+
+def assembly_section(R, M, ms, markers, contigs, polish_html):
+    a = R.args
+    rows, tsv_rows, status = [], [], {}
+    for s in R.samples:
+        m, gl, cs = M.get(s, {}), R.info[s]["genome_length"], contigs.get(s)
+        x, ci, mk = ms.get(s, {}), cluster_info(R.run, s), markers.get(s)
+        flags = []
+        bases = n_ctg = n_circ = longest = None
+        if not cs:
+            flags.append(("no consensus", "bad"))
+        else:
+            bases, n_ctg = sum(c[1] for c in cs), len(cs)
+            if any(c[2] is not None for c in cs):
+                n_circ = sum(1 for c in cs if c[2])
+            elif num(x.get("circular")) is not None and num(x.get("bases")) == bases:
+                n_circ = int(num(x["circular"]))  # s11b's count, for headers without topology
+            longest = max(cs, key=lambda c: c[1])
+        R.size[s] = bases
+        comp, cont = num(m.get("completeness")), num(m.get("contamination"))
+        frac = bases / gl if bases and gl else None
+        if comp is not None and comp < a.min_completeness:
+            flags.append((f"incomplete ({comp:.1f} % CheckM2)", "bad"))
+        if cont is not None and cont > a.max_contamination:
+            flags.append((f"contamination {cont:.1f} %", "bad"))
+        if frac is not None and a.min_fraction > 0 and frac < a.min_fraction:
+            flags.append((f"{100 * frac:.0f} % of genome_length", "bad"))
+        elif frac is not None and a.max_fraction > 0 and frac > a.max_fraction:
+            flags.append((f"{100 * frac:.0f} % of genome_length", "warn"))
+        unitigs, shared = num(x.get("unitigs")), num(x.get("shared_bp"))
+        if unitigs is not None and a.max_unitigs > 0 and unitigs > a.max_unitigs:
+            flags.append((f"{int(unitigs)} unitigs", "warn"))
+        if shared is not None and a.shared_warn_bp > 0 and shared > a.shared_warn_bp:
+            flags.append((f"{fbp(shared)} in more than one contig", "warn"))
+        if x.get("decision") == "keep":
+            flags.append(("no lower cluster minimum acceptable (s11b)", "warn"))
+        default = x.get("explicit_min") or x.get("auto_min")
+        how = "set" if x.get("explicit_min") else "automatic"
+        if x.get("decision") == "installed":
+            minimum = Cell(f"{x.get('chosen_min_assemblies')} (s11b)",
+                           title=f"chosen by s11b_consensus_check; the default {default} ({how}) gave "
+                                 f"{fbp(x.get('default_bases'))}, {fnum(x.get('default_completeness'))} % CheckM2")
+            min_txt = f"{x.get('chosen_min_assemblies')} chosen by s11b (default {default}, {how})"
+        elif default:
+            minimum, min_txt = Cell(f"{default} ({'auto' if how == 'automatic' else 'set'})"), f"{default} {how}"
+        elif ci.get("min_set"):
+            minimum, min_txt = Cell(f"{ci['min_set']} (set)"), f"{ci['min_set']} set"
+        elif ci.get("assemblies"):
+            n = ci["assemblies"]
+            auto = 1 if n == 1 else max(2, (n + 2) // 4)  # Autocycler 0.8's default, as s12's check computes it
+            minimum, min_txt = Cell(f"{auto} (auto)"), f"{auto} automatic"
+        else:
+            minimum, min_txt = Cell("—"), ""
+        fails = ""
+        if mk:
+            fails = ", ".join(f"{k} {v}" for k, v in sorted(mk["failed"].items(), key=lambda kv: (-kv[1], kv[0])))
+            asm = Cell(f"{mk['done']}/{mk['total']}", "n" + (" warn" if mk["done"] < mk["total"] else ""),
+                       title=("failed: " + fails) if fails else "")
+        else:
+            asm = N(None)
+        complete = comp is not None and comp >= a.min_completeness and (cont or 0) <= a.max_contamination
+        closed = complete and n_ctg is not None and n_circ is not None and n_circ == n_ctg
+        status[s] = {"complete": complete, "closed": closed, "comp": comp, "cont": cont, "bases": bases,
+                     "frac": frac, "n_ctg": n_ctg, "unitigs": unitigs, "decision": x.get("decision", ""),
+                     "chosen": x.get("chosen_min_assemblies", "")}
+        pm = num(m.get("prop_mapped"))
+        rows.append([s, minimum, asm, N(fbp(bases) if bases else None), N(fnum(100 * frac, 0) if frac else None),
+                     N(None if n_ctg is None else f"{n_ctg} ({'?' if n_circ is None else n_circ})"),
+                     Cell(contig_sizes(cs) if cs else "—"),
+                     N(fnum(comp), "bad" if comp is not None and comp < a.min_completeness else ""),
+                     N(fnum(cont, 2), "bad" if cont is not None and cont > a.max_contamination else ""),
+                     N(fnum(100 * pm, 1) if pm is not None else None), flags_cell(flags)])
+        tsv_rows.append({"sample": s, "cluster_minimum": min_txt, "assemblies_done": mk["done"] if mk else "",
+                         "assemblies_total": mk["total"] if mk else "", "assemblies_failed": fails,
+                         "bases": bases, "genome_length": gl,
+                         "fraction_of_genome_length": "" if frac is None else round(frac, 4),
+                         "contigs": n_ctg, "circular_contigs": n_circ,
+                         "longest_contig": longest[1] if longest else "", "unitigs": unitigs, "shared_bp": shared,
+                         "completeness": comp, "contamination": cont, "reads_mapped_fraction": pm,
+                         "complete": complete, "closed": closed, "checks": "; ".join(f[0] for f in flags)})
+    df = pd.DataFrame(tsv_rows)
+    for c in ("bases", "genome_length", "contigs", "circular_contigs", "longest_contig", "unitigs", "shared_bp"):
+        df[c] = df[c].map(lambda v: "" if num(v) is None else str(int(num(v))))
+    link = R.tsv("report_assembly.tsv", df, "per sample: main assembly, cluster minimum, assemblies, size, "
+                                            "contigs, CheckM2 and checks")
+    n_c = sum(1 for v in status.values() if v["complete"])
+    n_cl = sum(1 for v in status.values() if v["closed"])
+    inst = [s for s in R.samples if status[s]["decision"] == "installed"]
+    lead = (f"{n_c} of {len(R.samples)} main assemblies are complete (CheckM2 ≥ {a.min_completeness:g} %, "
+            f"contamination ≤ {a.max_contamination:g} %); {n_cl} of them are closed (every contig circular). ")
+    if inst:
+        lead += f"s11b_consensus_check chose a lower cluster minimum for {escape(names(inst, 30))}. "
+    body = table(["sample", "cluster minimum", "assemblies", "size", "% of genome_length", "contigs (circular)",
+                  "contig sizes", "CheckM2 %", "contam. %", "reads mapped %", "checks"], rows)
+    body += note("Main assembly: the Autocycler consensus (s06–s12). Cluster minimum: Autocycler's --min_assemblies "
+                 "(auto: a quarter of the assemblies; s11b: a lower minimum chosen by s11b_consensus_check, hover "
+                 "for the default's result). Assemblies: finished of attempted (hover for the failed ones). "
+                 "Contig sizes: the three largest, ○ circular. Reads mapped: share of the filtered reads that map "
+                 "to the main assembly (s13). "
+                 f"Checks: CheckM2 (s17) below {a.min_completeness:g} % or contamination above "
+                 f"{a.max_contamination:g} %, size outside {100 * a.min_fraction:g}–{100 * a.max_fraction:g} % of "
+                 f"genome_length, more than {a.max_unitigs} unitigs, more than {fbp(a.shared_warn_bp)} in more than "
+                 "one contig (README \"Consensus checks and the cluster minimum\"). "
+                 f"All values: {link}.")
+    return section("assembly", "Main assembly", "s06–s12, s13, s17", lead, body + polish_html), status
+
+
+def taxonomy_section(R, M):
+    gt = {}
+    for f in sorted((R.run / "gtdbtk" / "output").glob("gtdbtk.*.summary.tsv")):
+        for r in read_tsv(f).to_dict("records"):
+            gt[r.get("user_genome", "")] = r
+    rows, result = [], {}
+    for s in R.samples:
+        m, inf = M.get(s, {}), R.info[s]
+        tax = parse_taxonomy(m.get("classification", ""))
+        g, sp = tax.get("g", ""), tax.get("s", "")
+        exp_g = inf.get("genus") or m.get("expected_genus", "")
+        exp_sp = inf.get("species") or m.get("expected_species", "")
+        exp_txt = (exp_g + " " + exp_sp).strip()
+        if not m.get("classification"):
+            st, cls = "not classified", "warn"
+        elif not exp_g:
+            st, cls = "no expectation", ""
+        elif genus_key(g) != genus_key(exp_g):
+            st, cls = "genus differs", "bad"
+        elif exp_sp and sp and epithet_key(sp) != epithet_key(exp_sp):
+            st, cls = "species differs", "warn"
+        elif exp_sp and sp:
+            st, cls = "species", ""
+        else:
+            st, cls = "genus", ""
+        lowest = taxon_label(tax)
+        r = gt.get(s, {})
+        ani, af = num(r.get("closest_genome_ani")), num(r.get("closest_genome_af"))
+        result[s] = {"status": st, "observed": lowest, "expected": exp_txt}
+        rows.append([s, Cell(exp_txt or "—", "it"), Cell(lowest or "—", "it"),
+                     N(f"{ani:.2f} ({af:.2f})" if ani is not None and af is not None else None),
+                     (r.get("classification_method", "") or "—").replace("_", " "), Cell(st, cls)])
+    counts = {}
+    for v in result.values():
+        counts[v["status"]] = counts.get(v["status"], 0) + 1
+    lead = "Match with the samplesheet: " + ", ".join(
+        f"{k} {n}" for k, n in sorted(counts.items(), key=lambda kv: -kv[1])) + ". "
+    diff = [s for s in R.samples if result[s]["status"] in ("genus differs", "species differs")]
+    if diff:
+        lead += "Different: " + "; ".join(
+            f"{escape(s)} is <em>{escape(result[s]['observed'])}</em> (expected <em>{escape(result[s]['expected'])}"
+            "</em>)" for s in diff) + "."
+    body = table(["sample", "expected (samplesheet)", "GTDB-Tk", "ANI % (AF)", "method", "match"], rows)
+    body += note("GTDB-Tk (s16) on the main assembly against the samplesheet's genus and species; GTDB suffixes "
+                 "(_A, _D, …) are ignored. A GTDB name that differs from the samplesheet's can be a renamed or split "
+                 "taxon rather than another organism. ANI and alignment fraction to the closest reference genome. "
+                 "Classification of every genome: reports/metrics.tsv.")
+    return section("taxonomy", "Taxonomy", "s16_classify", lead, body), result
+
+
+def annotation_section(R, M, taxo):
+    plan = read_tsv(R.run / "bakta" / "annotation_plan.tsv")
+    pl = {r["genome_id"]: r for r in plan.to_dict("records")} if "genome_id" in plan.columns else {}
+    rows, tools, odd = [], {}, []
+    for s in R.samples:
+        m, p = M.get(s, {}), pl.get(s, {})
+        tool = m.get("annotator", "") or p.get("tool", "")
+        txt = {}
+        tp = R.run / "bakta" / s / f"{s}.txt"
+        if tp.is_file():
+            for line in tp.read_text(errors="replace").splitlines():
+                k, _, v = line.partition(":")
+                txt[k.strip()] = v.strip()
+        if tool:
+            tools.setdefault(tool, []).append(s)
+        src = p.get("proteins_source", "")
+        prot = re.sub(r"(\.[0-9a-f]{10})?\.(bakta|prokka)\.faa$", "", Path(p.get("proteins", "")).name) \
+            if p.get("proteins") else ""
+        pcell = Cell(f"{src.split('+')[0]}: {prot}" if prot else (src or "—"))
+        if src.startswith("samplesheet") and taxo.get(s, {}).get("status") == "genus differs":
+            pcell = Cell(pcell.text, "warn", title="the samplesheet's proteins are of another genus than GTDB-Tk's")
+            odd.append(s)
+        cds, gl = num(m.get("cds")), num(m.get("genome_length_bp"))
+        if not cds and num(txt.get("CDSs", txt.get("CDS"))):
+            cds = num(txt.get("CDSs", txt.get("CDS")))  # metrics.tsv of s19 versions that counted 0 CDS for Bakta
+        hyp = num(txt.get("hypotheticals"))
+        ver = txt.get("Software", "")
+        rows.append([s, (tool + (" " + ver if ver else "")) or "—", pcell, N(fint(cds)),
+                     N(fint(cds / (gl / 1e6)) if cds and gl else None), N(fint(txt.get("pseudogenes"), None)),
+                     N(fnum(100 * hyp / cds, 1) if hyp is not None and cds else None),
+                     N(fint(m.get("tRNA"))), N(fint(m.get("rRNA"))), N(fint(m.get("tmRNA"))),
+                     N(fint(m.get("ncRNA"))), N(fint(m.get("CRISPR")))])
+    lead = ("; ".join(f"{escape(t.capitalize())} for {plural(len(v), 'sample')}" for t, v in tools.items()) + "."
+            if tools else "No annotator recorded (s18_annotate).")
+    if odd:
+        lead += (f" {escape(names(odd))}: annotated with the samplesheet's reference proteins of the expected genus, "
+                 "which GTDB-Tk does not confirm (amber).")
+    body = table(["sample", "annotator", "--proteins", "CDS", "CDS per Mb", "pseudogenes", "hypothetical %",
+                  "tRNA", "rRNA", "tmRNA", "ncRNA", "CRISPR"], rows)
+    body += note("s18_annotate: Bakta for Bacteria, Prokka for Archaea (README \"Annotation: Bakta, Prokka, and "
+                 "--proteins\"). --proteins: where the reference proteins came from (the samplesheet or the "
+                 "type-strain DB) and their file. Pseudogenes and hypothetical proteins: Bakta only. Bins: "
+                 "reports/metrics.tsv.")
+    return section("annotation", "Annotation", "s18_annotate", lead, body)
+
+
+def bins_section(R, M, B):
+    notes = {}
+    p = R.run / "reports" / "consensus_bin_notes.tsv"
+    if p.is_file():
+        for line in p.read_text(errors="replace").splitlines():
+            s, _, msg = line.partition("\t")
+            if s:
+                notes[s] = set(re.findall(r"(\S+_bin\.\d+) \(", msg))
+    if not B:
+        return section("bins", "Bins", "s13–s15", "No MetaBAT2 bin in reports/metrics.tsv.", "")
+    rows, n_bins, with_bins, none, hq, mq = [], 0, [], [], 0, 0
+    for s in R.samples:
+        b = B.get(s, [])
+        if not b:
+            none.append(s)
+            continue
+        with_bins.append(s)
+        n_bins += len(b)
+        iso_g = genus_key(parse_taxonomy(M.get(s, {}).get("classification", "")).get("g", "")
+                          or R.info[s].get("genus", ""))
+        own, other = [], []
+        for r in sorted(b, key=lambda r: -(num(r.get("completeness")) or 0)):
+            c, k = num(r.get("completeness")), num(r.get("contamination"))
+            if c is not None and k is not None:
+                hq += int(c >= 90 and k <= 5)
+                mq += int(c >= 50 and k <= 10 and not (c >= 90 and k <= 5))
+            tax = parse_taxonomy(r.get("classification", ""))
+            bid = r.get("genome_id", "")
+            short = bid[len(s) + 1:] if bid.startswith(s + "_") else bid
+            txt = (f"{short}: {taxon_label(tax) or 'unclassified'}, {fnum(c)}/{fnum(k)} %, "
+                   f"{fbp(r.get('genome_length_bp'))}")
+            if iso_g and genus_key(tax.get("g", "")) == iso_g:
+                own.append(txt + (", probably the rest of the isolate (s19)" if bid in notes.get(s, set()) else ""))
+            else:
+                other.append(txt)
+        um, pu = num(M.get(s, {}).get("unmapped_reads")), num(M.get(s, {}).get("prop_unmapped"))
+        rows.append([s, N(fint(um) + (f" ({100 * pu:.1f} %)" if pu is not None else "")), N(len(b)),
+                     Cell("; ".join(own) or "—", "warn" if notes.get(s) else ""), Cell("; ".join(other) or "—")])
+    lead = (f"{plural(n_bins, 'bin')} in {plural(len(with_bins), 'sample')}, from the reads that did not map to the "
+            f"main assembly: {hq} high-quality (≥ 90 % complete, ≤ 5 % contamination), {mq} medium-quality "
+            "(≥ 50 %, ≤ 10 %). ")
+    if notes:
+        lead += (f"In {escape(names(sorted(notes, key=lambda x: R.samples.index(x) if x in R.samples else 0), 30))}, "
+                 "bins of the isolate's own genus are probably the rest of an incomplete main assembly (s19, "
+                 "amber). ")
+    if none:
+        lead += f"No bin: {escape(names(none, 40))}."
+    body = table(["sample", "unmapped reads", "bins", "isolate's genus", "other organisms"], rows)
+    body += note("Unmapped reads (s13) were assembled with Flye --meta (s14) and binned with MetaBAT2 (s15). Each bin: "
+                 "GTDB-Tk name, CheckM2 completeness/contamination (%), size. Every bin with all values: "
+                 "reports/metrics.tsv; s19's notes: reports/consensus_bin_notes.tsv.")
+    return section("bins", "Bins", "s13–s15", lead, body)
+
+
+def sv_section(R, d):
+    """s18b_sv: counts per sample; notable: loci of known genome versions and mixtures."""
+    ev = read_tsv(Path(d) / "events.tsv")
+    if ev.empty or "status" not in ev.columns or "sample" not in ev.columns:
+        return "", f"Structural variants: s18b_sv wrote no events.tsv in {escape(str(d))} (see pipeline.log)."
+    link = R.tsv("report_sv_events.tsv", ev, "s18b_sv: every locus typed in every sample (copy of sv/events.tsv)")
+    per = {}
+    for s in R.samples:
+        x = ev[ev["sample"] == s]
+        per[s] = {"loci": len(x), "mixtures": int((x["status"] == "mixture").sum()),
+                  "discrepancies": int((x["status"] == "consensus_discrepancy").sum())}
+    R.add_counts("structural variants (s18b)", per, ["loci", "mixtures", "discrepancies"], ["mixtures"])
+    src = ev["source"] if "source" in ev.columns else pd.Series([""] * len(ev), index=ev.index)
+    shown = ev[(src == "known") | (ev["status"] == "mixture")]
+
+    def frac(r):
+        if r.get("method") == "junction":
+            v = r.get("junction_alt_fraction_ci95", "")
+            m = re.match(r"^\s*([\d.]+)\s*\[([\d.]+)-([\d.]+)\]", v)
+            if m:
+                v = f"{100 * float(m.group(1)):.1f} % [{100 * float(m.group(2)):.1f}–{100 * float(m.group(3)):.1f}]"
+            return f"junctions: {v} ({r.get('junction_call', '')})"
+        return r.get("allele_reads_fraction_ci95", "")
+
+    def genes(v):
+        items = [g for g in str(v).split("; ") if g]
+        return "—" if not items else ("; ".join(items) if len(items) <= 3 else
+                                      f"{len(items)} genes: " + "; ".join(items[:3]) + "; …")
+    rows = [[r["sample"], f"{r.get('kind', '')} {fbp(r.get('longest_variable_bp'))}",
+             r.get("consensus_segment", "") or f"{r.get('contig', '')}:{r.get('start', '')}-{r.get('end', '')}",
+             r["status"], r.get("method", ""), Cell(frac(r)), Cell(genes(r.get("genes_in_consensus_segment", ""))),
+             Cell(r.get("breakpoint_genes", "").replace(" | ", "; ") or "—")]
+            for r in shown.to_dict("records")]
+    rows, more = R.capped(rows, link)
+    n_mix = int((ev["status"] == "mixture").sum())
+    n_dis = int((ev["status"] == "consensus_discrepancy").sum())
+    mix_s = [s for s in R.samples if per[s]["mixtures"]]
+    if n_mix:
+        R.finding(f"Structural heterogeneity (s18b): {plural(n_mix, 'mixture')} (two versions of a locus in one "
+                  f"sample) in {escape(names(mix_s))}.", 60)
+    html = (f'<h3>Structural variants <span class="stage">s18b_sv</span></h3><p class="lead">'
+            f"{plural(len(ev), 'locus', 'loci')} typed; {plural(n_mix, 'mixture')} in "
+            f"{plural(len(mix_s), 'sample')} (listed); "
+            f"{plural(n_dis, 'consensus discrepancy', 'consensus discrepancies')}, where the reads carry only the "
+            "other version, so the consensus is probably wrong there (e.g. a collapsed tandem copy).</p>")
+    if rows:
+        html += table(["sample", "event", "segment", "status", "method", "allele fractions [95 % CI]",
+                       "genes in segment", "breakpoint genes"], rows) + more
+    html += note("Listed: loci of known genome versions (sv_variant_genomes) and mixtures, i.e. loci with two or more "
+                 "versions above the sample's detection floor (README \"Structural heterogeneity (s18b_sv)\"). Every "
+                 f"locus with its reads, floor and flags: {link}.")
+    return html, ""
+
+
+def variation_section(R, parts, problems):
+    """The per-sample counts of s18b–s18e in one table, then each stage's notable calls."""
+    body = ""
+    if R.count_groups:
+        cols, groups = [], [("", 1)]
+        for g, cs in R.count_groups:
+            groups.append((g, len(cs)))
+            cols += cs
+        rows = []
+        for s in R.samples:
+            d = R.counts.get(s, {})
+            row = [s]
+            for c in cols:
+                v = d.get(c)
+                if isinstance(v, (int, float)) and not isinstance(v, bool):
+                    row.append(N(fint(v), "hl" if v and c in R.highlight else ""))
+                else:
+                    row.append(N(v))
+            rows.append(row)
+        body += table(["sample"] + cols, rows, groups=groups)
+        body += note("Shaded: counts whose calls are listed below. —: the stage has no result for the sample.")
+    body += "".join(parts)
+    if problems:
+        body += note(" ".join(problems))
+    lead = ("Counts per sample of the variant stages; below them each stage's notable calls, and every call in the "
+            "linked TSV files.")
+    return section("variation", "Variation within and between samples", "s18b–s18e", lead, body)
+
+
+def warnings_section(R, events, unfinished):
+    if events is None:
+        return section("warnings", "Warnings", "pipeline.log", "No pipeline.log found.", ""), 0, 0
+    df = pd.DataFrame(events, columns=["stage", "family", "level", "time", "sample", "message"])
+    link = R.tsv("report_warnings.tsv", df.drop(columns=["family"]),
+                 "WARN, FAIL and SCAN events of the latest attempt of each stage (pipeline.log)")
+    groups = {}
+    for e in events:
+        k = (e["family"], e["level"], message_template(e["message"], R.samples))
+        g = groups.setdefault(k, {"n": 0, "samples": [], "example": e["message"]})
+        g["n"] += 1
+        if e["sample"] and e["sample"] not in g["samples"]:
+            g["samples"].append(e["sample"])
+    order = {f: i for i, f in enumerate(STAGE_ORDER)}
+    rows = []
+    for (fam, lvl, _), g in sorted(groups.items(), key=lambda kv: (order.get(kv[0][0], 99), -kv[1]["n"])):
+        smp = sorted(g["samples"], key=lambda x: R.samples.index(x) if x in R.samples else 0)
+        rows.append([fam, Cell(lvl, "bad" if lvl == "FAIL" else ""), N(g["n"]),
+                     Cell(names(smp, 6) if smp else "—"), Cell(short_paths(g["example"])[:400])])
+    for st in unfinished:
+        rows.append([st, Cell("no end", "bad"), N(1), "—",
+                     "the latest attempt has a START but no DONE or FAIL (still running, or killed)"])
+    lead = (f"{plural(len(events), 'warning')} in the latest attempt of each stage, in {plural(len(groups), 'group')} "
+            "(messages that differ only in sample names, numbers or paths)." if events else
+            "No warning in the latest attempt of any stage.")
+    body = table(["stage", "level", "n", "samples", "first message"], rows) if rows else ""
+    body += note("From pipeline.log: WARN and FAIL events and SCAN lines (error lines found in a stage's own log), "
+                 "counted from each stage's last START, so that earlier attempts are left out; s20_report itself is "
+                 f"not included. Every event: {link}; state of each stage: pipeline_summary.txt.")
+    return section("warnings", "Warnings", "pipeline.log", lead, body), len(events), len(groups)
+
+
+def completeness_plot(R, status, rs):
+    """CheckM2 completeness against the depth in long reads (whether incomplete main assemblies come from
+    few long reads); inline SVG, also saved in the plots folder. Empty without matplotlib or with fewer
+    than 3 samples that have both values."""
+    a = R.args
+    pts = [(s, rs[s].get("long_depth"), status[s]["comp"]) for s in R.samples
+           if rs.get(s, {}).get("long_depth") is not None and status.get(s, {}).get("comp") is not None]
+    if len(pts) < 3:
+        return ""
+    try:
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+    except Exception:
+        return ""
+    plt.rcParams.update({"svg.fonttype": "none", "font.size": 8, "axes.spines.top": False,
+                         "axes.spines.right": False, "svg.hashsalt": "s20_report"})
+    fig, ax = plt.subplots(figsize=(6.2, 3.0))
+    xs = [max(p[1], 0.1) for p in pts]
+    low = [p[2] < a.min_completeness for p in pts]
+    ax.scatter([x for x, lo in zip(xs, low) if not lo], [p[2] for p, lo in zip(pts, low) if not lo], s=18,
+               color="#2c7fb8", label=f"≥ {a.min_completeness:g} % complete", zorder=3)
+    ax.scatter([x for x, lo in zip(xs, low) if lo], [p[2] for p, lo in zip(pts, low) if lo], s=22,
+               color="#d7301f", marker="D", label=f"< {a.min_completeness:g} %", zorder=3)
+    # one label per group of nearby incomplete samples (names stacked), so that labels do not overlap
+    lx = [math.log10(x) for x in xs]
+    span = (max(lx) - min(lx)) or 1.0
+    groups = []
+    for (s, _, c), x, u, lo in sorted(zip(pts, xs, lx, low), key=lambda t: (t[2], t[0][2])):
+        if not lo:
+            continue
+        for g in groups:
+            if abs(u - g["u"]) / span < 0.2 and abs(c - g["c"]) < 10:
+                g["names"].append(s)
+                g["x"], g["cs"] = max(g["x"], x), g["cs"] + [c]
+                break
+        else:
+            groups.append({"u": u, "x": x, "c": c, "cs": [c], "names": [s]})
+    for g in groups:  # right of the group's rightmost point, at its mean height
+        ax.annotate("\n".join(g["names"]), (g["x"], sum(g["cs"]) / len(g["cs"])), xytext=(7, 0),
+                    textcoords="offset points", fontsize=6.5, va="center")
+    ax.set_xscale("log")
+    if a.min_long_depth > 0:
+        ax.axvline(a.min_long_depth, color="grey", lw=0.8, ls="--")
+    ax.set_xlabel(f"depth in reads ≥ {a.long_read_length / 1000:g} kb (× genome_length, log scale)")
+    ax.set_ylabel("CheckM2 completeness (%)")
+    ax.set_ylim(-3, 103)
+    ax.legend(frameon=False, loc="lower right")
+    buf = io.StringIO()
+    fig.savefig(buf, format="svg", bbox_inches="tight", metadata={"Date": None})
+    if a.plots_dir:
+        try:
+            a.plots_dir.mkdir(parents=True, exist_ok=True)
+            fig.savefig(a.plots_dir / "completeness_vs_long_read_depth.svg", bbox_inches="tight",
+                        metadata={"Date": None})
+        except OSError:
+            pass
+    plt.close(fig)
+    svg = buf.getvalue()
+    svg = svg[svg.find("<svg"):]
+    return ("<figure>" + svg + "<figcaption>Main-assembly completeness against the depth in long reads, one point "
+            "per sample; dashed: read_min_long_depth. With few long reads most assemblers break the chromosome, "
+            "so Autocycler's cluster of it can fail (README \"Read length check\").</figcaption></figure>")
+
+
+CSS = """
+body{font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#222;background:#fafafa;margin:0}
+.wrap{max-width:1200px;margin:0 auto;padding:1.2rem 1.4rem 3rem}
+h1{font-size:1.5rem;color:#1a3a5c;margin:.2rem 0}
+h2{font-size:1.2rem;color:#1a3a5c;border-bottom:2px solid #1a3a5c;padding-bottom:.2rem;margin:2rem 0 .6rem}
+h3{font-size:1rem;color:#1a3a5c;margin:1.4rem 0 .4rem}
+.stage{font-size:.75rem;font-weight:400;color:#777;margin-left:.4rem}
+.meta,.note{color:#666;font-size:.8rem}
+.lead{margin:.3rem 0 .6rem}
+nav{font-size:.85rem;margin:.6rem 0 1rem}nav a{margin-right:.8rem;color:#1a3a5c}
+.cards{display:flex;flex-wrap:wrap;gap:.6rem;margin:.6rem 0 1rem}
+.card{background:#fff;border:1px solid #e3e3e3;border-radius:6px;padding:.5rem .8rem;min-width:8.5rem}
+.card .v{font-size:1.35rem;font-weight:700;color:#1a3a5c}.card .l{font-size:.75rem;color:#666}
+table{border-collapse:collapse;font-size:.8rem;background:#fff;margin:.3rem 0;width:100%}
+th,td{border-bottom:1px solid #e6e6e6;padding:.22rem .45rem;text-align:left;vertical-align:top}
+th{background:#1a3a5c;color:#fff;font-weight:600}th.grp{background:#2d557d;text-align:center}
+td.n{text-align:right;white-space:nowrap}td.it{font-style:italic}
+td.bad{background:#fde0dc}td.warn{background:#fff3cd}td.hl{background:#e3edf8}
+ul.findings{margin:.3rem 0 .8rem 1.1rem;padding:0}ul.findings li{margin:.15rem 0}
+figure{margin:.6rem 0;background:#fff;border:1px solid #e3e3e3;padding:.4rem;max-width:720px}
+figure svg{max-width:100%;height:auto}figcaption{font-size:.8rem;color:#555}
+code{background:#f0f3f7;padding:0 .25rem;border-radius:3px;font-size:.85em}
+"""
+
 
 def main():
-    p = argparse.ArgumentParser()
-    p.add_argument("--metrics", required=True, type=Path)
-    p.add_argument("--out", required=True, type=Path)
-    p.add_argument("--plots-dir", required=True, type=Path)
-    p.add_argument("--sv-dir", type=Path, default=None,
-                   help="s18b_sv output directory (events.tsv); optional")
-    args = p.parse_args()
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--metrics", required=True, type=Path, help="reports/metrics.tsv (s19_aggregate)")
+    p.add_argument("--out", required=True, type=Path, help="report.html; the TSV files go next to it")
+    p.add_argument("--plots-dir", type=Path, default=None, help="where the figure is saved as well")
+    p.add_argument("--run-dir", type=Path, default=None,
+                   help="pipeline output folder (default: the folder above the metrics file's folder)")
+    p.add_argument("--samples", type=Path, default=None,
+                   help="TSV with sample, genome_length, genus, species, strain (s20_report writes it)")
+    p.add_argument("--sv-dir", default="")
+    p.add_argument("--polish-dir", default="")
+    p.add_argument("--snv-dir", default="")
+    p.add_argument("--minor-dir", default="")
+    p.add_argument("--phava-dir", default="")
+    p.add_argument("--long-read-length", type=int, default=10000, help="read_long_length")
+    p.add_argument("--min-long-depth", type=float, default=10.0, help="read_min_long_depth")
+    p.add_argument("--min-completeness", type=float, default=90.0, help="consensus_min_completeness")
+    p.add_argument("--max-contamination", type=float, default=5.0)
+    p.add_argument("--min-fraction", type=float, default=0.5, help="consensus_min_fraction")
+    p.add_argument("--max-fraction", type=float, default=1.25, help="consensus_max_fraction")
+    p.add_argument("--max-unitigs", type=int, default=100, help="consensus_max_unitigs")
+    p.add_argument("--shared-warn-bp", type=int, default=20000, help="consensus_shared_warn_bp")
+    p.add_argument("--no-read-count", action="store_true",
+                   help="never read the FASTQ files (read numbers from read_stats.tsv and s04/s05 files only)")
+    a = p.parse_args()
 
-    if not args.metrics.exists():
+    if not a.metrics.is_file():
         sys.stderr.write("metrics.tsv not found — run s19_aggregate first\n")
         sys.exit(1)
-
-    df = pd.read_csv(args.metrics, sep="\t")
-    if df.empty:
+    met = read_tsv(a.metrics)
+    if met.empty or "assembly_type" not in met.columns:
         sys.stderr.write("metrics.tsv is empty\n")
         sys.exit(1)
+    run = (a.run_dir or a.metrics.resolve().parent.parent).resolve()
+    out_dir = a.out.resolve().parent
+    out_dir.mkdir(parents=True, exist_ok=True)
+    iso = met[met["assembly_type"] == "isolate_consensus"]
+    bins = met[met["assembly_type"] == "metagenomic_bin"]
+    samples, info = load_samples(a, run, iso)
+    R = Report(a, run, out_dir, samples, info)
+    M = {r["sample"]: r for r in iso.to_dict("records")}
+    B = {}
+    for r in bins.to_dict("records"):
+        B.setdefault(r["sample"], []).append(r)
 
-    args.plots_dir.mkdir(parents=True, exist_ok=True)
+    rs = read_stats(R)
+    ms = read_tsv(run / "min_search" / "summary.tsv")
+    msd = {r["sample"]: r for r in ms.to_dict("records")} if "sample" in ms.columns else {}
+    contigs = {s: fasta_contigs(run / "consensus" / f"{s}.fasta") for s in samples}
 
-    plt.rcParams.update({
-        "figure.figsize": (10, 5.5),
-        "figure.dpi": 130,
-        "savefig.dpi": 200,
-        "savefig.bbox": "tight",
-        "axes.spines.top": False,
-        "axes.spines.right": False,
-        "axes.linewidth": 1.0,
-        "axes.titlesize": 13,
-        "axes.titleweight": "bold",
-        "axes.labelsize": 11,
-        "xtick.labelsize": 9,
-        "ytick.labelsize": 9,
-        "legend.fontsize": 9,
-        "legend.frameon": False,
-        "font.family": "DejaVu Sans",
-        "axes.grid": True,
-        "grid.alpha": 0.25,
-        "grid.linestyle": "--",
-    })
-
-    COL_ISOLATE = "#2c7fb8"
-    COL_BIN     = "#fdae61"
-    COL_MAPPED  = "#41ab5d"
-    COL_UNMAP   = "#d73027"
-
-    def save_plot(name):
-        path = args.plots_dir / f"{name}.png"
-        plt.savefig(path)
-        plt.close()
-        return path
-
-    isolates = df[df["assembly_type"] == "isolate_consensus"].copy()
-    bins     = df[df["assembly_type"] == "metagenomic_bin"].copy()
-    plots = []
-
-    # 1. Read flow per sample
-    if not isolates.empty:
-        x = np.arange(len(isolates))
-        w = 0.2
-        fig, ax = plt.subplots()
-        ax.bar(x - 1.5*w, isolates["raw_reads"],      w, label="Raw reads",      color="#bdbdbd")
-        ax.bar(x - 0.5*w, isolates["filtered_reads"], w, label="After chopper",  color="#737373")
-        ax.bar(x + 0.5*w, isolates["mapped_reads"],   w, label="Mapped",         color=COL_MAPPED)
-        ax.bar(x + 1.5*w, isolates["unmapped_reads"], w, label="Unmapped",       color=COL_UNMAP)
-        ax.set_xticks(x)
-        ax.set_xticklabels(isolates["sample"], rotation=45, ha="right")
-        ax.set_ylabel("Read count")
-        ax.set_title("Read flow per sample")
-        ax.legend(loc="upper right", ncol=2)
-        plots.append(("Read flow per sample",
-                      "Raw demultiplexed reads, post-chopper QC reads, reads mapping "
-                      "to the Autocycler consensus, and reads remaining unmapped "
-                      "(input to metagenomic Flye).",
-                      save_plot("read_flow")))
-
-    # 2. Mapping proportion
-    if not isolates.empty:
-        fig, ax = plt.subplots()
-        x = np.arange(len(isolates))
-        pm = pd.to_numeric(isolates["prop_mapped"], errors="coerce").fillna(0).values
-        pu = 1 - pm
-        ax.bar(x, pm, color=COL_MAPPED, label="Mapped")
-        ax.bar(x, pu, bottom=pm, color=COL_UNMAP, label="Unmapped")
-        ax.set_xticks(x)
-        ax.set_xticklabels(isolates["sample"], rotation=45, ha="right")
-        ax.set_ylabel("Proportion of reads")
-        ax.set_title("Mapping proportion per sample")
-        ax.set_ylim(0, 1)
-        ax.legend(loc="upper right")
-        plots.append(("Mapping proportion",
-                      "Fraction of QC-passing reads aligning to the per-sample "
-                      "consensus. Unmapped fraction is fed into metagenomic Flye "
-                      "+ MetaBAT2 to recover co-assembled bins.",
-                      save_plot("prop_mapped")))
-
-    # 3. Assembly sizes
-    if not isolates.empty:
-        fig, ax = plt.subplots()
-        x = np.arange(len(isolates))
-        cons_len = pd.to_numeric(isolates["genome_length_bp"], errors="coerce").fillna(0) / 1e6
-        sample_bin_len = (
-            bins.groupby("sample")["genome_length_bp"]
-                .apply(lambda s: pd.to_numeric(s, errors="coerce").sum())
-            if not bins.empty else pd.Series(dtype=float)
-        ) / 1e6
-        bin_vals = [sample_bin_len.get(s, 0) for s in isolates["sample"]]
-        ax.bar(x, cons_len, color=COL_ISOLATE, label="Isolate consensus")
-        ax.bar(x, bin_vals, bottom=cons_len, color=COL_BIN, label="MetaBAT2 bins (total)")
-        ax.set_xticks(x)
-        ax.set_xticklabels(isolates["sample"], rotation=45, ha="right")
-        ax.set_ylabel("Genome size (Mb)")
-        ax.set_title("Assembly size per sample")
-        ax.legend(loc="upper right")
-        plots.append(("Assembly size per sample",
-                      "Length of Autocycler consensus plus total length of MetaBAT2 "
-                      "bins recovered from unmapped reads.",
-                      save_plot("assembly_size")))
-
-    # 4. CheckM2 completeness vs contamination
-    qc_cols = ["genome_id", "assembly_type", "completeness", "contamination"]
-    qc = pd.concat([
-        isolates[qc_cols] if all(c in isolates.columns for c in qc_cols) else pd.DataFrame(columns=qc_cols),
-        bins[qc_cols]     if all(c in bins.columns     for c in qc_cols) else pd.DataFrame(columns=qc_cols),
-    ])
-    qc["completeness"]  = pd.to_numeric(qc["completeness"],  errors="coerce")
-    qc["contamination"] = pd.to_numeric(qc["contamination"], errors="coerce")
-    qc = qc.dropna(subset=["completeness","contamination"])
-    if not qc.empty:
-        fig, ax = plt.subplots()
-        for typ, col, mk in [("isolate_consensus", COL_ISOLATE, "o"),
-                             ("metagenomic_bin",   COL_BIN,     "s")]:
-            d = qc[qc["assembly_type"] == typ]
-            if not d.empty:
-                ax.scatter(d["completeness"], d["contamination"],
-                           c=col, marker=mk, s=70, edgecolor="white",
-                           linewidth=0.8, label=typ.replace("_", " "),
-                           alpha=0.85)
-        ax.axhline(5,  color="grey", linestyle=":", linewidth=0.8)
-        ax.axvline(90, color="grey", linestyle=":", linewidth=0.8)
-        ax.text(91, max(qc["contamination"].max()*0.92, 4.5),
-                "MIMAG high-quality\n(>=90% / <=5%)", fontsize=8, color="grey")
-        ax.set_xlabel("Completeness (%)")
-        ax.set_ylabel("Contamination (%)")
-        ax.set_title("CheckM2 genome quality")
-        ax.set_xlim(0, 105)
-        ax.set_ylim(-0.5, max(15, qc["contamination"].max() + 2))
-        ax.legend(loc="upper left")
-        plots.append(("CheckM2 quality",
-                      "Completeness vs contamination for every assembly. "
-                      "Dashed lines mark MIMAG high-quality thresholds.",
-                      save_plot("checkm2")))
-
-    # 5. Annotation feature counts
-    if not isolates.empty:
-        feat_cols = ["cds","tRNA","rRNA","tmRNA","ncRNA","CRISPR"]
-        present = [c for c in feat_cols if c in isolates.columns]
-        if present:
-            fig, ax = plt.subplots()
-            x = np.arange(len(isolates))
-            width = 0.8 / len(present)
-            palette = ["#1f78b4","#33a02c","#e31a1c","#ff7f00","#6a3d9a","#b15928"]
-            any_drawn = False
-            for i, c in enumerate(present):
-                vals = pd.to_numeric(isolates[c], errors="coerce").fillna(0)
-                if vals.sum() == 0:
-                    continue
-                ax.bar(x + i*width - 0.4 + width/2, vals, width,
-                       label=c, color=palette[i % len(palette)])
-                any_drawn = True
-            if any_drawn:
-                ax.set_xticks(x)
-                ax.set_xticklabels(isolates["sample"], rotation=45, ha="right")
-                ax.set_ylabel("Feature count")
-                ax.set_title("Bakta annotation features per sample")
-                ax.legend(loc="upper right", ncol=3)
-                plots.append(("Bakta annotation features",
-                              "Coding sequences and non-coding RNA features called "
-                              "by Bakta in each isolate consensus.",
-                              save_plot("annotation_features")))
-            else:
-                plt.close()
-
-    # 6. CDS density (CDS vs genome size)
-    if not isolates.empty:
+    mods, mod_err = {}, {}
+    for name in ("_report_smallvar", "_report_phava"):
         try:
-            cds = pd.to_numeric(isolates["cds"], errors="coerce")
-            gl  = pd.to_numeric(isolates["genome_length_bp"], errors="coerce") / 1e6
-            ok  = cds.notna() & gl.notna() & (cds > 0) & (gl > 0)
-            if ok.sum() > 1:
-                fig, ax = plt.subplots()
-                gl_ok = gl[ok].astype(float).values
-                cds_ok = cds[ok].astype(float).values
-                sample_ok = isolates["sample"][ok].values
-                ax.scatter(gl_ok, cds_ok, c=COL_ISOLATE, s=70,
-                           edgecolor="white", linewidth=0.8)
-                for sample, x, y in zip(sample_ok, gl_ok, cds_ok):
-                    ax.annotate(str(sample), (float(x), float(y)),
-                                fontsize=7, xytext=(3,3), textcoords="offset points",
-                                color="#555")
-                ax.set_xlabel("Genome size (Mb)")
-                ax.set_ylabel("CDS count")
-                ax.set_title("Coding density (CDS vs genome size)")
-                plots.append(("Coding density",
-                              "Bakta CDS count vs genome size. Bacteria typically "
-                              "fall close to a ~900 CDS/Mb line.",
-                              save_plot("cds_vs_size")))
+            mods[name] = __import__(name)
+        except Exception as e:  # a missing or broken module must not take the whole report down
+            mods[name], mod_err[name] = None, f"{name}.py could not be loaded ({escape(str(e))})."
+
+    def guarded(label, fn, *args):
+        try:
+            return fn(*args)
         except Exception as e:
-            sys.stderr.write(f"plot cds_vs_size skipped: {e}\n")
-            plt.close("all")
+            sys.stderr.write(f"{label}: {e!r}\n")
+            return "", f"The {escape(label)} part could not be built: {escape(str(e))}."
 
-    # 7. Taxonomy at phylum level
-    tax = pd.concat([
-        isolates[["genome_id","assembly_type","classification"]] if "classification" in isolates.columns else pd.DataFrame(),
-        bins[["genome_id","assembly_type","classification"]]     if "classification" in bins.columns     else pd.DataFrame(),
-    ])
-    tax = tax[tax["classification"].fillna("") != ""]
-    if not tax.empty:
-        def phylum(c):
-            for p in (c or "").split(";"):
-                if p.startswith("p__"):
-                    return p.replace("p__", "") or "Unclassified"
-            return "Unclassified"
-        tax = tax.assign(phylum=tax["classification"].apply(phylum))
-        counts = tax.groupby(["phylum","assembly_type"]).size().unstack(fill_value=0)
-        counts = counts.loc[counts.sum(axis=1).sort_values(ascending=False).index]
-        fig, ax = plt.subplots(figsize=(10, max(4, 0.4*len(counts))))
-        counts.plot(kind="barh", stacked=True, ax=ax,
-                    color=[COL_ISOLATE, COL_BIN][:counts.shape[1]])
-        ax.set_xlabel("Number of assemblies")
-        ax.set_title("GTDB-Tk classification (phylum level)")
-        ax.invert_yaxis()
-        ax.legend(loc="lower right")
-        plots.append(("Taxonomy (phylum)",
-                      "GTDB-Tk phylum-level assignments across all assemblies.",
-                      save_plot("taxonomy_phylum")))
+    sv_mod = mods["_report_smallvar"]
+    polish_html = ""
+    if a.polish_dir:
+        if sv_mod is None:
+            polish_html = note(mod_err["_report_smallvar"])
+        else:
+            h, err = guarded("polishing (s12b_polish)", sv_mod.polish_section, R, a.polish_dir)
+            polish_html = h or note(err)
 
-    # 8. Bins per sample
-    if not bins.empty:
-        counts = bins.groupby("sample").size()
-        fig, ax = plt.subplots()
-        ax.bar(np.arange(len(counts)), counts.values, color=COL_BIN)
-        ax.set_xticks(np.arange(len(counts)))
-        ax.set_xticklabels(counts.index, rotation=45, ha="right")
-        ax.set_ylabel("Number of MetaBAT2 bins")
-        ax.set_title("Metagenomic bins per sample")
-        plots.append(("Bins per sample",
-                      "Number of putative MAGs recovered by MetaBAT2 from the "
-                      "Flye --meta assembly of unmapped reads.",
-                      save_plot("bins_per_sample")))
+    reads_html, low = reads_section(R, M, rs)
+    markers = assembly_markers(run)
+    asm_html, status = assembly_section(R, M, msd, markers, contigs, polish_html)
+    tax_html, taxo = taxonomy_section(R, M)
+    ann_html = annotation_section(R, M, taxo)
+    bins_html = bins_section(R, M, B)
 
-    # ============================================================
-    # Comparative plots: expected vs observed taxonomy
-    # ============================================================
+    parts, problems, not_enabled = [], [], []
+    ph_mod = mods["_report_phava"]
+    for label, d, mod, fn in (
+            ("structural variants (s18b_sv)", a.sv_dir, True, sv_section),
+            ("small variants (s18c_snv)", a.snv_dir, sv_mod, getattr(sv_mod, "snv_section", None)),
+            ("minority variants (s18d_minor)", a.minor_dir, sv_mod, getattr(sv_mod, "minor_section", None)),
+            ("phase variation (s18e_phava)", a.phava_dir, ph_mod,
+             (lambda R_, d_: ph_mod.phava_section(R_, d_, a.minor_dir)) if ph_mod else None)):
+        if not d:
+            not_enabled.append(label)
+            continue
+        if not mod or fn is None:
+            problems.append(mod_err.get("_report_phava" if "phava" in label else "_report_smallvar", ""))
+            continue
+        h, err = guarded(label, fn, R, d)
+        if h:
+            parts.append(h)
+        if err:
+            problems.append(err)
+    var_html = variation_section(R, parts, problems) if (parts or problems or R.count_groups) else ""
 
-    all_asm = pd.concat([isolates, bins], ignore_index=True) if not isolates.empty or not bins.empty else pd.DataFrame()
-    for c in ["genus", "species", "phylum", "expected_genus", "expected_species"]:
-        if c not in all_asm.columns:
-            all_asm[c] = ""
-    all_asm[["genus","species","phylum","expected_genus","expected_species"]] = \
-        all_asm[["genus","species","phylum","expected_genus","expected_species"]].fillna("").astype(str)
+    events, unfinished = latest_warnings(run / "pipeline.log", samples)
+    warn_html, n_warn, n_groups = warnings_section(R, events, unfinished)
+    plot_html = completeness_plot(R, status, rs)
 
-    # 9. Expected vs observed — sample-level genus/species match heat-table
-    if not isolates.empty:
-        try:
-            iso_view = isolates[["sample","expected_genus","expected_species","genus","species","genus_match","species_match"]].copy()
-            iso_view = iso_view.astype(object).fillna("")
-            fig_h = max(3.5, 0.45 * len(iso_view) + 1)
-            fig, ax = plt.subplots(figsize=(11, fig_h))
-            ax.set_axis_off()
-            col_labels = ["Sample", "Expected genus", "Expected species",
-                          "Observed genus (GTDB)", "Observed species (GTDB)", "Genus match"]
-            cell_text = []
-            cell_colors = []
-            for _, r in iso_view.iterrows():
-                gm = str(r.get("genus_match","")).lower() in ("true","1")
-                sm = str(r.get("species_match","")).lower() in ("true","1")
-                exp_sp = (r["expected_genus"] + " " + r["expected_species"]).strip()
-                row = [r["sample"], r["expected_genus"] or "—",
-                       exp_sp or "—",
-                       r["genus"] or "—",
-                       r["species"] or "—",
-                       ("species" if sm else ("genus" if gm else "mismatch"))]
-                cell_text.append(row)
-                if sm:
-                    row_color = "#c7e9b4"   # green: species match
-                elif gm:
-                    row_color = "#ffffb2"   # yellow: genus match only
-                else:
-                    row_color = "#fcae91"   # red: mismatch
-                cell_colors.append(["#ffffff", "#ffffff", "#ffffff",
-                                    "#ffffff", "#ffffff", row_color])
-            tbl = ax.table(cellText=cell_text, colLabels=col_labels,
-                           cellColours=cell_colors, loc="center", cellLoc="left",
-                           colWidths=[0.16,0.17,0.20,0.17,0.20,0.10])
-            tbl.auto_set_font_size(False)
-            tbl.set_fontsize(8.5)
-            tbl.scale(1, 1.35)
-            for c in range(len(col_labels)):
-                tbl[(0, c)].set_facecolor("#1a3a5c")
-                tbl[(0, c)].set_text_props(color="white", weight="bold")
-            ax.set_title("Expected vs observed taxonomy (isolate consensuses)",
-                         fontsize=12, fontweight="bold", pad=10)
-            plots.append(("Expected vs observed taxonomy",
-                          "Per-sample comparison of the samplesheet's expected "
-                          "genus/species against the GTDB-Tk classification of the "
-                          "Autocycler consensus. Green = species match, yellow = "
-                          "genus match only, red = mismatch.",
-                          save_plot("expected_vs_observed")))
-        except Exception as e:
-            sys.stderr.write(f"plot expected_vs_observed skipped: {e}\n")
-            plt.close("all")
+    # ---- overview
+    n = len(samples)
+    n_c = sum(1 for s in samples if status[s]["complete"])
+    n_cl = sum(1 for s in samples if status[s]["closed"])
+    tot_reads = sum(num(rs[s].get("reads")) or 0 for s in samples)
+    tot_b = sum(num(rs[s].get("bases")) or 0 for s in samples)
+    mism = [s for s in samples if taxo[s]["status"] == "genus differs"]
+    cards = [(n, "samples"), (f"{tot_reads / 1e6:.2f} M", "filtered reads"),
+             (f"{tot_b / 1e9:.1f} Gb", "filtered bases"),
+             (f"{n_c} / {n}", "complete main assemblies"), (f"{n_cl} / {n}", "closed (every contig circular)"),
+             (len(mism), "genus differs from samplesheet"), (len(bins), "bins")]
+    if events is not None:
+        cards.append((n_warn, f"warnings in {n_groups} groups"))
+    inc = [s for s in samples if status[s]["comp"] is not None and status[s]["comp"] < a.min_completeness]
+    if inc:
+        lowinc = [s for s in inc if s in low]
+        R.finding(f"{plural(len(inc), 'main assembly', 'main assemblies')} below {a.min_completeness:g} % CheckM2 "
+                  "completeness: " + ", ".join(f"{escape(s)} ({status[s]['comp']:.1f} %)" for s in inc)
+                  + (f"; {len(lowinc)} of them had less than {a.min_long_depth:g}× in reads of at least "
+                     f"{a.long_read_length / 1000:g} kb" if lowinc else "") + ".", 10)
+    elif any(status[s]["comp"] is not None for s in samples):
+        R.finding(f"Every main assembly is at least {a.min_completeness:g} % complete (CheckM2).", 10)
+    if low:
+        lo_inc = [s for s in low if s in inc]
+        lo_s11b = [s for s in low if s not in inc and status[s]["complete"] and status[s]["decision"] == "installed"]
+        lo_def = [s for s in low if s not in inc and status[s]["complete"] and s not in lo_s11b]
+        lo_other = [s for s in low if s not in inc + lo_s11b + lo_def]
+        parts = [f"{len(lo_inc)} {'has' if len(lo_inc) == 1 else 'have'} an incomplete main assembly",
+                 f"{len(lo_s11b)} {'is' if len(lo_s11b) == 1 else 'are'} complete with a lower cluster minimum "
+                 "chosen by s11b",
+                 f"{len(lo_def)} {'is' if len(lo_def) == 1 else 'are'} complete with the default minimum"]
+        if lo_other:
+            parts.append(f"{len(lo_other)} without a CheckM2 value or with more than {a.max_contamination:g} % "
+                         "contamination")
+        R.finding(f"Of the {plural(len(low), 'sample')} with less than {a.min_long_depth:g}× in reads of at least "
+                  f"{a.long_read_length / 1000:g} kb, " + ", ".join(parts[:-1]) + " and " + parts[-1]
+                  + " (reads table; figure below).", 12)
+    noc = [s for s in samples if status[s]["bases"] is None]
+    if noc:
+        R.finding(f"No main assembly (consensus/&lt;sample&gt;.fasta missing): {escape(names(noc))}.", 11)
+    if mism:
+        R.finding("Not the samplesheet's genus (GTDB-Tk): " + "; ".join(
+            f"{escape(s)} is <em>{escape(taxo[s]['observed'])}</em>, expected <em>{escape(taxo[s]['expected'])}</em>"
+            for s in mism) + ".", 20)
+    frag = [s for s in samples if status[s]["unitigs"] is not None and 0 < a.max_unitigs < status[s]["unitigs"]]
+    if frag:
+        R.finding(f"Main assemblies in more than {a.max_unitigs} unitigs: " + ", ".join(
+            f"{escape(s)} ({int(status[s]['unitigs'])})" for s in frag) + ".", 30)
+    inst = [s for s in samples if status[s]["decision"] == "installed"]
+    if inst:
+        R.finding("s11b_consensus_check replaced Autocycler's consensus by one built with a lower cluster minimum in "
+                  f"{plural(len(inst), 'sample')}: " + ", ".join(f"{escape(s)} ({status[s]['chosen']})" for s in inst)
+                  + ".", 35)
+    fails = {}
+    for s, mk in markers.items():
+        for asm, k in mk["failed"].items():
+            fails.setdefault(asm, []).append(s)
+    if fails:
+        by_n = sorted(fails.items(), key=lambda kv: -len(kv[1]))
+        R.finding("Failed assemblies (s06): " + "; ".join(f"{escape(asm)} in {plural(len(v), 'sample')}"
+                                                          for asm, v in by_n)
+                  + " (main assembly table: hover over the counts).", 40)
+    findings = "".join(f"<li>{h}</li>" for _, h in sorted(R.findings, key=lambda x: x[0]))
+    overview = (
+        '<section id="overview"><h2>Run overview</h2><div class="cards">'
+        + "".join(f'<div class="card"><div class="v">{escape(str(v))}</div><div class="l">{escape(lab)}</div></div>'
+                  for v, lab in cards) + "</div>"
+        + (f'<ul class="findings">{findings}</ul>' if findings else "")
+        + note(f"Complete: CheckM2 completeness ≥ {a.min_completeness:g} % and contamination ≤ "
+               f"{a.max_contamination:g} %; closed: complete with every contig circular."
+               + (f" Not enabled in this run: {escape(names(not_enabled))}." if not_enabled else ""))
+        + plot_html + "</section>")
 
-    # 10. Per-sample species composition — stacked bar of assembled Mb by species
-    if not all_asm.empty:
-        try:
-            tmp = all_asm.copy()
-            tmp["genome_length_bp"] = pd.to_numeric(tmp["genome_length_bp"], errors="coerce").fillna(0)
-            def label(row):
-                sp = row.get("species","")
-                if sp:
-                    return sp
-                gn = row.get("genus","")
-                if gn:
-                    return f"{gn} sp."
-                ph = row.get("phylum","")
-                return f"Unclassified {ph}" if ph else "Unclassified"
-            tmp["taxon_label"] = tmp.apply(label, axis=1)
-            comp = tmp.pivot_table(index="sample", columns="taxon_label",
-                                   values="genome_length_bp", aggfunc="sum",
-                                   fill_value=0) / 1e6
-            if comp.shape[1] > 0:
-                # Order columns: place expected match first per sample, then others by total size
-                col_order = comp.sum(axis=0).sort_values(ascending=False).index.tolist()
-                comp = comp[col_order]
-                n_taxa = comp.shape[1]
-                cmap = plt.cm.tab20
-                colors = [cmap(i % 20) for i in range(n_taxa)]
-                fig, ax = plt.subplots(figsize=(11, max(5, 0.4*len(comp)+2)))
-                comp.plot(kind="barh", stacked=True, ax=ax, color=colors, width=0.78)
-                ax.invert_yaxis()
-                ax.set_xlabel("Assembled length (Mb)")
-                ax.set_title("Per-sample assembly composition by GTDB classification")
-                ax.legend(loc="upper left", bbox_to_anchor=(1.01, 1.0),
-                          fontsize=7.5, frameon=False, ncol=1,
-                          title="Taxon (most → least abundant)",
-                          title_fontsize=8.5)
-                plots.append(("Per-sample assembly composition",
-                              "Total assembled length per sample, broken down by "
-                              "GTDB-Tk classification across all assemblies "
-                              "(consensus + bins). Shows the proportional makeup "
-                              "of unique taxa recovered from each sample.",
-                              save_plot("composition_by_species")))
-        except Exception as e:
-            sys.stderr.write(f"plot composition_by_species skipped: {e}\n")
-            plt.close("all")
-
-    # 11. Sample × phylum heatmap (count of assemblies)
-    if not all_asm.empty:
-        try:
-            tmp = all_asm.copy()
-            tmp["phylum_label"] = tmp["phylum"].replace("", "Unclassified")
-            mat = tmp.pivot_table(index="sample", columns="phylum_label",
-                                  values="genome_id", aggfunc="count",
-                                  fill_value=0)
-            if mat.size > 0:
-                mat = mat[mat.sum(axis=0).sort_values(ascending=False).index]
-                fig, ax = plt.subplots(figsize=(max(7, 0.55*mat.shape[1]+3),
-                                                max(4, 0.4*mat.shape[0]+1)))
-                im = ax.imshow(mat.values, cmap="YlGnBu", aspect="auto")
-                ax.set_xticks(np.arange(mat.shape[1]))
-                ax.set_xticklabels(mat.columns, rotation=40, ha="right", fontsize=9)
-                ax.set_yticks(np.arange(mat.shape[0]))
-                ax.set_yticklabels(mat.index, fontsize=9)
-                # Annotate cells
-                for i in range(mat.shape[0]):
-                    for j in range(mat.shape[1]):
-                        v = mat.values[i, j]
-                        if v > 0:
-                            ax.text(j, i, str(int(v)), ha="center", va="center",
-                                    fontsize=8.5,
-                                    color="white" if v > mat.values.max()*0.55 else "#1a3a5c")
-                cb = plt.colorbar(im, ax=ax, fraction=0.04, pad=0.02)
-                cb.set_label("Assemblies", fontsize=9)
-                ax.set_title("Phylum × sample assembly count")
-                ax.set_xlabel("")
-                ax.set_ylabel("")
-                plots.append(("Phylum × sample heatmap",
-                              "Number of assemblies (consensus + bins) per "
-                              "sample-phylum combination. Cells show how the "
-                              "assembled biomass distributed across higher taxa "
-                              "for each input sample.",
-                              save_plot("phylum_heatmap")))
-        except Exception as e:
-            sys.stderr.write(f"plot phylum_heatmap skipped: {e}\n")
-            plt.close("all")
-
-    # 12. Species richness per sample
-    if not all_asm.empty:
-        try:
-            tmp = all_asm.copy()
-            tmp = tmp[tmp["species"] != ""]
-            if not tmp.empty:
-                rich = tmp.groupby("sample")["species"].nunique().sort_values(ascending=False)
-                fig, ax = plt.subplots(figsize=(10, max(3.5, 0.35*len(rich)+2)))
-                bars = ax.barh(np.arange(len(rich)), rich.values,
-                               color=COL_ISOLATE, edgecolor="white", linewidth=0.6)
-                ax.set_yticks(np.arange(len(rich)))
-                ax.set_yticklabels(rich.index)
-                ax.invert_yaxis()
-                ax.set_xlabel("Unique GTDB species")
-                ax.set_title("Species richness per sample")
-                for i, v in enumerate(rich.values):
-                    ax.text(v + 0.05, i, str(int(v)), va="center", fontsize=9, color="#444")
-                plots.append(("Species richness",
-                              "Number of distinct GTDB-Tk species classifications "
-                              "recovered per sample, pooling the isolate consensus "
-                              "and all metagenomic bins.",
-                              save_plot("species_richness")))
-        except Exception as e:
-            sys.stderr.write(f"plot species_richness skipped: {e}\n")
-            plt.close("all")
-
-    # 13. Sample × genus bubble plot
-    if not all_asm.empty:
-        try:
-            tmp = all_asm.copy()
-            tmp["genus_label"] = tmp["genus"].replace("", "Unclassified")
-            tmp["genome_length_bp"] = pd.to_numeric(tmp["genome_length_bp"], errors="coerce").fillna(0)
-            tmp = tmp[tmp["genus_label"] != "Unclassified"]
-            if not tmp.empty:
-                bub = tmp.groupby(["sample","genus_label"]).agg(
-                    n=("genome_id","count"),
-                    bp=("genome_length_bp","sum")).reset_index()
-                genera = sorted(bub["genus_label"].unique(),
-                                key=lambda g: bub[bub["genus_label"] == g]["bp"].sum(),
-                                reverse=True)
-                samples_ord = sorted(bub["sample"].unique())
-                if len(genera) > 0 and len(samples_ord) > 0:
-                    fig, ax = plt.subplots(figsize=(max(7, 0.6*len(genera)+3),
-                                                    max(4, 0.45*len(samples_ord)+1.5)))
-                    max_bp = bub["bp"].max() if not bub.empty else 1
-                    for _, r in bub.iterrows():
-                        x = genera.index(r["genus_label"])
-                        y = samples_ord.index(r["sample"])
-                        size = 60 + 700 * (r["bp"] / max_bp)
-                        ax.scatter(x, y, s=size, color=COL_ISOLATE,
-                                   edgecolor="white", linewidth=1.0, alpha=0.85)
-                        ax.text(x, y, str(int(r["n"])), ha="center", va="center",
-                                fontsize=8, color="white", fontweight="bold")
-                    ax.set_xticks(np.arange(len(genera)))
-                    ax.set_xticklabels(genera, rotation=40, ha="right", fontsize=9, style="italic")
-                    ax.set_yticks(np.arange(len(samples_ord)))
-                    ax.set_yticklabels(samples_ord, fontsize=9)
-                    ax.set_xlim(-0.5, len(genera) - 0.5)
-                    ax.set_ylim(-0.5, len(samples_ord) - 0.5)
-                    ax.invert_yaxis()
-                    ax.set_title("Sample × genus distribution (bubble size = assembled bp)")
-                    plots.append(("Sample × genus bubble plot",
-                                  "Each bubble represents one or more assemblies of a "
-                                  "given genus in a given sample. Bubble size scales with "
-                                  "total assembled length; numbers inside are assembly "
-                                  "counts.",
-                                  save_plot("sample_genus_bubble")))
-        except Exception as e:
-            sys.stderr.write(f"plot sample_genus_bubble skipped: {e}\n")
-            plt.close("all")
-
-    # 14. Replicon breakdown — main assembly vs Plassembler-validated plasmids vs bins
-    if not isolates.empty:
-        try:
-            x = np.arange(len(isolates))
-            plas_count = pd.to_numeric(isolates.get("plasmid_count", 0), errors="coerce").fillna(0)
-            total_len  = pd.to_numeric(isolates.get("genome_length_bp", 0), errors="coerce").fillna(0)
-            chrom_len  = pd.to_numeric(isolates.get("chromosome_length_bp", 0), errors="coerce").fillna(0)
-            # When Plassembler validated >=1 plasmid, the chromosome bar is the
-            # largest contig and plasmid bar is the sum of other contigs.
-            # When Plassembler validated 0 plasmids, show the FULL consensus
-            # as the main bar (no plasmid layer) — matches the report cards.
-            has_plas = plas_count > 0
-            chrom = np.where(has_plas, chrom_len, total_len) / 1e6
-            plas  = pd.to_numeric(isolates.get("plasmid_total_bp", 0), errors="coerce").fillna(0) / 1e6
-            plas  = np.where(has_plas, plas, 0)
-            # Sum bin lengths per sample
-            if not bins.empty:
-                sample_bin_len = bins.groupby("sample")["genome_length_bp"].apply(
-                    lambda s: pd.to_numeric(s, errors="coerce").sum()) / 1e6
-                bin_vals = np.array([sample_bin_len.get(s, 0) for s in isolates["sample"]])
-            else:
-                bin_vals = np.zeros(len(isolates))
-            fig, ax = plt.subplots(figsize=(11, max(5, 0.5*len(isolates)+1)))
-            ax.barh(x, chrom, color="#2c7fb8", label="Main assembly")
-            ax.barh(x, plas,  left=chrom, color="#7b68ee",
-                    label="Plassembler-validated plasmid(s)")
-            ax.barh(x, bin_vals, left=chrom + plas, color=COL_BIN,
-                    label="MetaBAT2 bins")
-            ax.set_yticks(x)
-            ax.set_yticklabels(isolates["sample"])
-            ax.invert_yaxis()
-            ax.set_xlabel("Assembled length (Mb)")
-            ax.set_title("Per-sample replicon breakdown")
-            ax.legend(loc="lower right")
-            # Annotate counts on the right of each bar
-            for i, (cl, pl, bn) in enumerate(zip(chrom, plas, bin_vals)):
-                n_plas_i = int(isolates["plasmid_count"].iloc[i]) if "plasmid_count" in isolates.columns else 0
-                n_bin_i  = int(bins[bins["sample"] == isolates["sample"].iloc[i]].shape[0]) if not bins.empty else 0
-                main_lbl = ("chr" if n_plas_i > 0 else "consensus")
-                ax.text(cl + pl + bn + 0.05, i,
-                        f"{main_lbl} {cl:.2f} Mb · {n_plas_i} plasmid(s) · {n_bin_i} bin(s)",
-                        fontsize=8, va="center", color="#444")
-            plots.append(("Replicon breakdown per sample",
-                          "For each isolate: the main Autocycler assembly (whole "
-                          "consensus if no plasmid was validated; chromosome only "
-                          "if Plassembler validated plasmid contigs in the "
-                          "clustering), the sum of any Plassembler-validated "
-                          "plasmid contigs, and the total length of MetaBAT2 bins "
-                          "recovered from unmapped reads.",
-                          save_plot("replicon_breakdown")))
-        except Exception as e:
-            sys.stderr.write(f"plot replicon_breakdown skipped: {e}\n")
-            plt.close("all")
-
-    # ---- HTML ----
-    def img_tag(p):
-        b64 = base64.b64encode(p.read_bytes()).decode()
-        return f'<img class="plot" src="data:image/png;base64,{b64}" alt="{p.stem}">'
-
-    def table_html(d):
-        return d.to_html(index=False, classes="metrics", border=0, na_rep="—")
-
-    n_iso  = len(isolates)
-    n_bins = len(bins)
-    n_samples = isolates["sample"].nunique() if not isolates.empty else 0
-    total = n_iso + n_bins
-    raw_total = int(pd.to_numeric(isolates["raw_reads"], errors="coerce").fillna(0).sum()) if not isolates.empty else 0
-
-    css = """
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-           background: #f8f9fa; color: #222; margin: 0; padding: 2rem 1rem; }
-    .container { max-width: 1100px; margin: 0 auto; }
-    h1 { color: #1a3a5c; border-bottom: 3px solid #1a3a5c; padding-bottom: .5rem; }
-    h2 { color: #1a3a5c; margin-top: 2.5rem; border-bottom: 1px solid #ccc; padding-bottom: .25rem; }
-    .meta { color: #666; font-size: .9rem; margin-bottom: 1.5rem; }
-    .plot-card { background: white; border-radius: 8px; padding: 1.5rem;
-                 box-shadow: 0 1px 3px rgba(0,0,0,.08); margin-bottom: 1.5rem; }
-    .plot-title { font-weight: 600; font-size: 1.1rem; color: #1a3a5c; margin-bottom: .25rem; }
-    .plot-caption { color: #555; font-size: .9rem; margin-bottom: 1rem; }
-    img.plot { width: 100%; height: auto; display: block; }
-    table.metrics { border-collapse: collapse; font-size: .82rem; width: 100%; background: white; }
-    table.metrics th, table.metrics td { padding: .35rem .6rem; border-bottom: 1px solid #eee; text-align: left; }
-    table.metrics th { background: #1a3a5c; color: white; font-weight: 600; }
-    table.metrics tr:hover td { background: #f3f6fa; }
-    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-                    gap: 1rem; margin-bottom: 2rem; }
-    .summary-card { background: white; padding: 1rem 1.25rem; border-radius: 8px;
-                    box-shadow: 0 1px 3px rgba(0,0,0,.08); }
-    .summary-card .value { font-size: 1.8rem; font-weight: 700; color: #1a3a5c; }
-    .summary-card .label { color: #666; font-size: .85rem; text-transform: uppercase; letter-spacing: .05em; }
-    .sample-card { background: white; border-radius: 8px; padding: 1.5rem 1.75rem;
-                   box-shadow: 0 1px 3px rgba(0,0,0,.08); margin-bottom: 1.5rem; }
-    .sample-card h3 { margin: 0 0 .25rem 0; color: #1a3a5c; font-size: 1.25rem; }
-    .sample-card .sample-meta { color: #666; font-size: .9rem; margin: 0 0 1rem 0; }
-    .replicon-section { padding: .65rem 0; border-top: 1px solid #eee; }
-    .replicon-section:first-of-type { border-top: none; }
-    .replicon-label { font-weight: 600; font-size: .85rem;
-                      text-transform: uppercase; letter-spacing: .05em;
-                      display: inline-block; padding: .15rem .55rem;
-                      border-radius: 4px; margin-bottom: .35rem; }
-    .replicon-label.main-asm { background: #d9eaf7; color: #1a3a5c; }
-    .replicon-label.plasmids { background: #ece6f7; color: #4b3a87; }
-    .replicon-label.bins     { background: #fff1d6; color: #8a5a00; }
-    .replicon-list { margin: .25rem 0 .5rem 1.25rem; padding: 0; }
-    .replicon-list li { margin: .25rem 0; font-size: .9rem; line-height: 1.4; }
-    .replicon-empty { color: #888; font-style: italic; font-size: .9rem; margin: .25rem 0; }
-    .bin-class { display: inline-block; margin-top: .15rem; font-size: .82rem; color: #555; }
-    .unclass { color: #999; font-style: italic; }
-    .badge { display: inline-block; margin-left: .5rem; padding: .12rem .55rem;
-             background: #e8f5e9; color: #1b5e20; font-size: .8rem; border-radius: 4px; }
-    code { background: #f3f6fa; padding: .05rem .35rem; border-radius: 3px;
-           font-size: .85rem; }
-    """
-
-    cards = (
-        f'<div class="summary-grid">'
-        f'<div class="summary-card"><div class="value">{n_samples}</div><div class="label">Samples</div></div>'
-        f'<div class="summary-card"><div class="value">{n_iso}</div><div class="label">Isolate consensuses</div></div>'
-        f'<div class="summary-card"><div class="value">{n_bins}</div><div class="label">MetaBAT2 bins</div></div>'
-        f'<div class="summary-card"><div class="value">{total}</div><div class="label">Total assemblies</div></div>'
-        f'<div class="summary-card"><div class="value">{raw_total:,}</div><div class="label">Raw reads (sum)</div></div>'
-        f'</div>'
-    )
-
-    plot_blocks = []
-    for title, caption, png in plots:
-        plot_blocks.append(
-            f'<div class="plot-card">'
-            f'<div class="plot-title">{escape(title)}</div>'
-            f'<div class="plot-caption">{escape(caption)}</div>'
-            f'{img_tag(png)}'
-            f'</div>'
-        )
-
-    # ---- Per-sample summary cards (main assembly + plasmids + bins) ----
-    def fmt_bp(v):
-        try:
-            v = float(v)
-            if v >= 1e6:
-                return f"{v/1e6:.2f} Mb"
-            if v >= 1e3:
-                return f"{v/1e3:.0f} kb"
-            return f"{int(v)} bp"
-        except Exception:
-            return "—"
-
-    def fmt_int(v, default="—"):
-        try:
-            return f"{int(float(v)):,}"
-        except Exception:
-            return default
-
-    def fmt_classification(c):
-        if not c:
-            return "<span class='unclass'>not classified</span>"
-        # Bold genus + species portion if present
-        parts = c.split(";")
-        last = parts[-1].strip() if parts else ""
-        return f"<code>{escape(c)}</code>"
-
-    sample_cards = []
-    if not isolates.empty:
-        sorted_samples = isolates["sample"].tolist()
-        bin_by_sample = bins.groupby("sample") if not bins.empty else None
-        for s in sorted_samples:
-            row = isolates[isolates["sample"] == s].iloc[0]
-            def _safe_str(v):
-                if v is None or (isinstance(v, float) and pd.isna(v)):
-                    return ""
-                return str(v)
-            classification = _safe_str(row.get("classification"))
-            chrom_bp = row.get("chromosome_length_bp", 0)
-            try:
-                n_plas = int(float(row.get("plasmid_count", 0) or 0))
-            except (TypeError, ValueError):
-                n_plas = 0
-            plas_names_raw = _safe_str(row.get("plasmid_names"))
-            plas_lens_raw  = _safe_str(row.get("plasmid_lengths"))
-            plas_names = plas_names_raw.split(";") if plas_names_raw else []
-            plas_lens  = plas_lens_raw.split(";")  if plas_lens_raw  else []
-            plas_list  = [(n, l) for n, l in zip(plas_names, plas_lens) if n]
-            exp_gen    = _safe_str(row.get("expected_genus"))
-            exp_sp     = _safe_str(row.get("expected_species"))
-            exp_str    = (exp_gen + " " + exp_sp).strip() or "—"
-            comp = row.get("completeness", "")
-            cont = row.get("contamination", "")
-            # Render plasmid block only when Plassembler validated a plasmid.
-            # Without Plassembler support, multi-contig consensuses are shown
-            # as a single main assembly (no plasmid section at all).
-            if plas_list:
-                plas_rows = "".join(
-                    f"<li><code>{escape(n)}</code> &mdash; {fmt_bp(l)}</li>"
-                    for n, l in plas_list
-                )
-                plas_html = f"<ul class='replicon-list'>{plas_rows}</ul>"
-                show_plasmid_section = True
-            else:
-                plas_html = ""
-                show_plasmid_section = False
-
-            # Bins for this sample
-            if bin_by_sample is not None and s in bin_by_sample.groups:
-                bdf = bin_by_sample.get_group(s)
-                bin_rows = []
-                for _, b in bdf.iterrows():
-                    bgid = b.get("genome_id", "")
-                    blen = b.get("genome_length_bp", 0)
-                    bclass = b.get("classification", "") or ""
-                    bcomp = b.get("completeness", "")
-                    bcont = b.get("contamination", "")
-                    qc_str = ""
-                    if bcomp != "" and pd.notna(bcomp):
-                        qc_str = f" &middot; CheckM2 {fmt_int(bcomp, '?')}%/{fmt_int(bcont, '?')}%"
-                    bin_rows.append(
-                        f"<li><code>{escape(str(bgid))}</code> &mdash; {fmt_bp(blen)}"
-                        f"{qc_str}<br><span class='bin-class'>{fmt_classification(bclass)}</span></li>"
-                    )
-                bin_html = f"<ul class='replicon-list'>{''.join(bin_rows)}</ul>"
-            else:
-                bin_html = "<p class='replicon-empty'>None recovered.</p>"
-
-            # CheckM2 badge for main assembly
-            if comp != "" and pd.notna(comp):
-                badge = f"<span class='badge'>CheckM2: {fmt_int(comp,'?')}% complete &middot; {fmt_int(cont,'?')}% contamination</span>"
-            else:
-                badge = ""
-
-            # Main assembly description: show different info depending on
-            # whether Plassembler validated any plasmid clusters.
-            total_len = row.get("genome_length_bp", 0)
-            n_total_contigs = int(float(row.get("n_contigs", 0) or 0))
-            if show_plasmid_section:
-                main_desc = (
-                    f"<p>Chromosome contig: {fmt_bp(chrom_bp)}"
-                    f"{' ' + badge if badge else ''}</p>"
-                )
-            else:
-                contig_label = "1 contig" if n_total_contigs == 1 else f"{n_total_contigs} contigs"
-                main_desc = (
-                    f"<p>Consensus: {fmt_bp(total_len)} across {contig_label}"
-                    f"{' ' + badge if badge else ''}</p>"
-                )
-
-            plasmid_block_html = ""
-            if show_plasmid_section:
-                plasmid_block_html = (
-                    f"<div class='replicon-section'>"
-                    f"<div class='replicon-label plasmids'>Plasmid contigs ({n_plas})"
-                    f" &middot; Plassembler-validated</div>"
-                    f"{plas_html}"
-                    f"</div>"
-                )
-
-            sample_cards.append(
-                f"<div class='sample-card'>"
-                f"<h3>{escape(s)}</h3>"
-                f"<p class='sample-meta'>Expected: <em>{escape(exp_str)}</em></p>"
-                f"<div class='replicon-section'>"
-                f"<div class='replicon-label main-asm'>Main assembly (Autocycler consensus)</div>"
-                f"{main_desc}"
-                f"<p>Classification: {fmt_classification(classification)}</p>"
-                f"</div>"
-                f"{plasmid_block_html}"
-                f"<div class='replicon-section'>"
-                f"<div class='replicon-label bins'>MetaBAT2 bins ({int(row.get('n_bins',0) or 0)})</div>"
-                f"{bin_html}"
-                f"</div>"
-                f"</div>"
-            )
-    sample_cards_html = "".join(sample_cards) if sample_cards else "<p>No samples processed.</p>"
-
-    iso_cols = ["sample","genome_length_bp","n_contigs","mapped_reads",
-                "unmapped_reads","completeness","contamination",
-                "classification","cds","tRNA","rRNA","n_bins"]
-    iso_cols = [c for c in iso_cols if c in isolates.columns]
-    iso_disp = isolates[iso_cols].copy() if not isolates.empty else pd.DataFrame()
-    if not iso_disp.empty:
-        if "genome_length_bp" in iso_disp:
-            iso_disp["genome_length_bp"] = pd.to_numeric(iso_disp["genome_length_bp"], errors="coerce").apply(
-                lambda v: f"{int(v):,}" if pd.notna(v) else "—")
-        for c in ["mapped_reads","unmapped_reads","cds","tRNA","rRNA"]:
-            if c in iso_disp:
-                iso_disp[c] = pd.to_numeric(iso_disp[c], errors="coerce").apply(
-                    lambda v: f"{int(v):,}" if pd.notna(v) else "—")
-        for c in ["completeness","contamination"]:
-            if c in iso_disp:
-                iso_disp[c] = pd.to_numeric(iso_disp[c], errors="coerce").apply(
-                    lambda v: f"{v:.1f}" if pd.notna(v) else "—")
-
-    bin_cols = ["genome_id","sample","genome_length_bp","n_contigs",
-                "completeness","contamination","classification"]
-    bin_cols = [c for c in bin_cols if c in bins.columns]
-    bin_disp = bins[bin_cols].copy() if not bins.empty else pd.DataFrame()
-    if not bin_disp.empty:
-        if "genome_length_bp" in bin_disp:
-            bin_disp["genome_length_bp"] = pd.to_numeric(bin_disp["genome_length_bp"], errors="coerce").apply(
-                lambda v: f"{int(v):,}" if pd.notna(v) else "—")
-        for c in ["completeness","contamination"]:
-            if c in bin_disp:
-                bin_disp[c] = pd.to_numeric(bin_disp[c], errors="coerce").apply(
-                    lambda v: f"{v:.1f}" if pd.notna(v) else "—")
-
-
-    # ---- structural heterogeneity (s18b_sv) ----
-    sv_html = "<p>The structural-heterogeneity stage (s18b_sv) was not run or produced no results.</p>"
-    ev_path = args.sv_dir / "events.tsv" if args.sv_dir else None
-    if ev_path is not None and ev_path.exists():
-        try:
-            ev = pd.read_csv(ev_path, sep="\t", dtype=str).fillna("")
-            if ev.empty:
-                sv_html = "<p>s18b_sv ran but no candidate locus could be placed in any sample.</p>"
-            else:
-                shown = ev[(ev["source"] == "known") | ev["status"].isin(["mixture", "consensus_discrepancy"])].copy()
-                def frac_col(r):
-                    if r.get("method") == "junction":
-                        return f"junction: {r.get('junction_alt_fraction_ci95', '')} ({r.get('junction_call', '')})"
-                    return r.get("allele_reads_fraction_ci95", "")
-                def nreads(r):
-                    # reads behind the call: junction observations when the junctions decided it
-                    if r.get("method") == "junction" and r.get("junction_counts"):
-                        try:
-                            return str(sum(int(x.split("=")[1]) for x in r["junction_counts"].split("; ") if "=" in x))
-                        except ValueError:
-                            pass
-                    return r["spanning_reads"]
-                def cut(v, n=160):
-                    v = str(v)
-                    return v if len(v) <= n else v[:n] + "…"
-                def genes_cell(v):
-                    # complete list; folded when long (the TSV has the same text)
-                    items = [x for x in str(v).split("; ") if x]
-                    if not items:
-                        return "—"
-                    full = escape("; ".join(items))
-                    if len(items) <= 3:
-                        return full
-                    return f"<details><summary>{len(items)} genes</summary>{full}</details>"
-                rows_ = []
-                for _, r in shown.iterrows():
-                    rows_.append({
-                        "sample": escape(r["sample"]), "locus": escape(r["locus"]), "kind": escape(r["kind"]),
-                        "window": escape(f"{r['contig']}:{r['start']}-{r['end']} ({r['consensus_strand']})"),
-                        "segment": escape(r.get("consensus_segment", "")) or "—",
-                        "status": escape(r["status"]), "method": escape(r.get("method", "spanning")),
-                        "reads (spanning or junction)": escape(nreads(r)),
-                        "allele fractions [95% CI]": escape(cut(frac_col(r), 260)),
-                        "floor": escape(r["detection_floor"]), "flags": escape(cut(r["flags"], 80)),
-                        "genes in segment": genes_cell(r["genes_in_consensus_segment"]),
-                        "breakpoint genes": "<br>".join(escape(x) for x in str(r.get("breakpoint_genes", "")).split(" | ") if x) or "—",
-                    })
-                tbl = pd.DataFrame(rows_)
-                counts = ev.groupby(["sample", "status"]).size().unstack(fill_value=0).reset_index()
-                sv_html = (
-                    "<p class='meta'>Each candidate structural variant is re-genotyped against explicit allele "
-                    "sequences: a read counts for an allele only if one alignment spans that allele's whole window "
-                    "(all alleles share one window length), or, for events longer than the reads, at the breakpoint "
-                    "junctions. Fractions are shares of genome copies with Wilson 95% intervals; an allele is called "
-                    "present when its lower bound exceeds the sample's detection floor (highest fake-allele fraction "
-                    "at size-matched null loci, at least sv_min_fraction). <em>segment</em>: the event's variable "
-                    "sequence in this sample's consensus (<code>contig:p^q</code>: the junction where a sequence the "
-                    "consensus lacks joins it); <em>breakpoint genes</em>: the gene at each end of the segment "
-                    "([cut]: the gene extends beyond it) or at the junction, else the nearest gene on each side. "
-                    f"Full per-locus results: <code>{escape(str(ev_path))}</code>.</p>"
-                    "<h3>Known genome versions and reported mixtures</h3>"
-                    + (tbl.to_html(index=False, classes="metrics", border=0, na_rep="—", escape=False)
-                       if not tbl.empty else "<p>No known locus and no supported mixture.</p>")
-                    + "<h3>All candidates by status</h3>" + table_html(counts)
-                )
-        except Exception as e:
-            sv_html = f"<p>SV results could not be read: {escape(str(e))}</p>"
-
-    html = (
-        "<!doctype html>"
-        "<html><head><meta charset='utf-8'><title>Nanopore pipeline report</title>"
-        f"<style>{css}</style></head><body><div class='container'>"
-        "<h1>Nanopore assembly + annotation pipeline report</h1>"
-        "<p class='meta'>Generated by stage s20_report. "
-        "Source data: <code>reports/metrics.tsv</code>.</p>"
-        f"{cards}"
-        "<h2>Per-sample assemblies</h2>"
-        "<p class='meta'>For each sample: the main assembly (Autocycler "
-        "consensus) and its GTDB-Tk classification, any plasmid contigs "
-        "detected in the consensus, and any MetaBAT2 bins recovered from "
-        "unmapped reads (each with its own classification).</p>"
-        f"{sample_cards_html}"
-        "<h2>Structural heterogeneity within samples</h2>"
-        f"{sv_html}"
-        "<h2>Plots</h2>"
-        f"{''.join(plot_blocks) if plot_blocks else '<p>No plots generated (no data?).</p>'}"
-        "<h2>Tabular summary (main assemblies)</h2>"
-        f"{table_html(iso_disp) if not iso_disp.empty else '<p>No data.</p>'}"
-        "<h2>Tabular summary (MetaBAT2 bins)</h2>"
-        f"{table_html(bin_disp) if not bin_disp.empty else '<p>No bins recovered.</p>'}"
-        "</div></body></html>"
-    )
-    args.out.write_text(html)
-    print(f"Wrote {args.out} ({len(plots)} plots)")
+    toc = [("overview", "Overview"), ("warnings", "Warnings"), ("reads", "Reads"), ("assembly", "Main assembly"),
+           ("taxonomy", "Taxonomy"), ("annotation", "Annotation"), ("bins", "Bins")]
+    if var_html:
+        toc.append(("variation", "Variation"))
+    toc.append(("files", "Files"))
+    written = {f for f, _, _ in R.files}
+    for f in REPORT_TSVS:  # a stage turned off since the last report: its old table goes
+        if f not in written and (out_dir / f).is_file():
+            (out_dir / f).unlink()
+    files_html = ('<section id="files"><h2>Files</h2><p class="lead">Written next to this report:</p><ul>'
+                  + "".join(f'<li><a href="{escape(f)}">{escape(f)}</a> — {k:,} rows: {escape(dsc)}</li>'
+                            for f, k, dsc in R.files) + "</ul>"
+                  + note("Also in the run folder: reports/metrics.tsv (every genome, s19), "
+                         "reports/consensus_bin_notes.tsv (s19), pipeline_summary.txt (latest attempt of each stage) "
+                         "and the stage folders named in each section.") + "</section>")
+    html = ("<!doctype html><html><head><meta charset='utf-8'>"
+            f"<title>Nanopore pipeline report — {escape(run.name)}</title><style>{CSS}</style></head><body>"
+            '<div class="wrap"><h1>Nanopore pipeline report</h1>'
+            f'<p class="meta">Run <code>{escape(str(run))}</code> · {plural(n, "sample")} · written '
+            f'{time.strftime("%Y-%m-%d %H:%M")} by s20_report from reports/metrics.tsv and the stage outputs named '
+            "in each section.</p><nav>" + "".join(f'<a href="#{k}">{escape(t)}</a>' for k, t in toc) + "</nav>"
+            + overview + warn_html + reads_html + asm_html + tax_html + ann_html + bins_html + var_html + files_html
+            + "</div></body></html>")
+    tmp = a.out.with_name(a.out.name + ".tmp")
+    tmp.write_text(html)
+    tmp.replace(a.out)
+    print(f"Wrote {a.out} ({len(html.encode()) / 1024:.0f} KB; {len(R.files)} TSV files next to it)")
 
 
 if __name__ == "__main__":
@@ -6029,30 +6350,27 @@ if __name__ == "__main__":
 '''
 
 
-# ---- s20 generate plots + HTML report ----------------------------------
+# ---- s20 report: the parts for s12b/s18c/s18d and for s18e, imported by _report.py ----
 
 REPORT_SMALLVAR_PY = r'''#!/usr/bin/env python3
-"""Adds the consensus-polishing (s12b), small-variant (s18c) and minority-variant
-(s18d) sections to report.html. Called by s20_report after _report.py; only the
-sections of stages that are enabled are added (their directories are passed)."""
-import argparse
+"""Parts of s20's report.html for s12b_polish (consensus polishing), s18c_snv (small variants between
+samples and against references) and s18d_minor (minority variants within samples); imported by
+_report.py (README "Report"). Each function takes the report object R (samples, helpers, the TSV
+writer) and the stage's folder and returns (html, problem): its HTML, or a note why there is none.
+Per-sample counts go to the report's variation table (R.add_counts); every call goes to a TSV."""
 import json
-from html import escape
 from pathlib import Path
 
 import pandas as pd
 
-
-def table(df, max_rows=None):
-    note = ""
-    if max_rows is not None and len(df) > max_rows:
-        note = f"<p class='meta'>Showing the first {max_rows} of {len(df)} rows; the full table is in the file named above.</p>"
-        df = df.head(max_rows)
-    return df.to_html(index=False, classes="metrics", border=0, na_rep="—") + note
-
-
-def read_tsv(p):
-    return pd.read_csv(p, sep="\t", dtype=str, keep_default_na=False)
+# A comparison between two samples (or a sample and a reference) with at most this many calls is a pair
+# of near-identical genomes: each of its protein-changing calls is listed. Pairs with more calls are
+# different strains; their calls are counted, and all are in the TSV.
+NOTABLE_MAX_CALLS = 25
+# Self comparisons (reads against their own consensus) with at least SELF_MIN_CALLS calls and more than
+# SELF_CALLS_PER_MB per Mb are named in the overview: residual consensus errors above one per 100 kb.
+SELF_CALLS_PER_MB = 10
+SELF_MIN_CALLS = 10
 
 
 def effect_class(e):
@@ -6066,6 +6384,12 @@ def count_text(values):
     return ", ".join(f"{k} {n}" for k, n in sorted(c.items(), key=lambda x: (-x[1], x[0])))
 
 
+def gene_label(r):
+    lt, g, pr = r.get("locus_tag", ""), r.get("gene", ""), r.get("product", "")
+    name = f"{lt}{' (' + g + ')' if g else ''}" if (lt or g) else ""
+    return f"{name}: {pr}" if name and pr else (name or pr or "—")
+
+
 def snv_gene_table(calls):
     """One row per comparison and gene; an intergenic call counts for its nearest gene."""
     rows = []
@@ -6073,7 +6397,8 @@ def snv_gene_table(calls):
         rows.append({"comparison": cmp_, "locus_tag": lt, "gene": g, "product": pr, "calls": len(x),
                      "effects": count_text(effect_class(e) for e in x["effect"]),
                      "protein changes": "; ".join(v for v in x["aa_change"] if v)})
-    t = pd.DataFrame(rows)
+    t = pd.DataFrame(rows, columns=["comparison", "locus_tag", "gene", "product", "calls", "effects",
+                                    "protein changes"])
     order = {c: i for i, c in enumerate(dict.fromkeys(calls["comparison"]))}
     t["_o"] = t["comparison"].map(order)
     return t.sort_values(["_o", "calls", "locus_tag"], ascending=[True, False, True], kind="stable").drop(columns="_o")
@@ -6089,7 +6414,8 @@ def minor_gene_table(x):
                      "max fraction (%)": f"{100 * max(float(v) for v in y['fraction']):.2f}",
                      "protein changes": "; ".join(f"{a} ({100 * float(f):.1f}%)"
                                                   for a, f in zip(y["aa_change"], y["fraction"]) if a)})
-    t = pd.DataFrame(rows)
+    t = pd.DataFrame(rows, columns=["sample", "locus_tag", "gene", "product", "sites", "called", "linked", "effects",
+                                    "max fraction (%)", "protein changes"])
     order = {s: i for i, s in enumerate(dict.fromkeys(x["sample"]))}
     t["_o"] = t["sample"].map(order)
     return t.sort_values(["_o", "sites", "locus_tag"], ascending=[True, False, True], kind="stable").drop(columns="_o")
@@ -6110,391 +6436,386 @@ def group_genes_from_sites(sites):
             for gid, d in per.items()}
 
 
-def polish_section(d):
+def polish_section(R, d):
+    """s12b_polish: one row per polished sample; every change to report_polish_changes.tsv."""
     d = Path(d)
-    rows, changes = [], []
+    rows, changes, n_ch = [], [], 0
     for info in sorted(d.glob("*/info.json")):
         i = json.loads(info.read_text())
-        rows.append({
-            "sample": i["sample"],
-            "depth (target / used)": f"{i['depth_target']}x / {i['depth_realised']}x",
-            "reads used": f"{int(i['reads_used']):,}",
-            "changes": i["changes"],
-            "by kind": ", ".join(f"{k} {v}" for k, v in sorted(i["change_kinds"].items())) or "none",
-            "dorado filter": ", ".join(f"{k} {v}" for k, v in sorted(i.get("change_filters", {}).items())) or "—",
-            "length draft → polished (bp)": f"{int(i['draft_length']):,} → {int(i['polished_length']):,}",
-            "installed as consensus": "yes" if i.get("installed_sha256") else "no (review mode, or see pipeline.log)",
-        })
+        n_ch += int(R.num(i.get("changes")) or 0)
+        rows.append([i["sample"], R.N(f"{i['depth_target']}× / {i['depth_realised']}×"),
+                     R.N(R.fint(i["reads_used"])), R.N(R.fint(i["changes"])),
+                     ", ".join(f"{k} {v}" for k, v in sorted(i["change_kinds"].items())) or "none",
+                     ", ".join(f"{k} {v}" for k, v in sorted(i.get("change_filters", {}).items())) or "—",
+                     R.N(f"{R.fint(i['draft_length'])} → {R.fint(i['polished_length'])}"),
+                     "yes" if i.get("installed_sha256") else R.Cell("no", "warn",
+                                                                    title="review mode, or see pipeline.log")])
         ct = info.parent / "changes.tsv"
-        if ct.exists():
-            c = read_tsv(ct)
-            if not c.empty:
-                c.insert(0, "sample", i["sample"])
-                changes.append(c)
+        c = R.read_tsv(ct)
+        if not c.empty:
+            c.insert(0, "sample", i["sample"])
+            changes.append(c)
     if not rows:
-        return "<p>s12b_polish produced no results (see pipeline.log).</p>"
-    html = ("<p class='meta'>Each Autocycler consensus was polished with <code>dorado polish --bacteria</code> "
-            "on a deterministic read subsample (validation and the choice of depth: README, rule R1). "
-            "Every change is listed with the reads that support the draft (ref) and polished (alt) sequence "
-            "over a window widened to whole homopolymer runs; LowQual is dorado's own low-confidence flag. "
-            f"The drafts are kept in <code>{escape(str(d))}/&lt;sample&gt;/draft.fasta</code>.</p>"
-            + table(pd.DataFrame(rows)))
+        return "", f"Polishing: s12b_polish wrote no info.json in {R.esc(str(d))} (see pipeline.log)."
+    link = ""
     if changes:
-        allc = pd.concat(changes, ignore_index=True)
-        html += "<h3>Changes made by polishing</h3>" + table(allc, 300)
-    else:
-        html += "<p>Polishing changed no base in any sample.</p>"
-    return html
+        link = R.tsv("report_polish_changes.tsv", pd.concat(changes, ignore_index=True),
+                     "s12b_polish: every change made by polishing, with the reads for each version")
+    html = (f'<h3>Consensus polishing <span class="stage">s12b_polish</span></h3><p class="lead">'
+            f"{R.plural(len(rows), 'sample')} polished with dorado polish --bacteria; "
+            f"{R.plural(n_ch, 'change')} in total.</p>"
+            + R.table(["sample", "depth (target / used)", "reads used", "changes", "by kind", "dorado filter",
+                       "length draft → polished (bp)", "installed"], rows)
+            + R.note("Drafts: polish/&lt;sample&gt;/draft.fasta (README \"Consensus polishing (s12b_polish)\"). "
+                     + (f"Every change with the reads supporting each version: {link}." if link else
+                        "Polishing changed no base.")))
+    return html, ""
 
 
-def snv_section(d):
+def snv_section(R, d):
+    """s18c_snv: self calls per sample in the variation table; the comparisons between samples and with
+    references; notable: the protein-changing calls of comparisons with at most NOTABLE_MAX_CALLS calls."""
     d = Path(d)
-    cp = d / "comparisons.tsv"
-    if not cp.exists():
-        return "<p>s18c_snv produced no results (see pipeline.log).</p>"
-    comps = read_tsv(cp)
-    show = comps[["comparison", "kind", "sample", "reference", "depth", "n_calls", "n_snp", "n_indel",
-                  "n_mnp_complex", "n_coding_change", "assembly_diffs", "assembly_diffs_without_call",
-                  "calls_not_in_assembly_diff", "identity", "status"]]
-    html = ("<p class='meta'>Reads of each sample mapped to its own consensus (self: residual consensus errors), "
-            "to the consensus of a near-identical sample (cross) and to supplied reference genomes "
-            "(reference). Caller configuration and depth were chosen by validation (README, rule R2). "
-            "<em>assembly_diffs</em> counts small differences between the two assemblies themselves; "
-            "a difference without a read-based call, or a call where the assemblies agree, marks a site "
-            f"to inspect. Files: <code>{escape(str(cp))}</code>, <code>{escape(str(d / 'calls.tsv'))}</code>.</p>"
-            + table(show))
-    calls = read_tsv(d / "calls.tsv") if (d / "calls.tsv").exists() else pd.DataFrame()
-    if calls.empty:
-        html += "<p>No call in any comparison.</p>"
-        return html
-    calls = calls.assign(**{"ALT reads (fwd/rev)": calls["alt_fwd"] + "/" + calls["alt_rev"],
-                            "REF reads (fwd/rev)": calls["ref_fwd"] + "/" + calls["ref_rev"]})
-    cols = ["comparison", "contig", "pos", "ref", "alt", "vtype", "callers", "ALT reads (fwd/rev)",
-            "REF reads (fwd/rev)", "in_repeat", "hp_len", "locus_tag", "gene", "product", "effect", "aa_change",
-            "assembly_diff"]
+    comps = R.read_tsv(d / "comparisons.tsv")
+    if comps.empty or "kind" not in comps.columns:
+        return "", f"Small variants: s18c_snv wrote no comparisons.tsv in {R.esc(str(d))} (see pipeline.log)."
+    calls = R.read_tsv(d / "calls.tsv")
     kind = dict(zip(comps["comparison"], comps["kind"]))
-    calls["_k"] = calls["comparison"].map(lambda c: {"cross": 0, "self": 1, "reference": 2}.get(kind.get(c), 3))
-    calls = calls.sort_values(["_k", "comparison"], kind="stable")
-    html += ("<h3>Genes with calls</h3><p class='meta'>One row per comparison and gene (an intergenic call counts "
-             "for the nearest gene, named in its effect).</p>" + table(snv_gene_table(calls), 5000))
-    html += "<h3>Calls (cross-sample and self comparisons first)</h3>" + table(calls[cols], 5000)
-    return html
+    n_calls = {r["comparison"]: R.num(r.get("n_calls")) for r in comps.to_dict("records")}
+    links = []
+    if not calls.empty:
+        calls.insert(1, "kind", calls["comparison"].map(kind).fillna(""))
+        links.append(R.tsv("report_snv_calls.tsv", calls, "s18c_snv: every call of every comparison, with reads "
+                                                          "per strand, repeat and homopolymer flags and the gene"))
+        links.append(R.tsv("report_snv_genes.tsv", snv_gene_table(calls),
+                           "s18c_snv: one row per comparison and gene (an intergenic call counts for the nearest "
+                           "gene)"))
+    selfc = comps[comps["kind"] == "self"]
+    per, high = {}, []
+    for s in R.samples:
+        x = selfc[selfc["sample"] == s]
+        v = R.num(x["n_calls"].iloc[0]) if len(x) else None
+        per[s] = {"self calls": None if v is None else int(v)}
+        mb = (R.size.get(s) or 0) / 1e6
+        if v is not None and mb and v >= SELF_MIN_CALLS and v / mb > SELF_CALLS_PER_MB:
+            high.append((s, int(v), v / mb))
+    R.add_counts("small variants (s18c)", per, ["self calls"])
+    other = comps[comps["kind"] != "self"]
+    crow = []
+    for r in other.to_dict("records"):
+        ident = R.num(r.get("identity"))
+        crow.append([f"{r['sample']} vs {r['reference']}", r["kind"],
+                     R.N(R.fnum(100 * ident, 4) if ident is not None else None),
+                     R.N(R.fint(r.get("n_calls"))),
+                     R.N(f"{R.fint(r.get('n_snp'))} / {R.fint(r.get('n_indel'))} / {R.fint(r.get('n_mnp_complex'))}"),
+                     R.N(R.fint(r.get("n_coding_change"))), R.N(r.get("assembly_diffs") or None),
+                     R.N(r.get("assembly_diffs_without_call") or None,
+                         "warn" if (R.num(r.get("assembly_diffs_without_call")) or 0) > 0 else ""),
+                     R.N(r.get("calls_not_in_assembly_diff") or None), r.get("status", "")])
+    notable = pd.DataFrame()
+    if not calls.empty:
+        sel = calls["kind"].ne("self") & calls["comparison"].map(
+            lambda c: (n_calls.get(c) or 0) <= NOTABLE_MAX_CALLS) & calls["effect"].isin(R.PROTEIN_CHANGING)
+        notable = calls[sel]
+    nrows = [[f"{r['comparison'].split('__', 1)[-1].replace('__', ' vs ')}", R.N(f"{r['contig']}:{r['pos']}"),
+              f"{r['ref']}>{r['alt']}", r.get("vtype", ""), R.Cell(gene_label(r)), r["effect"], r.get("aa_change", ""),
+              R.N(f"{r.get('alt_fwd', '')}/{r.get('alt_rev', '')}"),
+              R.N(f"{r.get('ref_fwd', '')}/{r.get('ref_rev', '')}"),
+              r.get("assembly_diff", "")] for r in notable.to_dict("records")]
+    nrows, more = R.capped(nrows, links[0] if links else "the calls file")
+    near = [r for r in other.to_dict("records") if (R.num(r.get("n_calls")) or 0) <= NOTABLE_MAX_CALLS]
+    if near:
+        def pair_text(r):
+            t = (f"{R.esc(r['sample'])} vs {R.esc(r['reference'])}: {R.plural(int(R.num(r['n_calls']) or 0), 'call')}"
+                 f" ({R.fint(r.get('n_coding_change'))} protein-changing)")
+            k = R.num(r.get("assembly_diffs_without_call")) or 0
+            if k:
+                t += f", and {int(k)} differences between the two assemblies that no read supports"
+            return t
+        R.finding(f"Near-identical samples (s18c, at most {NOTABLE_MAX_CALLS} calls): "
+                  + "; ".join(pair_text(r) for r in near) + ".", 65)
+    if high:
+        R.finding(f"Residual consensus errors (s18c, reads against their own main assembly; at least "
+                  f"{SELF_MIN_CALLS} calls and more than {SELF_CALLS_PER_MB} per Mb): "
+                  + ", ".join(f"{R.esc(s)} {n} calls" for s, n, _ in sorted(high, key=lambda t: -t[2])) + ".", 45)
+    vals = [v["self calls"] for v in per.values() if v["self calls"] is not None]
+    lead = (f"{R.plural(len(selfc), 'self comparison')} (reads against their own main assembly: residual consensus "
+            f"errors; median {int(pd.Series(vals).median()) if vals else 0} per sample"
+            + (f"; more than {SELF_CALLS_PER_MB} per Mb in {R.esc(R.names([h[0] for h in high]))}" if high else "")
+            + f") and {R.plural(len(other), 'comparison')} between near-identical samples or with reference genomes"
+            + (f"; {len(notable)} protein-changing calls in the pairs with at most {NOTABLE_MAX_CALLS} calls "
+               "(listed)" if len(other) else "") + ".")
+    html = f'<h3>Small variants <span class="stage">s18c_snv</span></h3><p class="lead">{lead}</p>'
+    if crow:
+        html += R.table(["comparison", "kind", "identity %", "calls", "SNP / indel / complex", "protein-changing",
+                         "assembly diffs", "diffs without call", "calls at no diff", "status"], crow)
+    if nrows:
+        html += R.table(["pair", "position", "change", "type", "gene", "effect", "protein", "ALT reads (fwd/rev)",
+                         "REF reads (fwd/rev)", "assembly diff"], nrows) + more
+    html += R.note(f"Listed: protein-changing calls (missense, nonsense, frameshift, in-frame indel, start or stop "
+                   f"changes) of comparisons with at most {NOTABLE_MAX_CALLS} calls, i.e. pairs of near-identical "
+                   "genomes where each difference may matter; pairs with more calls are different strains. Self calls "
+                   f"are named when there are at least {SELF_MIN_CALLS} and more than {SELF_CALLS_PER_MB} per Mb of "
+                   "the main assembly (more than one per 100 kb). Assembly "
+                   "diffs: small differences between the two assemblies themselves; one without a read-based call "
+                   "(amber) marks a site to inspect (README \"Small variants between samples and references "
+                   "(s18c_snv)\"). " + (f"Every call: {links[0]}; per gene: {links[1]}." if links else
+                                       "No call in any comparison."))
+    return html, ""
 
 
-def minor_section(d):
+def minor_section(R, d):
+    """s18d_minor: counts per sample in the variation table; notable: called sites outside any linked group
+    that change a protein."""
     d = Path(d)
-    sp = d / "summary.tsv"
-    if not sp.exists():
-        return "<p>s18d_minor produced no results (see pipeline.log).</p>"
-    summ = read_tsv(sp)
-    keep = [c for c in ["sample", "positions_assessed", "positions_masked", "median_depth", "floor_p10",
-                        "floor_median", "floor_p90", "n_called", "n_linked", "n_majority", "n_groups",
-                        "read_fraction_used"] if c in summ.columns]
-    html = ("<p class='meta'>Minority single-nucleotide variants inside each sample from the s13 mapping: "
-            "per-strand counts tested against the sample's own error model per sequence context, "
-            "Benjamini-Hochberg FDR across all positions, strand-bias and context filters, repeats and contig "
-            "ends masked. Fractions are error-corrected with 95% intervals; the detection floor is the "
-            "smallest fraction that would be called at a typical position. Sites carried by the same reads "
-            "form groups (status <em>linked</em>: below the call threshold alone, but on the reads of a group). "
-            "Validation: README, rule R3.</p>" + table(summ[keep]))
+    summ = R.read_tsv(d / "summary.tsv")
+    if summ.empty or "sample" not in summ.columns:
+        return "", f"Minority variants: s18d_minor wrote no summary.tsv in {R.esc(str(d))} (see pipeline.log)."
     sites, groups = [], []
     for s in summ["sample"]:
-        f = d / s / "sites.tsv"
-        if f.exists():
-            x = read_tsv(f)
-            if not x.empty:
-                x.insert(0, "sample", s)
-                sites.append(x)
-        g = d / s / "groups.tsv"
-        if g.exists():
-            y = read_tsv(g)
-            if not y.empty:
-                if "genes" not in y.columns:
-                    y["genes"] = y["group"].map(group_genes_from_sites(read_tsv(f)) if f.exists() else {}).fillna("")
-                y.insert(0, "sample", s)
-                groups.append(y)
-    if sites:
-        x = pd.concat(sites, ignore_index=True)
-        x = x.assign(**{"fraction [95% CI]": x["fraction"] + " [" + x["ci_low"] + "–" + x["ci_high"] + "]",
-                        "ALT reads (fwd/rev)": x["alt_fwd"] + "/" + x["alt_rev"],
-                        "depth (fwd/rev)": x["depth_fwd"] + "/" + x["depth_rev"]})
-        cols = ["sample", "contig", "pos", "ref", "alt", "status", "fraction [95% CI]", "ALT reads (fwd/rev)",
-                "depth (fwd/rev)", "q", "context", "hp_len", "group", "locus_tag", "gene", "product", "effect",
-                "aa_change"]
-        html += ("<h3>Genes with minority variants</h3><p class='meta'>One row per sample and gene (an "
-                 "intergenic site counts for the nearest gene, named in its effect).</p>" + table(minor_gene_table(x), 5000))
-        html += "<h3>Minority sites</h3>" + table(x[[c for c in cols if c in x.columns]], 5000)
-    else:
-        html += "<p>No minority site in any sample.</p>"
-    if groups:
-        gt = pd.concat(groups, ignore_index=True)
-        gcols = [c for c in gt.columns if c not in ("genes", "positions")] + [c for c in ("genes", "positions") if c in gt.columns]
-        html += "<h3>Linked groups</h3>" + table(gt[gcols], 1000)
-    return html
-
-
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--report", required=True, type=Path)
-    ap.add_argument("--polish-dir", default="")
-    ap.add_argument("--snv-dir", default="")
-    ap.add_argument("--minor-dir", default="")
-    a = ap.parse_args()
-    html = a.report.read_text()
-    parts = []
-    for title, d, fn in (("Consensus polishing", a.polish_dir, polish_section),
-                         ("Small variants between samples and references", a.snv_dir, snv_section),
-                         ("Minority variants within samples", a.minor_dir, minor_section)):
-        if not d:
+        f, g = d / s / "sites.tsv", d / s / "groups.tsv"
+        x = R.read_tsv(f)
+        if not x.empty:
+            x.insert(0, "sample", s)
+            sites.append(x)
+        y = R.read_tsv(g)
+        if not y.empty:
+            if "genes" not in y.columns:
+                y["genes"] = y["group"].map(group_genes_from_sites(R.read_tsv(f)) if f.exists() else {}).fillna("")
+            y.insert(0, "sample", s)
+            groups.append(y)
+    x = pd.concat(sites, ignore_index=True) if sites else pd.DataFrame()
+    g = pd.concat(groups, ignore_index=True) if groups else pd.DataFrame()
+    links = {}
+    if not x.empty:
+        links["sites"] = R.tsv("report_minor_sites.tsv", x, "s18d_minor: every minority site with fraction, reads, "
+                                                            "group, gene and effect")
+        links["genes"] = R.tsv("report_minor_genes.tsv", minor_gene_table(x),
+                               "s18d_minor: one row per sample and gene (an intergenic site counts for the nearest "
+                               "gene)")
+    if not g.empty:
+        links["groups"] = R.tsv("report_minor_groups.tsv", g, "s18d_minor: every group of linked sites, with span, "
+                                                             "reads, fraction and genes")
+    sm = {r["sample"]: r for r in summ.to_dict("records")}
+    isolated = x[(x["group"].isin(["-", ""])) & (x["status"] == "called")] if not x.empty else x
+    notable = isolated[isolated["effect"].isin(R.PROTEIN_CHANGING)] if not isolated.empty else isolated
+    per = {}
+    for s in R.samples:
+        r = sm.get(s)
+        if r is None:
+            per[s] = {k: None for k in ("sites", "groups", "isolated", "isolated protein-changing")}
             continue
-        try:
-            sec = fn(d)
-        except Exception as e:  # a broken table must not break the whole report
-            sec = f"<p>Results in {escape(str(d))} could not be read: {escape(str(e))}</p>"
-        parts.append(f"<h2>{escape(title)}</h2>{sec}")
-    block = "".join(parts)
-    for marker in ("<h2>Plots</h2>", "</div></body></html>"):
-        if marker in html:
-            html = html.replace(marker, block + marker, 1)
-            break
-    else:
-        html += block
-    a.report.write_text(html)
-    print(f"added {len(parts)} section(s) to {a.report}")
-
-
-if __name__ == "__main__":
-    main()
+        nc, nl = R.num(r.get("n_called")) or 0, R.num(r.get("n_linked")) or 0
+        per[s] = {"sites": int(nc + nl), "groups": int(R.num(r.get("n_groups")) or 0),
+                  "isolated": int((isolated["sample"] == s).sum()) if not isolated.empty else 0,
+                  "isolated protein-changing": int((notable["sample"] == s).sum()) if not notable.empty else 0}
+    R.add_counts("minority variants (s18d)", per, ["sites", "groups", "isolated", "isolated protein-changing"],
+                 ["isolated protein-changing"])
+    tot = sum(v["sites"] or 0 for v in per.values())
+    cl = x[x["status"].isin(["called", "linked"])] if not x.empty else x
+    in_groups = int((~cl["group"].isin(["-", ""])).sum()) if not cl.empty else 0
+    n_s = sum(1 for v in per.values() if v["sites"])
+    biggest = ""
+    if not g.empty:
+        g2 = g.assign(_n=g["n_sites"].map(lambda v: R.num(v) or 0)).sort_values("_n", ascending=False).head(3)
+        biggest = "; ".join(
+            f"{R.esc(r['sample'])} {R.esc(r['contig'])}:{R.fint(r['start'])}–{R.fint(r['end'])} "
+            f"({R.fint(r['n_sites'])} sites, {100 * (R.num(r['fraction']) or 0):.0f} %)" for r in g2.to_dict("records"))
+    floor = [R.num(r.get("floor_median")) for r in sm.values() if R.num(r.get("floor_median")) is not None]
+    order = {s: i for i, s in enumerate(R.samples)}
+    nrows = []
+    if not notable.empty:
+        srt = notable.assign(_o=notable["sample"].map(order), _f=-notable["fraction"].astype(float))
+        for r in srt.sort_values(["_o", "_f"], kind="stable").to_dict("records"):
+            ci = f"{100 * float(r['fraction']):.1f} [{100 * float(r['ci_low']):.1f}–{100 * float(r['ci_high']):.1f}]"
+            nrows.append([r["sample"], R.N(f"{r['contig']}:{r['pos']}"), f"{r['ref']}>{r['alt']}", R.N(ci),
+                          R.N(f"{r['alt_fwd']}/{r['alt_rev']} of {r['depth_fwd']}/{r['depth_rev']}"),
+                          R.Cell(gene_label(r)), r["effect"], r.get("aa_change", "")])
+    nrows, more = R.capped(nrows, links.get("sites", "the sites file"))
+    if len(notable):
+        ns = list(dict.fromkeys(notable["sample"]))
+        R.finding(f"Minority variants (s18d): {R.plural(len(notable), 'protein-changing site')} outside linked groups "
+                  f"in {R.plural(len(ns), 'sample')} (listed); {100 * in_groups / max(1, len(cl)):.1f} % of all "
+                  f"{tot:,} sites are in linked groups.", 70)
+    lead = (f"{tot:,} minority sites (called or linked) in {R.plural(n_s, 'sample')}"
+            + (f" (median detection floor {100 * float(pd.Series(floor).median()):.0f} %)" if floor else "")
+            + f"; {100 * in_groups / max(1, len(cl)):.1f} % of them lie in {R.plural(len(g), 'linked group')}: sites "
+            "carried by the same reads within a few kb, which point to a second version of a region (a collapsed "
+            "repeat or paralog, an inversion, or a related strain) rather than to independent mutations"
+            + (f"; the largest: {biggest}" if biggest else "") + ". "
+            f"{R.plural(len(isolated), 'called site')} lie outside any group; "
+            f"{len(notable)} of them change a protein (listed).")
+    html = f'<h3>Minority variants <span class="stage">s18d_minor</span></h3><p class="lead">{lead}</p>'
+    if nrows:
+        html += R.table(["sample", "position", "change", "fraction % [95 % CI]", "ALT reads of depth (fwd/rev)",
+                         "gene", "effect", "protein"], nrows) + more
+    html += R.note("Listed: called sites outside any linked group that change a protein (missense, nonsense, start or "
+                   "stop changes): candidate point mutations carried by part of the population. Barcode cross-talk "
+                   "can place 0.1–1 % of another sample's reads in a sample (README \"Minority variants within "
+                   "samples (s18d_minor)\"). "
+                   + (f"Every site: {links['sites']}; every group: {links.get('groups', '—')}; per gene: "
+                      f"{links['genes']}." if "sites" in links else "No minority site in any sample."))
+    return html, ""
 '''
 
 
 REPORT_PHAVA_PY = r'''#!/usr/bin/env python3
-"""Adds the phase-variation (s18e_phava, PhaVa) section to report.html. Called by
-s20_report after _report.py (and _report_smallvar.py); written only when s18e_phava
-is enabled. With --minor-dir, the s18d minority-variant groups that overlap a
-candidate inverton are listed (an inverted segment shows up there as a cluster of
-linked mismatches)."""
-import argparse
-from html import escape
+"""Phase-variation (s18e_phava, PhaVa) part of s20's report.html; imported by _report.py (README
+"Report"). Counts per sample go to the report's variation table; the called invertons are listed; the
+candidates with inverted reads and, with s18d's folder, the minority-variant groups that overlap a
+candidate inverton (an inverted segment shows up there as a cluster of linked mismatches) go to TSV."""
 from pathlib import Path
 
 import pandas as pd
 
 
-def table(df, max_rows=None):
-    note = ""
-    if max_rows is not None and len(df) > max_rows:
-        note = f"<p class='meta'>Showing the first {max_rows} of {len(df)} rows; the full table is in the file named above.</p>"
-        df = df.head(max_rows)
-    return df.to_html(index=False, classes="metrics", border=0, na_rep="—") + note
-
-
-def read_tsv(p):
-    return pd.read_csv(p, sep="\t", dtype=str, keep_default_na=False)
-
-
-def pct_ci(r):
-    if r["reverse_fraction"] in ("", "NA"):
+def pct_ci(R, r):
+    if R.num(r.get("reverse_fraction")) is None:
         return "NA"
     return (f"{100 * float(r['reverse_fraction']):.1f} [{100 * float(r['ci_low']):.1f}–"
             f"{100 * float(r['ci_high']):.1f}]")
 
 
-def span(r):
-    return f"{r['contig']}:{int(r['start']):,}–{int(r['end']):,}"
+def span(R, r):
+    return f"{r['contig']}:{R.fint(r['start'])}–{R.fint(r['end'])}"
 
 
 def phava_joint(r):
-    f, v = int(r["phava_forward_reads"]), int(r["phava_reverse_reads"])
+    f, v = int(float(r["phava_forward_reads"] or 0)), int(float(r["phava_reverse_reads"] or 0))
     return f"{v}/{f + v}" + (f" ({100 * v / (f + v):.1f}%)" if f + v else "")
 
 
-def flank(r, side):
-    g = r[f"{side}_gene"]
-    if not g or g == "NA":
-        return g
-    return f"{g} ({r[side + '_strand']}, {r[side + '_distance']} bp)"
+def genes_of(r):
+    """The genes an inverton may act on: genes overlapping the segment, promoter targets, and for an
+    intergenic inverton without one the nearest gene on each side."""
+    out = []
+    if r.get("class", "NA") != "NA":
+        out += [f"{g} (in segment)" for g in r.get("genes_in_segment", "").split("; ") if g]
+        targets = [t for t in r.get("promoter_targets", "").split("; ") if t]
+        out += [f"promoter of {t}" for t in targets]
+        if r.get("class") == "intergenic" and not targets:
+            for side in ("left", "right"):
+                if r.get(f"{side}_gene"):
+                    out.append(f"{side}: {r[side + '_gene']} ({r.get(side + '_strand', '')}, "
+                               f"{r.get(side + '_distance', '')} bp)")
+    return "; ".join(out) or "—"
 
 
-def gene_rows(called):
-    """One row per called inverton and gene it may act on: genes overlapping the
-    invertible segment, promoter targets, and for other intergenic invertons the
-    nearest gene on each side."""
-    rows = []
-    for _, r in called.iterrows():
-        rel = []
-        if r["class"] != "NA":
-            for g in r["genes_in_segment"].split("; "):
-                if g:
-                    rel.append((g, "in segment"))
-            targets = [t for t in r["promoter_targets"].split("; ") if t]
-            for t in targets:
-                label, _, rest = t.rpartition(" (")
-                rel.append((label, "promoter target (" + rest))
-            if r["class"] == "intergenic" and not targets:
-                for side in ("left", "right"):
-                    if r[f"{side}_gene"]:
-                        rel.append((r[f"{side}_gene"], f"{side} flank ({r[side + '_strand']}, "
-                                    f"{r[side + '_distance']} bp)"))
-        for g, how in rel:
-            rows.append({"sample": r["sample"], "gene": g, "relation": how, "inverton": span(r),
-                         "class": r["class"], "inverted % [95% CI]": pct_ci(r),
-                         "in other samples": r.get("in_other_samples", "")})
-    return pd.DataFrame(rows, columns=["sample", "gene", "relation", "inverton", "class", "inverted % [95% CI]",
-                                       "in other samples"])
-
-
-def minority_overlaps(allc, minor_dir, samples):
-    """Every s18d group with the candidate inverton (same sample) that holds most of its sites
-    (ties: called first, then the higher inverted fraction, then the leftmost); reads carrying
-    an inverted segment differ from the consensus at many linked positions inside it."""
+def minority_overlaps(R, allc, minor_dir, samples):
+    """Every s18d group with the candidate inverton (same sample) that holds most of its sites (ties: called
+    first, then the higher inverted fraction, then the leftmost); reads carrying an inverted segment differ
+    from the consensus at many linked positions inside it."""
     rank = {"called": 0, "below_filter": 1, "no_reverse_reads": 2, "not_spanned": 3}
     rows = []
     for s in samples:
         g = Path(minor_dir) / s / "groups.tsv"
-        if not g.exists():
+        groups = R.read_tsv(g)
+        if groups.empty:
             continue
         cand = allc[allc["sample"] == s]
-        for _, x in read_tsv(g).iterrows():
-            pos = [int(p) for p in x["positions"].split(",") if p]
+        cs, ce = cand["start"].astype(int), cand["end"].astype(int)
+        for x in groups.to_dict("records"):
+            pos = [int(p) for p in str(x.get("positions", "")).split(",") if p]
             gs, ge = int(x["start"]), int(x["end"])
             best = None
-            for _, r in cand[(cand["contig"] == x["contig"]) & (cand["start"].astype(int) <= ge)
-                             & (cand["end"].astype(int) >= gs)].iterrows():
+            for r in cand[(cand["contig"] == x["contig"]) & (cs <= ge) & (ce >= gs)].to_dict("records"):
                 k = sum(int(r["start"]) <= p <= int(r["end"]) for p in pos)
-                fr = float(r["reverse_fraction"]) if r["reverse_fraction"] != "NA" else -1.0
-                key = (-k, rank[r["status"]], -fr, int(r["start"]))
+                fr = R.num(r["reverse_fraction"])
+                key = (-k, rank.get(r["status"], 9), -(fr if fr is not None else -1.0), int(r["start"]))
                 if best is None or key < best[0]:
                     best = (key, k, r)
-            row = {"sample": s, "minority group": x["group"], "group span": f"{x['contig']}:{gs:,}–{ge:,}",
+            row = {"sample": s, "minority group": x["group"], "group span": f"{x['contig']}:{gs}-{ge}",
                    "sites": x["n_sites"], "group fraction %": f"{100 * float(x['fraction']):.1f}"}
             if best is None:
                 row.update({"sites inside inverton": f"0/{len(pos)}", "inverton": "", "status": "",
                             "inverted % [95% CI]": "", "PhaVa joint inverted/counted": ""})
             else:
                 r = best[2]
-                row.update({"sites inside inverton": f"{best[1]}/{len(pos)}", "inverton": span(r), "status": r["status"],
-                            "inverted % [95% CI]": pct_ci(r), "PhaVa joint inverted/counted": phava_joint(r)})
-            row["genes"] = x["genes"] if "genes" in x else ""
+                row.update({"sites inside inverton": f"{best[1]}/{len(pos)}", "inverton": span(R, r),
+                            "status": r["status"], "inverted % [95% CI]": pct_ci(R, r),
+                            "PhaVa joint inverted/counted": phava_joint(r)})
+            row["genes"] = x.get("genes", "")
             rows.append(row)
     return pd.DataFrame(rows)
 
 
-def phava_section(d, minor_dir=""):
+def phava_section(R, d, minor_dir=""):
     d = Path(d)
-    sp = d / "summary.tsv"
-    if not sp.exists():
-        return "<p>s18e_phava produced no results (see pipeline.log).</p>"
-    summ = read_tsv(sp)
-    if summ.empty:
-        return "<p>s18e_phava produced no results (see pipeline.log).</p>"
+    summ = R.read_tsv(d / "summary.tsv")
+    if summ.empty or "sample" not in summ.columns:
+        return "", f"Phase variation: s18e_phava wrote no summary.tsv in {R.esc(str(d))} (see pipeline.log)."
+    try:
+        rel = str(d.resolve().relative_to(R.run))
+    except ValueError:
+        rel = str(d)
     s0 = summ.iloc[0]
-    html = ("<p class='meta'>Invertible DNA segments (invertons) between inverted repeats, found in each consensus by "
-            f"PhaVa {escape(s0['phava_version'])} (einverted; segments of at least 30 bp) and quantified from reads "
-            "that span the whole inverton in one orientation (MAPQ above 2, at most 15% mismatches). PhaVa maps the "
-            "reads to all candidates at once and then loses reference-orientation reads where candidates are close, "
-            "which inflates the inverted fraction; every candidate with an inverted read is therefore re-counted "
-            "against its own two orientations only (same reads and rules; PhaVa's joint counts are shown alongside). "
-            "Reads were subsampled by read name where deeper than the cap (column depth used). An inverton is <em>called</em> "
-            f"when at least {escape(s0['min_reverse_reads'])} reads carry the inverted orientation and they are at "
-            f"least {100 * float(s0['min_reverse_fraction']):g}% of the counted reads; fractions with Wilson 95% "
-            "intervals. Class is the segment against the CDS (intragenic, gene boundary, intergenic); promoter "
-            "targets are flanking genes whose 5′ end faces an intergenic inverton within 300 bp. Full tables: "
-            f"{escape(str(d))}/&lt;sample&gt;/invertons.tsv (all candidates), invertons_called.tsv. "
-            "Validation: README, rule R4.</p>")
-    st = summ.rename(columns={"candidates": "candidate invertons", "spanned": "spanned by reads",
-                              "with_reverse_reads": "with inverted reads", "regenotyped": "re-counted",
-                              "phava_called": "PhaVa joint counts would call", "called_intergenic": "intergenic",
-                              "called_gene_boundary": "gene boundary", "called_intragenic": "intragenic",
-                              "called_with_promoter_target": "with promoter target",
-                              "median_counted_reads": "median counted reads", "depth_used": "depth used (x)"})
-    html += table(st[["sample", "candidate invertons", "spanned by reads", "with inverted reads", "re-counted",
-                      "PhaVa joint counts would call", "called",
-                      "intergenic", "gene boundary", "intragenic", "with promoter target", "median counted reads",
-                      "depth used (x)"]])
-    cp = d / "invertons_called.tsv"
-    called = read_tsv(cp) if cp.exists() else pd.DataFrame()
-    if called.empty:
-        html += "<p>No inverton is called in any sample.</p>"
-    else:
-        ct = pd.DataFrame({"sample": called["sample"], "inverton": called.apply(span, axis=1),
-                           "segment (bp)": called["segment_bp"], "repeat (bp)": called["ir_bp"],
-                           "inverted/counted reads": called["reverse_reads"] + "/" + called["counted_reads"],
-                           "inverted % [95% CI]": called.apply(pct_ci, axis=1),
-                           "PhaVa joint inverted/counted": called.apply(phava_joint, axis=1), "class": called["class"],
-                           "genes in segment": called["genes_in_segment"], "breakpoint genes": called["breakpoint_genes"],
-                           "promoter targets": called["promoter_targets"],
-                           "left gene": called.apply(lambda r: flank(r, "left"), axis=1),
-                           "right gene": called.apply(lambda r: flank(r, "right"), axis=1),
-                           "in other samples": called["in_other_samples"]})
-        html += ("<h3>Genes at called invertons</h3><p class='meta'>One row per called inverton and gene: genes "
-                 "overlapping the invertible segment, promoter targets, and for other intergenic invertons the nearest "
-                 "gene on each side.</p>" + table(gene_rows(called), 5000))
-        html += "<h3>Called invertons</h3>" + table(ct, 5000)
-    ap = d / "invertons_all.tsv"
-    allc = read_tsv(ap) if ap.exists() else pd.DataFrame()
-    below = allc[allc["status"] == "below_filter"] if not allc.empty else allc
-    if not below.empty:
-        bt = pd.DataFrame({"sample": below["sample"], "inverton": below.apply(span, axis=1),
-                           "segment (bp)": below["segment_bp"],
-                           "inverted/counted reads": below["reverse_reads"] + "/" + below["counted_reads"],
-                           "inverted % [95% CI]": below.apply(pct_ci, axis=1),
-                           "PhaVa joint inverted/counted": below.apply(phava_joint, axis=1), "class": below["class"],
-                           "genes in segment": below["genes_in_segment"],
-                           "left gene": below.apply(lambda r: flank(r, "left"), axis=1),
-                           "right gene": below.apply(lambda r: flank(r, "right"), axis=1)})
-        html += ("<h3>Inverted reads below the call threshold</h3><p class='meta'>Candidates with inverted reads "
-                 "that do not reach the call thresholds (fewer reads or a lower fraction).</p>" + table(bt, 1000))
+    sm = {r["sample"]: r for r in summ.to_dict("records")}
+    per = {}
+    for s in R.samples:
+        r = sm.get(s)
+        per[s] = ({"with inverted reads": None, "called invertons": None} if r is None else
+                  {"with inverted reads": int(R.num(r.get("with_reverse_reads")) or 0),
+                   "called invertons": int(R.num(r.get("called")) or 0)})
+    R.add_counts("phase variation (s18e)", per, ["with inverted reads", "called invertons"], ["called invertons"])
+    called = R.read_tsv(d / "invertons_called.tsv")
+    allc = R.read_tsv(d / "invertons_all.tsv")
+    links = {}
+    if not allc.empty and "status" in allc.columns:
+        inv = allc[allc["status"].isin(["called", "below_filter"])]
+        links["inv"] = R.tsv("report_phava_invertons.tsv", inv,
+                             "s18e_phava: the candidate invertons with inverted reads (called and below the "
+                             "thresholds), all columns of invertons_all.tsv")
+    n_cand = int(sum(R.num(r.get("candidates")) or 0 for r in sm.values()))
+    n_below = int((allc["status"] == "below_filter").sum()) if "status" in allc.columns else 0
+    rows = []
+    if not called.empty:
+        for r in called.to_dict("records"):
+            rows.append([r["sample"], R.N(span(R, r)), R.N(R.fint(r["segment_bp"])), R.N(R.fint(r["ir_bp"])),
+                         R.N(f"{r['reverse_reads']}/{r['counted_reads']}"), R.N(pct_ci(R, r)), R.N(phava_joint(r)),
+                         r.get("class", ""), R.Cell(genes_of(r)), R.Cell(r.get("in_other_samples", "") or "—")])
+    rows, more = R.capped(rows, links.get("inv", "phava/invertons_called.tsv"))
+    if len(called):
+        R.finding(f"Phase variation (s18e): {R.plural(len(called), 'called inverton')} in "
+                  f"{R.names(list(dict.fromkeys(called['sample'])))}: " + "; ".join(
+                      f"{R.esc(r['sample'])} {R.esc(genes_of(r))}" for r in called.head(6).to_dict("records"))
+                  + ("; …" if len(called) > 6 else "") + ".", 75)
+    ov_txt = ""
     if minor_dir and not allc.empty:
-        ov = minority_overlaps(allc, minor_dir, list(summ["sample"]))
+        ov = minority_overlaps(R, allc, minor_dir, list(summ["sample"]))
         if not ov.empty:
             k = ov["sites inside inverton"].map(lambda v: [int(t) for t in v.split("/")])
             half = k.map(lambda v: v[1] > 0 and 2 * v[0] >= v[1])
-            n_half = int(half.sum())
-            n_called = int((half & (ov["status"] == "called")).sum())
-            html += ("<h3>Minority-variant groups and candidate invertons</h3><p class='meta'>Every s18d minority group "
-                     "with the candidate inverton holding most of its sites. "
-                     f"{n_half} of {len(ov)} groups have at least half of their sites inside a candidate inverton "
-                     f"({n_called} inside a called one). Reads carrying an inverted segment differ from the consensus "
-                     "at many linked positions inside it, so such a group may be an inversion rather than point "
-                     "mutations. A group inside a candidate without inverted reads is not explained by that "
-                     "candidate.</p>" + table(ov, 1000))
-    return html
-
-
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--report", required=True, type=Path)
-    ap.add_argument("--phava-dir", required=True)
-    ap.add_argument("--minor-dir", default="")
-    a = ap.parse_args()
-    html = a.report.read_text()
-    try:
-        sec = phava_section(a.phava_dir, a.minor_dir)
-    except Exception as e:  # a broken table must not break the whole report
-        sec = f"<p>Results in {escape(str(a.phava_dir))} could not be read: {escape(str(e))}</p>"
-    block = f"<h2>Phase variation</h2>{sec}"
-    for marker in ("<h2>Plots</h2>", "</div></body></html>"):
-        if marker in html:
-            html = html.replace(marker, block + marker, 1)
-            break
-    else:
-        html += block
-    a.report.write_text(html)
-    print(f"added the phase variation section to {a.report}")
-
-
-if __name__ == "__main__":
-    main()
+            n_half, n_called = int(half.sum()), int((half & (ov["status"] == "called")).sum())
+            link = R.tsv("report_phava_minor_groups.tsv", ov, "s18e_phava with s18d_minor: every minority group "
+                                                             "with the candidate inverton holding most of its sites")
+            ov_txt = (f" Of the {len(ov)} minority groups (s18d), {n_half} have at least half of their sites inside a "
+                      f"candidate inverton, {n_called} inside a called one ({link}): a group inside a called inverton "
+                      "may be that inversion rather than point mutations.")
+    lead = (f"{n_cand:,} candidate invertons (PhaVa {R.esc(str(s0.get('phava_version', '')))}); "
+            f"{R.plural(len(called), 'called inverton')} (listed) and {n_below} with inverted reads below the call "
+            f"thresholds (at least {R.esc(str(s0.get('min_reverse_reads', '')))} inverted reads and "
+            f"{100 * (R.num(s0.get('min_reverse_fraction')) or 0):g} % of the counted reads)." + ov_txt)
+    html = f'<h3>Phase variation <span class="stage">s18e_phava</span></h3><p class="lead">{lead}</p>'
+    if rows:
+        html += R.table(["sample", "inverton", "segment (bp)", "repeat (bp)", "inverted/counted reads",
+                         "inverted % [95 % CI]", "PhaVa joint", "class", "genes", "in other samples"], rows) + more
+    html += R.note("Listed: every called inverton, re-counted against its own two orientations (PhaVa's joint counts "
+                   "beside it). Genes: genes in the invertible segment, promoter targets (a flanking gene whose 5′ end "
+                   "faces an intergenic inverton within 300 bp), else the nearest gene on each side (README \"Phase "
+                   "variation (s18e_phava)\"). "
+                   + (f"Candidates with inverted reads: {links['inv']}; " if "inv" in links else "")
+                   + f"every candidate: {R.esc(rel)}/invertons_all.tsv in the run folder.")
+    return html, ""
 '''
 
 
 def stage_report(cfg: dict, layout: Layout, hold: str, smallvar: dict | None = None,
                  phava: dict | None = None) -> str:
-    """smallvar: {"polish": dir, "snv": dir, "minor": dir} for the enabled s12b/s18c/s18d
-    stages; their sections are added to report.html by _report_smallvar.py.
-    phava: {"phava": dir, "minor": dir or ""} when s18e is enabled; its section is
-    added by _report_phava.py."""
+    """s20_report: reports/report.html, a run overview and one summary per step (README "Report").
+    _report.py builds the page; it imports _report_smallvar.py (s12b, s18c, s18d) and _report_phava.py
+    (s18e), written next to it. Tables of single calls go to reports/report_*.tsv, linked from the page.
+    smallvar: {"polish": dir, "snv": dir, "minor": dir} for the enabled s12b/s18c/s18d; phava: {"phava": dir,
+    "minor": dir or ""} when s18e is enabled. Sections of stages that are off are left out."""
     name = "s20_report"
     body = sge_header(
         name, layout.stdout_dir, cfg["sge_h_rt_cpu"], cfg["sge_h_vmem_cpu"],
@@ -6503,30 +6824,65 @@ def stage_report(cfg: dict, layout: Layout, hold: str, smallvar: dict | None = N
     body += conda_block(cfg["conda_env_report"]) + "\n\n"
     body += log_setup(name, layout) + "\n\n"
 
-    # Write the standalone report script once (it's self-contained Python,
-    # not generated per-run, so we keep the f-string brace minefield out of
-    # the bash side entirely).
+    # The report scripts are self-contained Python, written once per generation (not per run), which keeps
+    # them out of the bash f-strings.
+    for fname, text in (("_report.py", REPORT_PY), ("_report_smallvar.py", REPORT_SMALLVAR_PY),
+                        ("_report_phava.py", REPORT_PHAVA_PY)):
+        path = layout.submit_dir / fname
+        path.write_text(text)
+        path.chmod(path.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
     py_path = layout.submit_dir / "_report.py"
-    py_path.write_text(REPORT_PY)
-    py_path.chmod(py_path.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+
+    # genome_length and the expected taxonomy of each sample: reports/expected_taxonomy.tsv (written from the
+    # samplesheet before any stage) and the genome_length column of s11b_consensus_check's sample table. A sample
+    # without genome_length here gets it from min_search/summary.tsv when the report runs.
+    def tsv_rows(path: Path) -> List[dict]:
+        if not path.is_file():
+            return []
+        with path.open() as fh:
+            return list(csv.DictReader(fh, delimiter="\t"))
+
+    lengths = {r.get("sample", ""): r.get("genome_length", "")
+               for r in tsv_rows(layout.submit_dir / "s11b_samples.tsv")}
+    samples_tsv = layout.submit_dir / "report_samples.tsv"
+    samples_tsv.write_text("sample\tgenome_length\tgenus\tspecies\tstrain\n" + "".join(
+        f"{r['sample']}\t{lengths.get(r['sample'], '')}\t{r.get('expected_genus', '')}\t"
+        f"{r.get('expected_species', '')}\t{r.get('expected_strain', '')}\n"
+        for r in tsv_rows(layout.reports / "expected_taxonomy.tsv") if r.get("sample")))
+
+    args = [f"--metrics {layout.reports}/metrics.tsv", f"--out {layout.reports}/report.html",
+            f"--plots-dir {layout.reports}/plots", f"--run-dir {layout.root}", f"--samples {samples_tsv}"]
+    if bool(cfg.get("sv_enabled", True)):
+        args.append(f"--sv-dir {layout.sv}")
+    for key, d in (smallvar or {}).items():
+        args.append(f"--{key}-dir {d}")
+    if phava:
+        args.append(f"--phava-dir {phava['phava']}")
+        if phava.get("minor") and "minor" not in (smallvar or {}):
+            args.append(f"--minor-dir {phava['minor']}")
+    # the thresholds of the s04 read length check and of the s11b consensus checks, so that the report flags alike
+    args += [f"--long-read-length {int(cfg.get('read_long_length', 10000))}",
+             f"--min-long-depth {float(cfg.get('read_min_long_depth', 10.0)):g}",
+             f"--min-completeness {float(cfg.get('consensus_min_completeness', 90.0)):g}",
+             f"--min-fraction {float(cfg.get('consensus_min_fraction', 0.5)):g}",
+             f"--max-fraction {float(cfg.get('consensus_max_fraction', 1.25)):g}",
+             f"--max-unitigs {int(cfg.get('consensus_max_unitigs', 100))}",
+             f"--shared-warn-bp {int(cfg.get('consensus_shared_warn_bp', 20000))}"]
+    arg_lines = " \\\n    ".join(args)
     body += textwrap.dedent(
         f"""
-        log_event OK "generating plots + HTML report"
+        log_event OK "writing the HTML report"
         set +e
         python3 {py_path} \\
-            --metrics {layout.reports}/metrics.tsv \\
-            --out {layout.reports}/report.html \\
-            --plots-dir {layout.reports}/plots \\
-            --sv-dir {layout.sv}
+            @ARGS@
         rc=$?
         set -e
         if [ $rc -ne 0 ]; then
             log_event WARN "report generator rc=$rc"
             STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
         else
-            log_event OK "report written to {layout.reports}/report.html"
+            log_event OK "report written to {layout.reports}/report.html, its tables to {layout.reports}/report_*.tsv"
         fi
-        {{SMALLVAR_BLOCK}}
         log_warn_errors_from "$STAGE_LOG"
 
         log_event SUMMARY "pipeline finished — log at $PIPELINE_LOG, summary at {layout.root}/pipeline_summary.txt, report at {layout.reports}/report.html"
@@ -6537,46 +6893,7 @@ def stage_report(cfg: dict, layout: Layout, hold: str, smallvar: dict | None = N
         PIPELINE_STATUS_SKIP="$JOB_NAME" bash "{layout.root}/pipeline_status.sh" > "{layout.root}/pipeline_summary.txt" 2>&1 || true
         cat "{layout.root}/pipeline_summary.txt"
         """
-    ).strip() + "\n"
-    block = ""
-    if smallvar:
-        sv_py = layout.submit_dir / "_report_smallvar.py"
-        sv_py.write_text(REPORT_SMALLVAR_PY)
-        sv_py.chmod(sv_py.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
-        args = " ".join(f"--{k}-dir {v}" for k, v in smallvar.items())
-        block = textwrap.dedent(
-            f"""
-            if [ $rc -eq 0 ]; then
-                if python3 {sv_py} --report {layout.reports}/report.html {args}; then
-                    log_event OK "added {', '.join(smallvar)} sections to the report"
-                else
-                    log_event WARN "could not add the {', '.join(smallvar)} sections to the report"
-                    STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
-                fi
-            fi
-            """
-        ).strip()
-        block = "\n" + block + "\n"
-    if phava:
-        ph_py = layout.submit_dir / "_report_phava.py"
-        ph_py.write_text(REPORT_PHAVA_PY)
-        ph_py.chmod(ph_py.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
-        args = f"--phava-dir {phava['phava']}" + (f" --minor-dir {phava['minor']}" if phava.get("minor") else "")
-        pblock = textwrap.dedent(
-            f"""
-            if [ $rc -eq 0 ]; then
-                if python3 {ph_py} --report {layout.reports}/report.html {args}; then
-                    log_event OK "added the phase variation section to the report"
-                else
-                    log_event WARN "could not add the phase variation section to the report"
-                    STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
-                fi
-            fi
-            """
-        ).strip()
-        block = (block or "\n") + pblock + "\n"
-    # Without the new stages the script is byte-identical to earlier versions.
-    body = body.replace("{SMALLVAR_BLOCK}", block)
+    ).strip().replace("@ARGS@", arg_lines) + "\n"
     write_script(layout.submit_dir / f"{name}.sh", body)
     return name
 

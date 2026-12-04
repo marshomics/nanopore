@@ -297,3 +297,5 @@ variation	T150_E_coli: called invertons	0	0	PASS
 variation	Copy_Cutter_Epi400: called invertons	0	0	PASS
 variation	ElectroMAX_St614: called invertons	0	0	PASS
 warnings	WARN/FAIL/SCAN events of the latest attempts	88	88	PASS
+stages	optional stages named as not enabled in the overview	['s12b_polish']	['s12b_polish']	PASS
+polish	polishing table present when s12b_polish is enabled and has results	False	False	PASS

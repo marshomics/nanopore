@@ -988,9 +988,9 @@ samples.
 `s20_report` writes `reports/report.html`: one self-contained page (styles and its one figure
 inline, nothing loaded from elsewhere) with a run overview and a short summary of each step, one row
 per sample where that fits. Tables of single calls, sites and loci are written as TSV files next to
-it and linked. For run 20250430_1510 (24 samples, every stage enabled) the page has 12 tables with
-218 rows in 91 KB, where the earlier report had 16 tables with 7,186 rows and 14 plots in 6.2 MB
-(`report_validation/`).
+it and linked. For run 20250430_1510 (24 samples; s18b–s18e enabled, s12b_polish not) the page has
+12 tables with 218 rows in 91 KB, where the earlier report had 16 tables with 7,186 rows and 14 plots
+in 6.2 MB (`report_validation/`).
 
 | section | rows | content | from |
 |---|---|---|---|
@@ -1015,7 +1015,10 @@ its first 60):
   groups of sites carried by the same reads (a second version of a region: a collapsed repeat or
   paralog, an inversion, a related strain); groups are counted and the three largest named.
 - s18e_phava: every called inverton.
-- s12b_polish (when enabled): one row per polished sample, under the main assembly.
+- s12b_polish (when enabled): one row per polished sample, under the main assembly. `installed` is yes
+  when `consensus/<sample>.fasta` is the polished genome, no when it is still the draft (review mode,
+  `polish_install: false`, or installing failed) and outdated when it has changed since polishing (the
+  row is then of an earlier consensus; the section's lead names these samples).
 
 Files next to `report.html`:
 
@@ -1030,7 +1033,9 @@ Files next to `report.html`:
 | `report_minor_sites.tsv`, `report_minor_groups.tsv`, `report_minor_genes.tsv` | every s18d site and group; one row per sample and gene |
 | `report_phava_invertons.tsv`, `report_phava_minor_groups.tsv` | the candidate invertons with inverted reads; the s18d groups against the candidate invertons |
 
-A file of a stage that is no longer enabled is removed when the report is written again.
+A file is written only when its stage is enabled and has results (run 20250430_1510, without
+s12b_polish, has the other 11); a file of a stage that is no longer enabled is removed when the report
+is written again.
 
 Read numbers come from s04's `fastq_filtered/<sample>.read_lengths.tsv` and s05's
 `autocycler/<sample>/subsample.yaml` when neither is older than the FASTQ. Otherwise the report reads
@@ -1048,8 +1053,8 @@ come from the samplesheet: the generator writes them to `submit_scripts/report_s
 `reports/expected_taxonomy.tsv` and s11b's sample table); a missing genome_length is taken from
 `min_search/summary.tsv`.
 
-Only `reports/metrics.tsv` (s19_aggregate) is required. A stage that is not enabled is named in the
-overview; an enabled stage without results gets a one-line note; a section module that cannot be
+Only `reports/metrics.tsv` (s19_aggregate) is required. An optional stage that is not enabled (s12b,
+s18b–s18e) is named in the overview; an enabled stage without results gets a one-line note; a section module that cannot be
 loaded is named instead of its section. To write the report again after re-running stages:
 `qsub <output-dir>/submit_scripts/s20_report.sh` (after s19_aggregate). Tests: `report_validation/`.
 

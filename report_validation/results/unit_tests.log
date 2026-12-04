@@ -1,11 +1,14 @@
 PASS  count_fastq equals a direct computation
 PASS  count_fastq on an empty file
+read lengths of A counted from /ebio/abt3_scratch/jmarsh/tmp/report_unit_cvm1io8b/run/fastq_filtered/A.fastq in 0 s
 PASS  read_stats: FASTQ counted when no other source
 PASS  read_stats: s04 + s05 files used without reading the FASTQ
 PASS  read_stats: s05 only gives reads, bases, N50 and no long-read bases
 PASS  read_stats: nothing at all
 PASS  read_stats: cache used while the FASTQ is unchanged
+read lengths of A counted from /ebio/abt3_scratch/jmarsh/tmp/report_unit_cvm1io8b/run/fastq_filtered/A.fastq in 0 s
 PASS  read_stats: a changed FASTQ is counted again
+read lengths of A counted from /ebio/abt3_scratch/jmarsh/tmp/report_unit_cvm1io8b/run/fastq_filtered/A.fastq in 0 s
 PASS  read_stats: another read_long_length is counted again
 PASS  latest_warnings: only the latest attempt; copies ignored; s20 left out
 PASS  latest_warnings: a stage without DONE or FAIL is reported
@@ -15,8 +18,17 @@ PASS  message_template: number lists of different length group
 PASS  assembly_markers: samples with underscores, .done wins over .failed
 PASS  bare run folder: report written
 PASS  bare run folder: each missing step has a note
+PASS  all optional stages given: none named as not enabled
+PASS  s12b_polish: polish_tools.py finalize (and install for P1) ran
+PASS  s12b_polish: polishing table row of P1
+PASS  s12b_polish: polishing table row of P2
+PASS  s12b_polish: polishing table row of P3
+PASS  s12b_polish: report_polish_changes.tsv holds every change with its sample
+PASS  s12b_polish: lead counts samples and changes and names the outdated sample
+PASS  s12b_polish enabled: the overview names s18b-s18e as not enabled, not s12b
 PASS  broken _report_phava.py: report written and the problem named
+PASS  stages without a folder named as not enabled (s12b, s18b-s18d)
 PASS  every linked file exists
 PASS  no external resource
 
-20 of 20 checks passed
+29 of 29 checks passed

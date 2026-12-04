@@ -15,12 +15,18 @@ and compared with the report's tables and TSV files:
   variation    SV mixtures, SNV self calls, minority sites outside groups that change a protein, called
                invertons, each per sample from the stage's files
   warnings     WARN/FAIL/SCAN events of the latest attempt of each stage, counted from the log backwards
+  stages       the optional stages named as not enabled in the overview against the --<stage>-dir arguments
+               of submit_scripts/s20_report.sh (s12b, s18b-s18e)
+  polish       with --polish-dir: per sample, the polishing table against polish/<sample>/info.json and
+               changes.tsv (changes, kinds and dorado filters counted from changes.tsv; installed from the
+               sha256 of consensus/<sample>.fasta); report_polish_changes.tsv row by row against changes.tsv
 
 Usage: check_report.py --run <run folder> --samplesheet <tsv> [--long-counts <tsv sample, bases_ge_L>]
        [--long-read-length 10000] [--out results.tsv]          exit 0 when every check passes
 """
 import argparse
 import csv
+import hashlib
 import re
 import sys
 from html.parser import HTMLParser
@@ -94,6 +100,25 @@ def find(tables, section, first_col):
             cols = t["head"][-1]
             return [dict(zip(cols, r)) for r in t["body"]]
     return None
+
+
+def find_col(tables, section, col):
+    """The first table of a section whose header has the column col."""
+    for t in tables:
+        if t["section"] == section and t["head"] and col in t["head"][-1]:
+            cols = t["head"][-1]
+            return [dict(zip(cols, r)) for r in t["body"]]
+    return None
+
+
+def count_text(values):
+    c = {}
+    for v in values:
+        c[v] = c.get(v, 0) + 1
+    return ", ".join(f"{k} {n}" for k, n in sorted(c.items()))
+
+
+OPTIONAL = {"polish": "s12b_polish", "sv": "s18b_sv", "snv": "s18c_snv", "minor": "s18d_minor", "phava": "s18e_phava"}
 
 
 def fasta(p):
@@ -295,6 +320,61 @@ def main():
         w = re.search(r'<section id="warnings">.*?<p class="lead">([\d,]+) warnings?', html, re.S)
         check("warnings", "WARN/FAIL/SCAN events of the latest attempts", n,
               int(w.group(1).replace(",", "")) if w else 0)
+
+    # stages: the overview names the optional stages s20_report.sh gives no folder for
+    s20 = run / "submit_scripts" / "s20_report.sh"
+    polish_dir = None
+    if s20.is_file():
+        sh = s20.read_text()
+        given = {k: re.search(rf"--{k}-dir\s+(\S+)", sh) for k in OPTIONAL}
+        polish_dir = Path(given["polish"].group(1)) if given["polish"] else None
+        m = re.search(r"Not enabled in this run: (.*?)\.</", html, re.S)
+        check("stages", "optional stages named as not enabled in the overview",
+              sorted(v for k, v in OPTIONAL.items() if not given[k]),
+              sorted(re.findall(r"\((s1\d\w*)\)", m.group(1))) if m else [])
+    else:
+        check("stages", "submit_scripts/s20_report.sh present", True, False)
+
+    # polish: the table under the main assembly and report_polish_changes.tsv against polish/<sample>/
+    infos = sorted(polish_dir.glob("*/info.json")) if polish_dir else []
+    pt = find_col(P.tables, "assembly", "depth (target / used)")
+    check("polish", "polishing table present when s12b_polish is enabled and has results", bool(infos), pt is not None)
+    if infos and pt is not None:
+        import json
+        T = {r["sample"]: r for r in pt}
+        allch = rows(rep / "report_polish_changes.tsv")
+        total = 0
+        check("polish", "one row per polished sample", sorted(json.loads(i.read_text())["sample"] for i in infos),
+              sorted(T))
+        for i in infos:
+            d = json.loads(i.read_text())
+            s = d["sample"]
+            ch = rows(i.parent / "changes.tsv")
+            total += len(ch)
+            r = T.get(s, {})
+            check("polish", f"{s}: changes (changes.tsv rows; info.json)", (len(ch), len(ch)),
+                  (as_int(r.get("changes")), int(d["changes"])))
+            check("polish", f"{s}: by kind (counted from changes.tsv)", count_text(x["kind"] for x in ch) or "none",
+                  r.get("by kind"))
+            check("polish", f"{s}: dorado filter (counted from changes.tsv)",
+                  count_text(x["filter"] for x in ch) if ch and "filter" in ch[0] else "—", r.get("dorado filter"))
+            check("polish", f"{s}: reads used", int(d["reads_used"]), as_int(r.get("reads used")))
+            check("polish", f"{s}: depth target / used", f"{d['depth_target']}× / {d['depth_realised']}×",
+                  r.get("depth (target / used)"))
+            lens = re.findall(r"[\d,]+", r.get("length draft → polished (bp)", ""))
+            check("polish", f"{s}: length draft -> polished", (int(d["draft_length"]), int(d["polished_length"])),
+                  tuple(as_int(x) for x in lens))
+            cons = run / "consensus" / f"{s}.fasta"
+            cur = hashlib.sha256(cons.read_bytes()).hexdigest() if cons.is_file() else None
+            want = ("—" if cur is None else "yes" if d.get("installed_sha256") == cur
+                    else "no" if d.get("draft_sha256") == cur else "outdated")
+            check("polish", f"{s}: installed (sha256 of the consensus against info.json)", want, r.get("installed"))
+            mine = [{k: v for k, v in x.items() if k != "sample"} for x in allch if x.get("sample") == s]
+            check("polish", f"{s}: report_polish_changes.tsv rows equal changes.tsv (rows compared)", len(ch), len(mine),
+                  ok=(ch == mine))
+        check("polish", "report_polish_changes.tsv: every row from a polished sample", total, len(allch))
+        m = re.search(r"([\d,]+) changes? in total", html)
+        check("polish", "changes in total (lead)", total, as_int(m.group(1)) if m else None)
 
     if a.out:
         with a.out.open("w") as fh:

@@ -12,13 +12,22 @@ s20_report runs them. Checks:
   4. message_template: grouping with sample names that are prefixes of others.
   5. assembly_markers: sample names with underscores; .done next to .failed.
   6. A run folder with nothing but metrics.tsv: the report is written; every step has a note.
-  7. A broken _report_phava.py: the report is still written and names the problem.
-  8. Every TSV linked from report.html exists; no external resource is loaded.
+  7. s12b_polish: info.json written by polish_tools.py (finalize, as s12b_polish runs it; install for one
+     sample, review mode for the others, one of which has a consensus changed after polishing): the
+     polishing table (installed yes / no / outdated), report_polish_changes.tsv and the overview, which
+     names the optional stages that have no folder (here s18b-s18e) as not enabled.
+  8. A broken _report_phava.py: the report is still written and names the problem; the stages without a
+     folder (s12b, s18b-s18d) are named as not enabled.
+  9. Every TSV linked from report.html exists; no external resource is loaded.
 
 Usage: python3 test_report_unit.py [path/to/generate_pipeline.py]   (exit 0 when all pass)
 """
 import ast
+import csv
+import importlib.util
+import json
 import os
+import random
 import re
 import subprocess
 import sys
@@ -73,6 +82,25 @@ def n50_direct(lengths):
         if acc >= half:
             return x
     return 0
+
+
+def not_enabled(html):
+    """The stage names in the overview's 'Not enabled in this run' note."""
+    m = re.search(r"Not enabled in this run: (.*?)\.</", html, re.S)
+    return sorted(re.findall(r"\((s1\d\w*)\)", m.group(1))) if m else []
+
+
+def page_tables(html):
+    sys.path.insert(0, str(HERE))
+    from check_report import Tables  # noqa: E402
+    P = Tables()
+    P.feed(html)
+    return P.tables
+
+
+def write_seq(path, header, seq):
+    with open(path, "w") as fh:
+        fh.write(f">{header}\n" + "".join(seq[i:i + 70] + "\n" for i in range(0, len(seq), 70)))
 
 
 class Args:
@@ -214,7 +242,91 @@ def main():
                                   "s12b_polish wrote no info.json", "No pipeline.log found",
                                   "No MetaBAT2 bin")))
 
-    # 7. a broken section module
+    check("all optional stages given: none named as not enabled", not_enabled(html) == [], f"{not_enabled(html)}")
+
+    # 7. s12b_polish with info.json written by polish_tools.py
+    pt = GP.resolve().parent / "polish_tools.py"
+    spec = importlib.util.spec_from_file_location("polish_tools_unit", pt)
+    ptm = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ptm)
+    prun = tmp / "polrun"
+    (prun / "reports").mkdir(parents=True)
+    (prun / "consensus").mkdir()
+    (prun / "reports" / "metrics.tsv").write_text(
+        "sample\tassembly_type\tgenome_id\tcompleteness\tcontamination\n"
+        "P1\tisolate_consensus\tP1\t99\t0.5\nP2\tisolate_consensus\tP2\t98\t0.4\nP3\tisolate_consensus\tP3\t97\t0.3\n")
+    rnd = random.Random(5)
+    draft = "".join(rnd.choice("ACGT") for _ in range(3000))
+    other = {b: next(x for x in "ACGT" if x != b) for b in "ACGT"}
+    plan = {"P1": [(100, draft[100], other[draft[100]], "PASS"), (1000, draft[1000], draft[1000] + "GG", "PASS"),
+                   (2000, draft[2000:2002], draft[2000], "PASS"),
+                   (2500, draft[2500:2502], other[draft[2500]] + other[draft[2501]], "LowVQ")],
+            "P2": [(50, draft[50], other[draft[50]], "LowVQ")],
+            "P3": []}
+    ok_run, want_rows, polished_len = True, {}, {}
+    for smp, chs in plan.items():
+        d = prun / "polish" / smp
+        (d / "dorado").mkdir(parents=True)
+        write_seq(d / "draft.fasta", "ctg1 length=3000 circular=true", draft)
+        write_seq(prun / "consensus" / f"{smp}.fasta", "ctg1 length=3000 circular=true", draft)
+        pol = ptm.apply_changes(draft, [(q, r_, a_) for q, r_, a_, _ in chs])
+        polished_len[smp] = len(pol)
+        write_seq(d / "dorado" / "polished.fasta", "ctg1", pol)
+        hdr = ["contig", "pos", "ref", "alt", "kind", "hp_len", "depth", "ref_reads", "alt_reads", "qual", "filter"]
+        rows_ = [["ctg1", str(q + 1), r_, a_, ptm.kind_of(r_, a_), "1", "100", "10", "88", "12.5", f]
+                 for q, r_, a_, f in chs]
+        (d / "changes.tsv").write_text("\t".join(hdr) + "\n" + "".join("\t".join(x) + "\n" for x in rows_))
+        want_rows[smp] = [dict(zip(hdr, x)) for x in rows_]
+        (d / "stats.json").write_text(json.dumps({"reads": 400, "bases": 360000, "read_groups": {"": 400}}))
+        (d / "sub.subsample.json").write_text(json.dumps(
+            {"genome_size": 3000, "total_depth": 120.0, "seed": "polish1",
+             "subsamples": {"100": {"fraction": 0.8325, "reads": 333, "bases": 299700, "depth": 99.9, "fastq": "x"}}}))
+        r = subprocess.run([sys.executable, str(pt), "finalize", "--sample", smp, "--draft", str(d / "draft.fasta"),
+                            "--polished", str(d / "dorado" / "polished.fasta"), "--changes", str(d / "changes.tsv"),
+                            "--stats", str(d / "stats.json"), "--subsample", str(d / "sub.subsample.json"),
+                            "--depth", "100", "--out-polished", str(d / "polished.fasta"),
+                            "--out-info", str(d / "info.json"), "--dorado-version", "2.2.0"],
+                           capture_output=True, text=True)
+        ok_run &= r.returncode == 0
+        if smp == "P1":
+            r = subprocess.run([sys.executable, str(pt), "install", "--info", str(d / "info.json"),
+                                "--polished", str(d / "polished.fasta"),
+                                "--consensus", str(prun / "consensus" / "P1.fasta")], capture_output=True, text=True)
+            ok_run &= r.returncode == 0
+        if smp == "P3":   # the consensus changed after polishing (e.g. s12 ran again): the row is outdated
+            write_seq(prun / "consensus" / "P3.fasta", "ctg1 length=2999 circular=true", draft[1:])
+    check("s12b_polish: polish_tools.py finalize (and install for P1) ran", ok_run, r.stderr.strip()[-300:])
+    r = subprocess.run([sys.executable, str(sub / "_report.py"), "--metrics", str(prun / "reports" / "metrics.tsv"),
+                        "--out", str(prun / "reports" / "report.html"), "--polish-dir", str(prun / "polish")],
+                       capture_output=True, text=True)
+    phtml = (prun / "reports" / "report.html").read_text() if (prun / "reports" / "report.html").is_file() else ""
+    pt_rows = {}
+    for t in page_tables(phtml):
+        if t["section"] == "assembly" and t["head"] and "depth (target / used)" in t["head"][-1]:
+            pt_rows = {x[0]: dict(zip(t["head"][-1], x)) for x in t["body"]}
+    for smp, kinds, filt, inst in (("P1", "DEL 1, INS 1, MNP 1, SNP 1", "LowVQ 1, PASS 3", "yes"),
+                                   ("P2", "SNP 1", "LowVQ 1", "no"), ("P3", "none", "—", "outdated")):
+        x = pt_rows.get(smp, {})
+        want = {"changes": str(len(plan[smp])), "by kind": kinds, "dorado filter": filt, "installed": inst,
+                "reads used": "333", "depth (target / used)": "100× / 99.9×",
+                "length draft → polished (bp)": f"3,000 → {polished_len[smp]:,}"}
+        got = {k: x.get(k) for k in want}
+        check(f"s12b_polish: polishing table row of {smp}", got == want, f"{got} vs {want}")
+    tsv_p = prun / "reports" / "report_polish_changes.tsv"
+    got_rows = []
+    if tsv_p.is_file():
+        with open(tsv_p, newline="") as fh:
+            got_rows = list(csv.DictReader(fh, delimiter="\t"))
+    want_all = [dict(sample=smp, **x) for smp in ("P1", "P2") for x in want_rows[smp]]
+    check("s12b_polish: report_polish_changes.tsv holds every change with its sample", got_rows == want_all,
+          f"{len(got_rows)} rows vs {len(want_all)}")
+    check("s12b_polish: lead counts samples and changes and names the outdated sample",
+          "3 samples polished" in phtml and "5 changes in total" in phtml
+          and "earlier consensus than the current one (outdated): P3." in phtml)
+    check("s12b_polish enabled: the overview names s18b-s18e as not enabled, not s12b",
+          not_enabled(phtml) == ["s18b_sv", "s18c_snv", "s18d_minor", "s18e_phava"], f"{not_enabled(phtml)}")
+
+    # 8. a broken section module
     (sub / "_report_phava.py").write_text("raise RuntimeError('broken on purpose')\n")
     r = subprocess.run([sys.executable, str(sub / "_report.py"), "--metrics", str(bare / "reports" / "metrics.tsv"),
                         "--out", str(bare / "reports" / "report2.html"), "--phava-dir", str(bare / "phava")],
@@ -222,8 +334,10 @@ def main():
     html2 = (bare / "reports" / "report2.html").read_text() if (bare / "reports" / "report2.html").is_file() else ""
     check("broken _report_phava.py: report written and the problem named",
           r.returncode == 0 and "_report_phava.py could not be loaded" in html2, r.stderr.strip()[-300:])
+    check("stages without a folder named as not enabled (s12b, s18b-s18d)",
+          not_enabled(html2) == ["s12b_polish", "s18b_sv", "s18c_snv", "s18d_minor"], f"{not_enabled(html2)}")
 
-    # 8. links and external resources
+    # 9. links and external resources
     links = re.findall(r'href="([^"#]+)"', html)
     missing = [x for x in links if not (bare / "reports" / x).is_file()]
     check("every linked file exists", not missing, f"missing: {missing}")

@@ -1,15 +1,23 @@
 # Report validation
 
 Tests of the report written by `s20_report` (README "Report"), run on 2026-12-04 on copies of run
-20250430_1510 (24 isolates, every stage enabled; `/ebio/abt3_scratch/<user>/output/20250430_1510`)
-and of the no_sample_id run (8 isolates, written before s11b and s18b–s18e existed). The copies hold
+20250430_1510 (24 isolates; s18b–s18e enabled, s12b_polish not;
+`/ebio/abt3_scratch/<user>/output/20250430_1510`) and of the no_sample_id run (8 isolates, written
+before s11b and s18b–s18e existed). The copies hold
 what the report reads (not the mapping BAMs or mijamp/); run 20250430_1510's filtered reads were
 copied (28 GB, same names and sizes), the no_sample_id run's (295 GB) were not, so its read numbers
 come from s05's `subsample.yaml` and its long-read depth is missing.
 
+Run 20250430_1510 has no s12b_polish output. The polishing part was tested on a third copy, runRp:
+the copy of run 20250430_1510 generated with `polish_enabled: true`, with the `polish/` folder
+(`info.json`, `changes.tsv`) of follow-up test run pol_t3, in which two samples of the December run
+were polished in review mode on 2026-12-03 (`followup_validation/`). G0349_i1's consensus is still
+the draft that was polished (installed: no); Helper_aerob's consensus has changed since (draft
+1,690,658 bp, current consensus 5,352,609 bp), so its row is marked outdated.
+
 | file | what it does |
 |---|---|
-| `run_cluster_test.sh` | the steps of the test: copies, the 34de4bb report as baseline, generation with this tree, `bash -n` and `py_compile` of every generated script, `qsub s20_report.sh` in both copies, then the checks below |
+| `run_cluster_test.sh` | the steps of the test: copies, the 34de4bb report as baseline, generation with this tree, `bash -n` and `py_compile` of every generated script, `qsub s20_report.sh` in the three copies, then the checks below |
 | `check_report.py` | recomputes the report's values from the run's files with its own code (standard library) and compares them with the page and its TSV files |
 | `test_report_unit.py` | unit and degradation tests on synthetic inputs |
 | `report_stats.py` | size, sections, tables and rows of report.html files |
@@ -18,11 +26,12 @@ come from s05's `subsample.yaml` and its long-read depth is missing.
 
 | check | result |
 |---|---|
-| generation for both copies; `bash -n` on 224 + 92 scripts; `py_compile` (Python 3.10) on 10 + 5 scripts | all pass (`results/generation_and_syntax.log`) |
-| `s20_report.sh` submitted with `qsub` in both copies | rc 0, `stage finished successfully`; run 20250430_1510 in 30 s and 12 s (both runs counting the 28 GB of FASTQ, the second with the files in cache), the no_sample_id run in a few seconds; the 34de4bb report took 366 s on the same copy |
-| `check_report.py`, run 20250430_1510 | 298 of 298 pass (`results/check_runR.tsv`) |
-| `check_report.py`, no_sample_id run | 57 of 57 pass (`results/check_nosid.tsv`) |
-| `test_report_unit.py` | 20 of 20 pass (`results/unit_tests.log`) |
+| generation for the three copies; `bash -n` on 224 + 92 + 225 scripts; `py_compile` (Python 3.10) on 10 + 5 + 10 scripts | all pass (`results/generation_and_syntax.log`) |
+| `s20_report.sh` submitted with `qsub` in the three copies | rc 0, `stage finished successfully`; run 20250430_1510 in 30 s and 12 s while counting the 28 GB of FASTQ (the second time with the files in cache), 5 s with `read_stats.tsv` from an earlier run; the no_sample_id run in a few seconds; the 34de4bb report took 366 s on the same copy |
+| `check_report.py`, run 20250430_1510 | 300 of 300 pass (`results/check_runR.tsv`) |
+| `check_report.py`, no_sample_id run | 59 of 59 pass (`results/check_nosid.tsv`) |
+| `check_report.py`, runRp (with s12b_polish) | 319 of 319 pass (`results/check_runRp.tsv`) |
+| `test_report_unit.py` | 29 of 29 pass (`results/unit_tests.log`) |
 | baseline: 34de4bb's report on the copy | the same text and tables as run 20250430_1510's own report.html once the run path is replaced (16 tables, 7,186 rows); only the PNG bytes differ (another matplotlib) |
 
 `check_report.py` compares, per sample: reads, bases and N50 with s05's `subsample.yaml` (counted by
@@ -32,8 +41,11 @@ consensus FASTA; CheckM2 completeness with `quality_report.tsv`; finished and at
 the s06 markers; the samples whose cluster minimum s11b chose; the samples whose GTDB-Tk genus differs
 from the samplesheet; bins per sample; SV mixtures, SNV self calls, minority sites outside groups that
 change a protein and called invertons with the stage files; the number of warnings with a count of the
-log read backwards; and that the page has no embedded image or external resource and that every linked
-file exists.
+log read backwards; the optional stages named as not enabled with the stage folders given in
+`s20_report.sh`; with s12b_polish, each row of the polishing table with `info.json`, `changes.tsv`
+(changes, kinds and dorado filters counted from it) and the sha256 of the consensus, and
+`report_polish_changes.tsv` row by row with the `changes.tsv` files; and that the page has no embedded
+image or external resource and that every linked file exists.
 
 Size, tables and rows (`results/report_stats.tsv`; rows are all `<tr>`, header rows included):
 
@@ -41,8 +53,9 @@ Size, tables and rows (`results/report_stats.tsv`; rows are all `<tr>`, header r
 |---|---|---|---|---|
 | 34de4bb, run 20250430_1510 (its own file) | 6,188,456 | 16 | 7,186 | 14 PNG |
 | 34de4bb, on the copy | 6,541,852 | 16 | 7,186 | 14 PNG |
-| this version, run 20250430_1510 | 92,686 | 12 | 218 | 1 inline SVG |
-| this version, no_sample_id run (no s11b, s18b–s18e) | 19,970 | 6 | 48 | — |
+| this version, run 20250430_1510 | 92,746 | 12 | 218 | 1 inline SVG |
+| this version, no_sample_id run (no s11b, s12b, s18b–s18e) | 20,005 | 6 | 48 | — |
+| this version, runRp (run 20250430_1510 with s12b_polish of 2 samples) | 94,222 | 13 | 221 | 1 inline SVG |
 
 ## What changed in the report
 

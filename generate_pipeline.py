@@ -6218,7 +6218,8 @@ def main():
     ann_html = annotation_section(R, M, taxo)
     bins_html = bins_section(R, M, B)
 
-    parts, problems, not_enabled = [], [], []
+    parts, problems = [], []
+    not_enabled = [] if a.polish_dir else ["consensus polishing (s12b_polish)"]
     ph_mod = mods["_report_phava"]
     for label, d, mod, fn in (
             ("structural variants (s18b_sv)", a.sv_dir, True, sv_section),
@@ -6358,6 +6359,7 @@ samples and against references) and s18d_minor (minority variants within samples
 _report.py (README "Report"). Each function takes the report object R (samples, helpers, the TSV
 writer) and the stage's folder and returns (html, problem): its HTML, or a note why there is none.
 Per-sample counts go to the report's variation table (R.add_counts); every call goes to a TSV."""
+import hashlib
 import json
 from pathlib import Path
 
@@ -6436,20 +6438,44 @@ def group_genes_from_sites(sites):
             for gid, d in per.items()}
 
 
+def file_sha256(p):
+    h = hashlib.sha256()
+    with open(p, "rb") as fh:
+        for b in iter(lambda: fh.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def polish_state(R, i):
+    """yes: consensus/<sample>.fasta is the polished genome; no: it is still the draft (review mode, or
+    installing failed); outdated: it has changed since s12b_polish ran, so the row is of an earlier consensus."""
+    cons = Path(R.run) / "consensus" / f"{i['sample']}.fasta"
+    if not cons.is_file():
+        return R.Cell("—", "warn", title=f"consensus/{i['sample']}.fasta not found")
+    cur = file_sha256(cons)
+    if i.get("installed_sha256") == cur:
+        return "yes"
+    if i.get("draft_sha256") == cur:
+        return R.Cell("no", "warn", title="review mode (polish_install: false), or installing failed: see pipeline.log")
+    return R.Cell("outdated", "bad", title=f"consensus/{i['sample']}.fasta has changed since s12b_polish ran: "
+                                           "this row is of an earlier consensus")
+
+
 def polish_section(R, d):
     """s12b_polish: one row per polished sample; every change to report_polish_changes.tsv."""
     d = Path(d)
-    rows, changes, n_ch = [], [], 0
+    rows, changes, n_ch, outdated = [], [], 0, []
     for info in sorted(d.glob("*/info.json")):
         i = json.loads(info.read_text())
         n_ch += int(R.num(i.get("changes")) or 0)
+        state = polish_state(R, i)
+        if getattr(state, "text", state) == "outdated":
+            outdated.append(i["sample"])
         rows.append([i["sample"], R.N(f"{i['depth_target']}× / {i['depth_realised']}×"),
                      R.N(R.fint(i["reads_used"])), R.N(R.fint(i["changes"])),
                      ", ".join(f"{k} {v}" for k, v in sorted(i["change_kinds"].items())) or "none",
                      ", ".join(f"{k} {v}" for k, v in sorted(i.get("change_filters", {}).items())) or "—",
-                     R.N(f"{R.fint(i['draft_length'])} → {R.fint(i['polished_length'])}"),
-                     "yes" if i.get("installed_sha256") else R.Cell("no", "warn",
-                                                                    title="review mode, or see pipeline.log")])
+                     R.N(f"{R.fint(i['draft_length'])} → {R.fint(i['polished_length'])}"), state])
         ct = info.parent / "changes.tsv"
         c = R.read_tsv(ct)
         if not c.empty:
@@ -6463,7 +6489,9 @@ def polish_section(R, d):
                      "s12b_polish: every change made by polishing, with the reads for each version")
     html = (f'<h3>Consensus polishing <span class="stage">s12b_polish</span></h3><p class="lead">'
             f"{R.plural(len(rows), 'sample')} polished with dorado polish --bacteria; "
-            f"{R.plural(n_ch, 'change')} in total.</p>"
+            f"{R.plural(n_ch, 'change')} in total."
+            + (f" Made from an earlier consensus than the current one (outdated): {R.esc(R.names(outdated))}."
+               if outdated else "") + "</p>"
             + R.table(["sample", "depth (target / used)", "reads used", "changes", "by kind", "dorado filter",
                        "length draft → polished (bp)", "installed"], rows)
             + R.note("Drafts: polish/&lt;sample&gt;/draft.fasta (README \"Consensus polishing (s12b_polish)\"). "

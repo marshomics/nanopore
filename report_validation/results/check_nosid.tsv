@@ -56,3 +56,5 @@ assembly	B4_no4: assemblies finished/attempted	32/32	32/32	PASS
 taxonomy	samples whose GTDB-Tk genus differs from the samplesheet	['B4_no1', 'B4_no2', 'B4_no3', 'B4_no4']	['B4_no1', 'B4_no2', 'B4_no3', 'B4_no4']	PASS
 bins	bins per sample	{'M_wolinii_c1': 3, 'M_millerae_c1': 3, 'M_wolinii_c2': 1, 'M_millerae_c2': 5, 'B4_no1': 3, 'B4_no2': 2, 'B4_no3': 2, 'B4_no4': 2}	{'M_wolinii_c1': 3, 'M_millerae_c1': 3, 'M_wolinii_c2': 1, 'M_millerae_c2': 5, 'B4_no1': 3, 'B4_no2': 2, 'B4_no3': 2, 'B4_no4': 2}	PASS
 warnings	WARN/FAIL/SCAN events of the latest attempts	2	2	PASS
+stages	optional stages named as not enabled in the overview	['s12b_polish', 's18b_sv', 's18c_snv', 's18d_minor', 's18e_phava']	['s12b_polish', 's18b_sv', 's18c_snv', 's18d_minor', 's18e_phava']	PASS
+polish	polishing table present when s12b_polish is enabled and has results	False	False	PASS

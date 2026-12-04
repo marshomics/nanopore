@@ -1,9 +1,18 @@
-generate final runR rc=0
-generate final nosid rc=0
+cfg_polish: sv_enabled: true polish_enabled: true snv_enabled: true minor_enabled: true phava_enabled: true
+cfg_ms:     sv_enabled: true polish_enabled: false snv_enabled: true minor_enabled: true phava_enabled: true
+cfg_nosid:  sv_enabled: false polish_enabled: false snv_enabled: false minor_enabled: false phava_enabled: false
+generate runR rc=0
+generate nosid rc=0
+generate runRp rc=0
 runR: bash -n on 224 scripts, 0 failed
 runR: py_compile (python 3.10.14) on 10 scripts, 0 failed
+runR: s20_report.sh stage folders: --plots-dir --run-dir --sv-dir --snv-dir --minor-dir --phava-dir
 nosid: bash -n on 92 scripts, 0 failed
 nosid: py_compile (python 3.10.14) on 5 scripts, 0 failed
+nosid: s20_report.sh stage folders: --plots-dir --run-dir
+runRp: bash -n on 225 scripts, 0 failed
+runRp: py_compile (python 3.10.14) on 10 scripts, 0 failed
+runRp: s20_report.sh stage folders: --plots-dir --run-dir --sv-dir --polish-dir --snv-dir --minor-dir --phava-dir
 generate 34de4bb runR rc=0
 expected_taxonomy.tsv: generator output = run R's
 34de4bb s20_report rc=0 in 366 s

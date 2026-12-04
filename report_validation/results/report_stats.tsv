@@ -1,4 +1,5 @@
 file	bytes	sections	tables	rows	header_rows	body_rows	images	svg_figures	file_links
 before/report.html	6541852	8	16	7186	16	7170	14	0	0
-runR/reports/report.html	92686	9	12	218	13	205	0	1	22
-nosid/reports/report.html	19970	8	6	48	6	42	0	0	6
+runR/reports/report.html	92746	9	12	218	13	205	0	1	22
+nosid/reports/report.html	20005	8	6	48	6	42	0	0	6
+runRp/reports/report.html	94222	9	13	221	14	207	0	1	24

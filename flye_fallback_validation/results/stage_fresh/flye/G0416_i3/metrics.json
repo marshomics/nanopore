@@ -1,0 +1,16 @@
+{
+ "sample": "G0416_i3",
+ "status": "assembled",
+ "reason": "",
+ "run": "default",
+ "arguments": "",
+ "sha256": "e47ec6cf9e999de7595bb8bf2603a1eb58fc7cfd97c9c0f33f9a24ea44891c14",
+ "bases": 2025600,
+ "contigs": 5,
+ "circular": 0,
+ "longest": 846136,
+ "command": "flye --nano-hq /ebio/abt3_scratch/jmarsh/software/science/recluster/asm_fb/fbfresh/run/fastq_filtered/G0416_i3.fastq --threads 8",
+ "shared_pairs": 1,
+ "shared_bp": 5078,
+ "largest_shared": "1+2:5078"
+}

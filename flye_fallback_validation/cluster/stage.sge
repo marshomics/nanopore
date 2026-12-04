@@ -1,0 +1,44 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -o /ebio/abt3_scratch/jmarsh/software/science/recluster/asm_fb/logs/stage.log
+#$ -pe parallel 2
+#$ -l h_vmem=4G,h_rt=03:00:00
+echo "running on: $(hostname) slots=$NSLOTS jobid=$JOB_ID"
+set -u
+R=/ebio/abt3_scratch/<user>/output/20250430_1510
+B=/ebio/abt3_scratch/jmarsh/software/science/recluster/asm_fb
+PY=/tmp/global2/jmarsh/code/conda_envs/nanopore/bin/python
+SIX="G0075_i4 G0174_i2 V356_i4 G0416_i3 G0391_i2 G0393_i1"
+CTRL="G0349_i1"
+mkdir -p $B/data $B/fq
+for S in $SIX $CTRL; do
+  mkdir -p $B/data/$S/raw $B/data/$S/orig $B/data/$S/s07 $B/data/$S/min_search $B/data/$S/bins
+  cp $R/autocycler/assemblies/${S}_*.fasta $B/data/$S/raw/
+  ls $R/autocycler/assemblies/ | grep "^${S}_" | grep -E "\.(done|failed)$" > $B/data/$S/raw_markers.txt || true
+  cp $R/autocycler/assemblies_fasta/$S/*.fasta $B/data/$S/s07/
+  cp $R/autocycler/$S/input_assemblies.gfa $R/autocycler/$S/input_assemblies.yaml $B/data/$S/orig/
+  cp $R/autocycler/$S/consensus_assembly.fasta $R/autocycler/$S/consensus_assembly.yaml $B/data/$S/orig/
+  cp $R/autocycler/$S/clustering/clustering.tsv $R/autocycler/$S/clustering/clustering.yaml $B/data/$S/orig/ 2>/dev/null || true
+  for f in candidates.tsv decision.tsv plan.tsv; do cp $R/min_search/$S/$f $B/data/$S/min_search/ 2>/dev/null || true; done
+  for m in 2 3 4 5 6 7; do
+    [ -f $R/min_search/$S/m$m/consensus_assembly.fasta ] && cp $R/min_search/$S/m$m/consensus_assembly.fasta $B/data/$S/min_search/m$m.fasta
+  done
+  ls -la $R/bins/$S/ > $B/data/$S/bins_ls.txt 2>&1 || true
+  for f in $(ls $R/bins/$S/ 2>/dev/null); do [ -f $R/bins/$S/$f ] && cp $R/bins/$S/$f $B/data/$S/bins/; done
+  cp $R/consensus/$S.fasta $B/data/$S/consensus.fasta
+done
+cp $R/min_search/checkm2_values.tsv $B/data/run_min_search_checkm2_values.tsv
+cp $R/min_search/summary.tsv $B/data/run_min_search_summary.tsv
+cp $R/checkm2/output/quality_report.tsv $B/data/run_checkm2_quality_report.tsv
+cp $R/reports/consensus_bin_notes.tsv $R/reports/metrics.tsv $B/data/ 2>/dev/null || true
+cp $R/gtdbtk/output/gtdbtk.*.summary.tsv $B/data/ 2>/dev/null || true
+for S in $SIX $CTRL T002_E_coli; do cp $R/fastq_filtered/$S.fastq $B/fq/$S.fastq; done
+cp $R/fastq_filtered/*.read_lengths.tsv $B/fq/ 2>/dev/null || true
+args=""
+for S in $SIX $CTRL; do args="$args raw=$B/data/$S/raw s07=$B/data/$S/s07"; done
+$PY $B/scripts/asm_stats.py $args > $B/data/assembly_stats.tsv
+ls -la $B/fq
+du -sh $B/data
+echo STAGE_DONE

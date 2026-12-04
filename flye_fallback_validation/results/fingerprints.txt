@@ -1,0 +1,13 @@
+# fingerprint2.sh of run 20250430_1510 (<user>): file count, checksum of the sorted file list, jmarsh-owned files
+FP before_asm_fb files: 38414 sha256: efa6a274bf87ee0b
+FP before_asm_fb jmarsh-owned in the run and software: 0
+FP before_fbfresh files: 38414 sha256: efa6a274bf87ee0b
+FP before_fbfresh jmarsh-owned in the run and software: 0
+FP after_fbfresh files: 38414 sha256: efa6a274bf87ee0b
+FP after_fbfresh jmarsh-owned in the run and software: 0
+FP before_fbkept files: 38414 sha256: efa6a274bf87ee0b
+FP before_fbkept jmarsh-owned in the run and software: 0
+FP after_fbkept files: 38414 sha256: efa6a274bf87ee0b
+FP after_fbkept jmarsh-owned in the run and software: 0
+FP after_asm_fb files: 38414 sha256: efa6a274bf87ee0b
+FP after_asm_fb jmarsh-owned in the run and software: 0

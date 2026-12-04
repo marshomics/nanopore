@@ -1,0 +1,33 @@
+2026-12-04T22:36:27Z [START] s11b_consensus_check 
+2026-12-04T22:36:50Z [OK] s11b_consensus_check consensus checks: 24 samples, CheckM2 needed for 0 consensus genomes
+2026-12-04T22:36:50Z [SKIP] s11b_consensus_check G0075_i4 (searched before: not installed Flye assembly)
+2026-12-04T22:36:50Z [SKIP] s11b_consensus_check G0174_i2 (searched before: not installed Flye assembly)
+2026-12-04T22:36:50Z [SKIP] s11b_consensus_check V356_i4 (searched before: not installed Flye assembly)
+2026-12-04T22:36:50Z [SKIP] s11b_consensus_check G0416_i3 (searched before: not installed Flye assembly)
+2026-12-04T22:36:50Z [SKIP] s11b_consensus_check G0391_i2 (searched before: keep)
+2026-12-04T22:36:50Z [SKIP] s11b_consensus_check LL_i39 (searched before: installed --min_assemblies 3)
+2026-12-04T22:36:50Z [SKIP] s11b_consensus_check G0032_i2 (searched before: installed --min_assemblies 3)
+2026-12-04T22:36:50Z [SKIP] s11b_consensus_check G0065_i2 (searched before: installed --min_assemblies 3)
+2026-12-04T22:36:50Z [SKIP] s11b_consensus_check G0393_i1 (searched before: keep)
+2026-12-04T22:36:50Z [SKIP] s11b_consensus_check G0361_i1 (searched before: installed --min_assemblies 5)
+2026-12-04T22:36:50Z [SKIP] s11b_consensus_check G0317_i1 (searched before: installed --min_assemblies 3)
+2026-12-04T22:36:50Z [SKIP] s11b_consensus_check Helper_aerob (searched before: installed --min_assemblies 3)
+2026-12-04T22:36:50Z [OK] s11b_consensus_check consensus checks: no sample needs a lower cluster minimum
+2026-12-04T22:36:50Z [OK] s11b_consensus_check consensus checks: no cluster minimum is acceptable for 4 samples (G0075_i4, G0174_i2, V356_i4, G0416_i3); each gets a Flye assembly of all its reads
+2026-12-04T22:36:52Z [SKIP] s11b_consensus_check G0075_i4 (Flye assembly made in an earlier run: /ebio/abt3_scratch/jmarsh/software/science/recluster/asm_fb/fbkept/run/min_search/G0075_i4/flye)
+2026-12-04T22:36:52Z [SKIP] s11b_consensus_check G0174_i2 (Flye assembly made in an earlier run: /ebio/abt3_scratch/jmarsh/software/science/recluster/asm_fb/fbkept/run/min_search/G0174_i2/flye)
+2026-12-04T22:36:52Z [SKIP] s11b_consensus_check V356_i4 (Flye assembly made in an earlier run: /ebio/abt3_scratch/jmarsh/software/science/recluster/asm_fb/fbkept/run/min_search/V356_i4/flye)
+2026-12-04T22:36:52Z [SKIP] s11b_consensus_check G0416_i3 (Flye assembly made in an earlier run: /ebio/abt3_scratch/jmarsh/software/science/recluster/asm_fb/fbkept/run/min_search/G0416_i3/flye)
+2026-12-04T22:36:52Z [OK] s11b_consensus_check consensus checks: Flye for 4 samples in 0 s; CheckM2 needed for 0 assemblies
+2026-12-04T22:36:52Z [OK] s11b_consensus_check G0075_i4: the Flye assembly (2035161 bp in 3 contigs, 0 circular; CheckM2 99.92/0.14) replaces Autocycler's consensus (211180 bp, CheckM2 12.70/0.00; no acceptable candidate); Autocycler's consensus files are kept in /ebio/abt3_scratch/jmarsh/software/science/recluster/asm_fb/fbkept/run/min_search/G0075_i4/default
+2026-12-04T22:36:52Z [OK] s11b_consensus_check G0174_i2: the Flye assembly (2063523 bp in 2 contigs, 1 circular; CheckM2 99.97/0.29) replaces Autocycler's consensus (191923 bp, CheckM2 12.09/0.00; no acceptable candidate); Autocycler's consensus files are kept in /ebio/abt3_scratch/jmarsh/software/science/recluster/asm_fb/fbkept/run/min_search/G0174_i2/default
+2026-12-04T22:36:52Z [OK] s11b_consensus_check V356_i4: the Flye assembly (1811713 bp in 2 contigs, 0 circular; CheckM2 99.79/0.13) replaces Autocycler's consensus (206552 bp, CheckM2 12.59/0.00; no acceptable candidate); Autocycler's consensus files are kept in /ebio/abt3_scratch/jmarsh/software/science/recluster/asm_fb/fbkept/run/min_search/V356_i4/default
+2026-12-04T22:36:52Z [OK] s11b_consensus_check G0416_i3: the Flye assembly (2025600 bp in 5 contigs, 0 circular; CheckM2 99.93/0.40) replaces Autocycler's consensus (187576 bp, CheckM2 12.24/0.00; no acceptable candidate); Autocycler's consensus files are kept in /ebio/abt3_scratch/jmarsh/software/science/recluster/asm_fb/fbkept/run/min_search/G0416_i3/default
+2026-12-04T22:36:57Z [WARN] s11b_consensus_check G0354_i4: consensus has 241 unitigs (more than consensus_max_unitigs 100). See README, Consensus checks and the cluster minimum
+2026-12-04T22:36:57Z [WARN] s11b_consensus_check G0393_i1: consensus has 385 unitigs (more than consensus_max_unitigs 100). See README, Consensus checks and the cluster minimum
+2026-12-04T22:36:57Z [WARN] s11b_consensus_check G0393_i1: consensus is 86.21 % complete, 0.02 % contamination (CheckM2; below consensus_min_completeness 90); no lower --min_assemblies was acceptable (/ebio/abt3_scratch/jmarsh/software/science/recluster/asm_fb/fbkept/run/min_search/G0393_i1/candidates.tsv); Flye: not acceptable: contamination 30.58 > 1
+2026-12-04T22:36:57Z [WARN] s11b_consensus_check G0317_i1: consensus has 157 unitigs (more than consensus_max_unitigs 100). See README, Consensus checks and the cluster minimum
+2026-12-04T22:36:57Z [WARN] s11b_consensus_check Helper_aerob: 35069 bp of the consensus are in more than one contig (3 pairs of contigs; largest 124+33: 21059 bp). See README, Consensus checks and the cluster minimum
+2026-12-04T22:36:57Z [WARN] s11b_consensus_check Helper_aerob: consensus has 157 unitigs (more than consensus_max_unitigs 100). See README, Consensus checks and the cluster minimum
+2026-12-04T22:36:57Z [OK] s11b_consensus_check consensus checks: 24 samples; 4 consensus genomes replaced (G0075_i4: Flye, G0174_i2: Flye, G0416_i3: Flye, V356_i4: Flye); table /ebio/abt3_scratch/jmarsh/software/science/recluster/asm_fb/fbkept/run/min_search/summary.tsv
+2026-12-04T22:36:57Z [DONE] s11b_consensus_check stage finished successfully

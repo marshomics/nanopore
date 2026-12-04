@@ -1,0 +1,25 @@
+sample	autocycler_folder	consensus_replaced	clustering_moved	decision	method	flye_result	collected_equals_autocycler
+G0075_i4	changed	True	False	installed	flye	installed	not collected
+G0174_i2	changed	True	False	installed	flye	installed	not collected
+V356_i4	changed	True	False	installed	flye	installed	not collected
+G0416_i3	changed	True	False	installed	flye	installed	not collected
+G0349_i1	unchanged	False	False				not collected
+G0354_i4	unchanged	False	False				not collected
+G0380_i2	unchanged	False	False				not collected
+G0391_i2	unchanged	False	False	keep		not acceptable: contamination 1.22 > 1	not collected
+LL_i39	unchanged	False	False				not collected
+G0032_i2	unchanged	False	False				not collected
+G0065_i2	unchanged	False	False				not collected
+G0393_i1	unchanged	False	False	keep		not acceptable: contamination 30.58 > 1	not collected
+G0333_i1	unchanged	False	False				not collected
+G0361_i1	unchanged	False	False				not collected
+G0363_i4	unchanged	False	False				not collected
+G0317_i1	unchanged	False	False				not collected
+G0411_i1	unchanged	False	False				not collected
+Helper_anaerob	unchanged	False	False				not collected
+Helper_aerob	unchanged	False	False				not collected
+T002_E_coli	unchanged	False	False				not collected
+T112_E_coli	unchanged	False	False				not collected
+T150_E_coli	unchanged	False	False				not collected
+Copy_Cutter_Epi400	unchanged	False	False				not collected
+ElectroMAX_St614	unchanged	False	False				not collected

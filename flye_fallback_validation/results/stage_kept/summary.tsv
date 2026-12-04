@@ -1,0 +1,25 @@
+sample	genome_length	explicit_min	auto_min	searched	reasons	default_bases	default_completeness	default_contamination	decision	chosen_min_assemblies	installed	bases	fraction_of_genome_length	contigs	circular	unitigs	fully_resolved	shared_bp	completeness	contamination	warnings	method	flye_run	flye_bases	flye_contigs	flye_circular	flye_completeness	flye_contamination	flye_result
+G0075_i4	2000000		6	before		2035161	99.92	0.14	installed			2035161	1.018	3	0	3		0	99.92	0.14		flye	default	2035161	3	0	99.92	0.14	installed
+G0174_i2	2000000		6	before		2063523	99.97	0.29	installed			2063523	1.032	2	1	2		0	99.97	0.29		flye	default	2063523	2	1	99.97	0.29	installed
+V356_i4	1800000		6	before		1811713	99.79	0.13	installed			1811713	1.007	2	0	2		0	99.79	0.13		flye	default	1811713	2	0	99.79	0.13	installed
+G0416_i3	2000000		6	before		2025600	99.93	0.4	installed			2025600	1.013	5	0	5		5078	99.93	0.4		flye	default	2025600	5	0	99.93	0.4	installed
+G0349_i1	2000000		7	no		2047735	99.94	0.15				2047735	1.024	1	1	1	true	0	99.94	0.15		autocycler							
+G0354_i4	2000000		8	no		2003929	99.92	0.24				2003929	1.002	241	0	241	false	0	99.92	0.24	unitigs	autocycler							
+G0380_i2	2000000		7	no		1977648	99.82	0.21				1977648	0.989	1	1	1	true	0	99.82	0.21		autocycler							
+G0391_i2	2000000		6	before		246806	14.03	0.0	keep			246806	0.123	2	2	2	true	0	14.03	0.0		autocycler	default	2085169	11	0	99.96	1.22	not acceptable: contamination 1.22 > 1
+LL_i39	2000000		7	before		1917671	99.77	0.32	installed	3		1917671	0.959	44	0	44	false	0	99.77	0.32		autocycler							
+G0032_i2	2000000		8	before		2050018	99.93	0.15	installed	3		2050018	1.025	1	1	1	true	0	99.93	0.15		autocycler							
+G0065_i2	2000000		8	before		2123299	99.89	0.65	installed	3		2123299	1.062	2	2	2	true	0	99.89	0.65		autocycler							
+G0393_i1	2000000		7	before		1722507	86.21	0.02	keep			1722507	0.861	385	0	385	false	0	86.21	0.02	unitigs,completeness	autocycler	default	3647406	13	0	100.0	30.58	not acceptable: contamination 30.58 > 1
+G0333_i1	2000000		7	no		2104089	99.92	0.77				2104089	1.052	4	1	4	false	0	99.92	0.77		autocycler							
+G0361_i1	2000000		8	before		1953623	99.1	0.1	installed	5		1953623	0.977	15	0	15	false	0	99.1	0.1		autocycler							
+G0363_i4	2000000		8	no		2121568	99.89	0.65				2121568	1.061	1	1	1	true	0	99.89	0.65		autocycler							
+G0317_i1	2000000		6	before		2018135	99.82	0.41	installed	3		2018135	1.009	157	2	157	false	0	99.82	0.41	unitigs	autocycler							
+G0411_i1	2000000		8	no		2086368	99.95	0.13				2086368	1.043	2	2	2	true	0	99.95	0.13		autocycler							
+Helper_anaerob	5000000		8	no		5353610	100.0	0.77				5353610	1.071	3	3	3	true	0	100.0	0.77		autocycler							
+Helper_aerob	5000000		8	before		5352609	100.0	0.74	installed	3		5352609	1.071	157	4	157	false	35069	100.0	0.74	shared,unitigs	autocycler							
+T002_E_coli	5000000		8	no		4757693	100.0	0.03				4757693	0.952	2	2	2	true	0	100.0	0.03		autocycler							
+T112_E_coli	5000000		8	no		4756357	100.0	0.03				4756357	0.951	2	2	2	true	0	100.0	0.03		autocycler							
+T150_E_coli	5000000		7	no		3428735	100.0	0.15				3428735	0.686	1	1	1	true	0	100.0	0.15		autocycler							
+Copy_Cutter_Epi400	4500000		7	no		4565408	100.0	0.01				4565408	1.015	1	1	1	true	0	100.0	0.01		autocycler							
+ElectroMAX_St614	4500000		8	no		4646547	100.0	0.14				4646547	1.033	2	2	2	true	5412	100.0	0.14		autocycler							

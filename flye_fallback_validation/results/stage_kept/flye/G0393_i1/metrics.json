@@ -1,0 +1,16 @@
+{
+ "sample": "G0393_i1",
+ "status": "assembled",
+ "reason": "",
+ "run": "default",
+ "arguments": "",
+ "sha256": "bc15f5a4fe636a43b3813d7baab1a6b922f37fb9801afe20a8a149db8c87fe59",
+ "bases": 3647406,
+ "contigs": 13,
+ "circular": 0,
+ "longest": 1570755,
+ "command": "flye --nano-hq /ebio/abt3_scratch/jmarsh/software/science/recluster/asm_fb/fbkept/run/fastq_filtered/G0393_i1.fastq --threads 8",
+ "shared_pairs": 1,
+ "shared_bp": 7244,
+ "largest_shared": "6+9:7244"
+}

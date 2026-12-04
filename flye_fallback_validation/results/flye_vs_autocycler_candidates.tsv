@@ -1,0 +1,4 @@
+sample	autocycler_candidate	reference_bases	covered	covered_fraction	aligned_block	mismatches	insertions	deletions	differences_per_100kb
+G0174_i2	orig/c0.25_m3	2056122	2055840	0.99986	2062640	43	5	25	3.54
+V356_i4	nomini/c0.15_m2	1812469	1810223	0.99876	1811514	28	24	5	3.15
+G0391_i2	orig/c0.15_m3	1971385	1952964	0.99066	1968234	188	14	12	10.87

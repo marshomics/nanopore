@@ -1,0 +1,5 @@
+sample	variant	reference	ref_covered	ref_covered_fraction	aligned_block	mismatches	insertions	deletions	errors_per_100kb
+G0349_i1	all	Autocycler consensus 2047735 bp	2047117	0.9997	2047118	0	1	1	0.1
+G0349_i1	cov50	Autocycler consensus 2047735 bp	2045652	0.99898	2057979	15	2	1	0.87
+T002_E_coli	all	Autocycler consensus 4757693 bp	4757693	1.0	4757693	0	0	0	0.0
+T002_E_coli	cov50	Autocycler consensus 4757693 bp	4757693	1.0	4757693	0	0	0	0.0

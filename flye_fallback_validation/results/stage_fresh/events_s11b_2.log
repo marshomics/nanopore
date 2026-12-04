@@ -1,0 +1,17 @@
+2026-12-04T22:51:07Z [START] s11b_consensus_check 
+2026-12-04T22:51:43Z [OK] s11b_consensus_check consensus checks: 24 samples, CheckM2 needed for 0 consensus genomes
+2026-12-04T22:51:43Z [SKIP] s11b_consensus_check G0075_i4 (searched before: installed Flye assembly)
+2026-12-04T22:51:43Z [SKIP] s11b_consensus_check G0174_i2 (searched before: installed Flye assembly)
+2026-12-04T22:51:43Z [SKIP] s11b_consensus_check V356_i4 (searched before: installed Flye assembly)
+2026-12-04T22:51:43Z [SKIP] s11b_consensus_check G0416_i3 (searched before: installed Flye assembly)
+2026-12-04T22:51:43Z [SKIP] s11b_consensus_check G0391_i2 (searched before: keep)
+2026-12-04T22:51:43Z [SKIP] s11b_consensus_check G0393_i1 (searched before: keep)
+2026-12-04T22:51:43Z [OK] s11b_consensus_check consensus checks: no sample needs a lower cluster minimum
+2026-12-04T22:51:44Z [WARN] s11b_consensus_check G0354_i4: consensus has 241 unitigs (more than consensus_max_unitigs 100). See README, Consensus checks and the cluster minimum
+2026-12-04T22:51:44Z [WARN] s11b_consensus_check G0393_i1: consensus has 385 unitigs (more than consensus_max_unitigs 100). See README, Consensus checks and the cluster minimum
+2026-12-04T22:51:44Z [WARN] s11b_consensus_check G0393_i1: consensus is 86.21 % complete, 0.02 % contamination (CheckM2; below consensus_min_completeness 90); no lower --min_assemblies was acceptable (/ebio/abt3_scratch/jmarsh/software/science/recluster/asm_fb/fbfresh/run/min_search/G0393_i1/candidates.tsv); Flye: not acceptable: contamination 30.58 > 1
+2026-12-04T22:51:44Z [WARN] s11b_consensus_check G0317_i1: consensus has 157 unitigs (more than consensus_max_unitigs 100). See README, Consensus checks and the cluster minimum
+2026-12-04T22:51:44Z [WARN] s11b_consensus_check Helper_aerob: 35069 bp of the consensus are in more than one contig (3 pairs of contigs; largest 124+33: 21059 bp). See README, Consensus checks and the cluster minimum
+2026-12-04T22:51:44Z [WARN] s11b_consensus_check Helper_aerob: consensus has 157 unitigs (more than consensus_max_unitigs 100). See README, Consensus checks and the cluster minimum
+2026-12-04T22:51:44Z [OK] s11b_consensus_check consensus checks: 24 samples; 0 consensus genomes replaced (none); table /ebio/abt3_scratch/jmarsh/software/science/recluster/asm_fb/fbfresh/run/min_search/summary.tsv
+2026-12-04T22:51:44Z [DONE] s11b_consensus_check stage finished successfully

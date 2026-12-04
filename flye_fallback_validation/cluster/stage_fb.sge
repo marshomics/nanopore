@@ -1,0 +1,43 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -pe parallel 8
+#$ -l h_vmem=16G,h_rt=24:00:00
+# usage: qsub -o <log> stage_fb.sge <label> <tree dir> fresh|kept
+echo "running on: $(hostname) slots=$NSLOTS jobid=$JOB_ID"
+LABEL=$1; TREE=$2; MODE=$3
+A=/ebio/abt3_scratch/jmarsh/software/science/recluster/asm_fb
+W=/ebio/abt3_scratch/jmarsh/software/science/recluster
+NPY=/tmp/global2/jmarsh/code/conda_envs/nanopore/bin/python
+RUN=$A/$LABEL/run; E=$A/$LABEL/evidence
+bash $W/scripts/fingerprint2.sh before_$LABEL
+if [ "$MODE" = kept ]; then   # the reads are symlinks to the fresh test's copies
+    while [ ! -s $A/fbfresh/evidence/snap_before.tsv ]; do sleep 60; done
+fi
+t0=$(date +%s)
+$NPY $A/scripts/setup_stage.py $TREE $LABEL $MODE || exit 1
+echo "setup seconds $(( $(date +%s) - t0 ))"
+cp $RUN/submit_scripts/s11b_consensus_check.sh $RUN/submit_scripts/s12_collect.sh $E/
+run_stage() {  # script tag
+    local t=$(date +%s) n0
+    n0=$(wc -l < $RUN/pipeline.log)
+    bash $RUN/submit_scripts/$1.sh >> $RUN/stdout/$1.log 2>&1
+    echo "STAGE $1 $2 rc=$? seconds=$(( $(date +%s) - t ))"
+    tail -n +$((n0 + 1)) $RUN/pipeline.log > $E/events_$2.log
+}
+run_stage s11b_consensus_check s11b_1
+$NPY $A/scripts/verify_stage.py $LABEL after_s11b_1
+run_stage s11b_consensus_check s11b_2
+$NPY $A/scripts/verify_stage.py $LABEL after_s11b_2
+run_stage s12_collect s12
+$NPY $A/scripts/verify_stage.py $LABEL after_s12
+cp $RUN/min_search/summary.tsv $E/summary.tsv
+for S in $(ls $RUN/min_search); do
+  [ -d $RUN/min_search/$S/flye ] || continue
+  mkdir -p $E/flye/$S
+  cp $RUN/min_search/$S/decision.tsv $RUN/min_search/$S/flye/runs.tsv $RUN/min_search/$S/flye/metrics.json $E/flye/$S/ 2>/dev/null
+  cp $RUN/min_search/$S/flye/contig_names.tsv $RUN/min_search/$S/assembly_method.txt $E/flye/$S/ 2>/dev/null
+done
+bash $W/scripts/fingerprint2.sh after_$LABEL
+echo STAGE_TEST_DONE

@@ -1,0 +1,17 @@
+sample	variant	shared_pairs	shared_bp	largest_shared
+G0075_i4	all	0	0	
+G0075_i4	cov50	0	0	
+G0174_i2	all	0	0	
+G0174_i2	cov50	0	0	
+V356_i4	all	0	0	
+V356_i4	cov50	0	0	
+G0416_i3	all	1	5078	contig_1+contig_3:5078
+G0416_i3	cov50	0	0	
+G0391_i2	all	0	0	
+G0391_i2	cov50	0	0	
+G0393_i1	all	1	7244	contig_2+contig_4:7244
+G0393_i1	cov50	1	7243	contig_2+contig_4:7243
+G0349_i1	all	0	0	
+G0349_i1	cov50	1	12325	contig_1+contig_3:12325
+T002_E_coli	all	0	0	
+T002_E_coli	cov50	0	0	

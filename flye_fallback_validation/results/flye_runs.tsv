@@ -1,0 +1,17 @@
+sample	variant	args	rc	seconds	no_disjointigs	node
+G0075_i4	all		0	333	0	node607
+G0075_i4	cov50	--genome-size 2000000 --asm-coverage 50	0	315	0	node521
+G0174_i2	all		0	631	0	node519
+G0174_i2	cov50	--genome-size 2000000 --asm-coverage 50	0	586	0	node518
+G0349_i1	all		0	316	0	node524
+G0349_i1	cov50	--genome-size 2000000 --asm-coverage 50	0	263	0	node527
+G0391_i2	all		0	223	0	node518
+G0391_i2	cov50	--genome-size 2000000 --asm-coverage 50	0	121	0	node524
+G0393_i1	all		0	227	0	node527
+G0393_i1	cov50	--genome-size 2000000 --asm-coverage 50	0	344	0	node514
+G0416_i3	all		0	600	0	node524
+G0416_i3	cov50	--genome-size 2000000 --asm-coverage 50	0	681	0	node602
+T002_E_coli	all		0	875	0	node519
+T002_E_coli	cov50	--genome-size 5000000 --asm-coverage 50	0	772	0	node702
+V356_i4	all		0	591	0	node524
+V356_i4	cov50	--genome-size 1800000 --asm-coverage 50	0	800	0	node607

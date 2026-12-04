@@ -1,0 +1,27 @@
+2026-12-04T22:37:02Z [START] s12_collect 
+2026-12-04T22:37:02Z [OK] s12_collect G0075_i4 collected from /ebio/abt3_scratch/jmarsh/software/science/recluster/asm_fb/fbkept/run/autocycler/G0075_i4/consensus_assembly.fasta
+2026-12-04T22:37:02Z [OK] s12_collect G0174_i2 collected from /ebio/abt3_scratch/jmarsh/software/science/recluster/asm_fb/fbkept/run/autocycler/G0174_i2/consensus_assembly.fasta
+2026-12-04T22:37:02Z [OK] s12_collect V356_i4 collected from /ebio/abt3_scratch/jmarsh/software/science/recluster/asm_fb/fbkept/run/autocycler/V356_i4/consensus_assembly.fasta
+2026-12-04T22:37:02Z [OK] s12_collect G0416_i3 collected from /ebio/abt3_scratch/jmarsh/software/science/recluster/asm_fb/fbkept/run/autocycler/G0416_i3/consensus_assembly.fasta
+2026-12-04T22:37:03Z [SKIP] s12_collect G0349_i1 (already collected)
+2026-12-04T22:37:03Z [SKIP] s12_collect G0354_i4 (already collected)
+2026-12-04T22:37:03Z [SKIP] s12_collect G0380_i2 (already collected)
+2026-12-04T22:37:03Z [SKIP] s12_collect G0391_i2 (already collected)
+2026-12-04T22:37:04Z [WARN] s12_collect G0391_i2: consensus is 246806 bp in 2 contigs, 12.3 % of genome_length 2000000; Autocycler passed 2 of 353 clusters with min_assemblies 6 (automatic, 25 assemblies); longest failed clusters (median length, assemblies): 936632 bp in 1, 651395 bp in 1, 627579 bp in 1; s11b_consensus_check found no acceptable lower minimum (/ebio/abt3_scratch/jmarsh/software/science/recluster/asm_fb/fbkept/run/min_search/G0391_i2/candidates.tsv). See README, Consensus smaller than the genome
+2026-12-04T22:37:04Z [SKIP] s12_collect LL_i39 (already collected)
+2026-12-04T22:37:04Z [SKIP] s12_collect G0032_i2 (already collected)
+2026-12-04T22:37:04Z [SKIP] s12_collect G0065_i2 (already collected)
+2026-12-04T22:37:04Z [SKIP] s12_collect G0393_i1 (already collected)
+2026-12-04T22:37:04Z [SKIP] s12_collect G0333_i1 (already collected)
+2026-12-04T22:37:04Z [SKIP] s12_collect G0361_i1 (already collected)
+2026-12-04T22:37:04Z [SKIP] s12_collect G0363_i4 (already collected)
+2026-12-04T22:37:04Z [SKIP] s12_collect G0317_i1 (already collected)
+2026-12-04T22:37:04Z [SKIP] s12_collect G0411_i1 (already collected)
+2026-12-04T22:37:04Z [SKIP] s12_collect Helper_anaerob (already collected)
+2026-12-04T22:37:04Z [SKIP] s12_collect Helper_aerob (already collected)
+2026-12-04T22:37:04Z [SKIP] s12_collect T002_E_coli (already collected)
+2026-12-04T22:37:04Z [SKIP] s12_collect T112_E_coli (already collected)
+2026-12-04T22:37:05Z [SKIP] s12_collect T150_E_coli (already collected)
+2026-12-04T22:37:05Z [SKIP] s12_collect Copy_Cutter_Epi400 (already collected)
+2026-12-04T22:37:05Z [SKIP] s12_collect ElectroMAX_St614 (already collected)
+2026-12-04T22:37:05Z [DONE] s12_collect stage finished successfully

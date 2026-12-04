@@ -1,0 +1,55 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -pe parallel 8
+#$ -l h_vmem=16G,h_rt=24:00:00
+# usage: qsub -o <log> stage_fbkept.sge <tree dir>
+# The procedure of README "The Flye fallback" for a run made by 34de4bb, on a copy: s11b (Flye for the kept
+# samples; consensus/ collected, so acceptable assemblies are not installed), the README's move-aside block for the
+# samples its WARNs name, s11b again (installs without assembling again), s12, and s11b once more (changes nothing).
+echo "running on: $(hostname) slots=$NSLOTS jobid=$JOB_ID"
+TREE=$1; LABEL=fbkept
+A=/ebio/abt3_scratch/jmarsh/software/science/recluster/asm_fb
+W=/ebio/abt3_scratch/jmarsh/software/science/recluster
+NPY=/tmp/global2/jmarsh/code/conda_envs/nanopore/bin/python
+RUN=$A/$LABEL/run; E=$A/$LABEL/evidence
+bash $W/scripts/fingerprint2.sh before_$LABEL
+while [ ! -s $A/fbfresh/evidence/snap_before.tsv ]; do sleep 60; done   # the reads are symlinks to the fresh test's copies
+$NPY $A/scripts/setup_stage.py $TREE $LABEL kept || exit 1
+cp $RUN/submit_scripts/s11b_consensus_check.sh $RUN/submit_scripts/s12_collect.sh $E/
+run_stage() {  # script tag
+    local t=$(date +%s) n0
+    n0=$(wc -l < $RUN/pipeline.log)
+    bash $RUN/submit_scripts/$1.sh >> $RUN/stdout/$1.log 2>&1
+    echo "STAGE $1 $2 rc=$? seconds=$(( $(date +%s) - t ))"
+    tail -n +$((n0 + 1)) $RUN/pipeline.log > $E/events_$2.log
+}
+run_stage s11b_consensus_check s11b_1
+$NPY $A/scripts/verify_stage.py $LABEL after_s11b_1
+# the samples whose acceptable Flye assembly was not installed (named by s11b's WARN)
+SAMPLES=$(grep -o "\] s11b_consensus_check [^:]*: the Flye assembly .* would replace" $E/events_s11b_1.log | awk '{print $3}' | tr -d ':' | sort -u | tr '\n' ' ')
+echo "move aside: $SAMPLES"
+cd $RUN && A2=before_flye_$(date +%Y%m%d%H%M%S)
+for S in $SAMPLES; do
+  for d in consensus/$S.fasta mapping/$S meta_flye/$S bins/$S bakta/$S bakta/${S}_bin.* minor/$S phava/$S mijamp/$S; do
+    [ -e "$d" ] && mkdir -p "$A2/${d%/*}" && mv "$d" "$A2/${d%/*}/"
+  done
+done
+for d in gtdbtk checkm2 sv snv; do [ -e "$d" ] && mv "$d" "$A2/"; done
+find $A2 -type f | sort > $E/moved_aside.txt; cd $A
+run_stage s11b_consensus_check s11b_2
+$NPY $A/scripts/verify_stage.py $LABEL after_s11b_2
+run_stage s12_collect s12
+$NPY $A/scripts/verify_stage.py $LABEL after_s12
+run_stage s11b_consensus_check s11b_3
+$NPY $A/scripts/verify_stage.py $LABEL after_s11b_3
+cp $RUN/min_search/summary.tsv $E/summary.tsv
+for S in $(ls $RUN/min_search); do
+  [ -d $RUN/min_search/$S/flye ] || continue
+  mkdir -p $E/flye/$S
+  cp $RUN/min_search/$S/decision.tsv $RUN/min_search/$S/flye/runs.tsv $RUN/min_search/$S/flye/metrics.json $E/flye/$S/ 2>/dev/null
+  cp $RUN/min_search/$S/flye/contig_names.tsv $RUN/min_search/$S/assembly_method.txt $E/flye/$S/ 2>/dev/null
+done
+bash $W/scripts/fingerprint2.sh after_$LABEL
+echo STAGE_TEST_DONE

@@ -1,0 +1,16 @@
+{
+ "sample": "G0075_i4",
+ "status": "assembled",
+ "reason": "",
+ "run": "default",
+ "arguments": "",
+ "sha256": "8da872fd678077133b5fbad6e4922afd72bb1a1723012aa11ed7b2f8fb767304",
+ "bases": 2035161,
+ "contigs": 3,
+ "circular": 0,
+ "longest": 1248115,
+ "command": "flye --nano-hq /ebio/abt3_scratch/jmarsh/software/science/recluster/asm_fb/fbkept/run/fastq_filtered/G0075_i4.fastq --threads 8",
+ "shared_pairs": 0,
+ "shared_bp": 0,
+ "largest_shared": ""
+}

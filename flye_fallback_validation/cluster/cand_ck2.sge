@@ -1,0 +1,22 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -pe parallel 16
+#$ -l h_vmem=6G,h_rt=24:00:00
+# usage: qsub -o <log> cand_ck2.sge <batch> <samples,comma> [--extras]
+echo "running on: $(hostname) slots=$NSLOTS jobid=$JOB_ID"
+B=/ebio/abt3_scratch/jmarsh/software/science/recluster/asm_fb
+ENV=/ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env
+$ENV/bin/python -u $B/scripts/cand_prep.py --base $B --samples $2 --batch $1 --minimap2 $ENV/bin/minimap2 ${3:-} || exit 1
+CK=/tmp/global2/jmarsh/code/conda_envs/checkm2
+export PATH=$CK/bin:$PATH
+export CHECKM2DB=/ebio/abt3_scratch/jmarsh/checkm2/db/CheckM2_database/uniref100.KO.1.dmnd
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+mkdir -p /tmp/ck2_$JOB_ID && export TMPDIR=/tmp/ck2_$JOB_ID
+t0=$(date +%s)
+checkm2 predict --threads $NSLOTS --input $B/checkm2/cand_input_$1 --output-directory $B/checkm2/cand_output_$1 --force --extension fasta > $B/checkm2/cand_output_$1.log 2>&1
+echo "checkm2 rc=$? seconds=$(( $(date +%s) - t0 ))"
+rm -rf /tmp/ck2_$JOB_ID
+wc -l $B/checkm2/cand_output_$1/quality_report.tsv
+echo CK2_DONE

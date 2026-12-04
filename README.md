@@ -573,13 +573,26 @@ organism. In run 20250430_1510, G0317_i1's consensus was a 23 kb element and its
    files stay. When `consensus/<sample>.fasta` exists already (s12 collected it), nothing is replaced and a `WARN`
    says so; move the sample's outputs aside as in "Consensus smaller than the genome" and submit s09 to s21 to
    use it.
-6. Every consensus then gets its checks, each a `WARN`: more than `consensus_max_fraction` of `genome_length`
+6. With `min_search_flye_fallback: true` (the default), a searched sample for which no minimum is acceptable, or
+   there was none to try, gets a Flye assembly of all its filtered reads (`fastq_filtered/<sample>.fastq`;
+   `flye --nano-hq <reads> --threads <sge_pe_parallel>` in `conda_env_flye_meta`). When Flye stops with "No
+   disjointigs were assembled", it runs again with `--genome-size <genome_length> --asm-coverage 50` (Flye accepts
+   `--asm-coverage` only with `--genome-size`). CheckM2 assesses the assembly, and the rule of step 4 decides
+   (by default contamination at most 1 %, completeness at least 90 % and at least the default's plus 10). An acceptable
+   assembly replaces Autocycler's consensus files in `autocycler/<sample>/`, where s12 collects it: its contigs
+   by length as `>1 length=<n>` with Autocycler's `circular=true topology=circular` where Flye closed a circle,
+   Flye's graph as `consensus_assembly.gfa`, and `consensus_assembly_method: flye` in the yaml. Autocycler's
+   consensus files move to `min_search/<sample>/default/`; its clustering stays in `autocycler/<sample>/`, so
+   s09 and s10 keep it on later runs. As in step 5, nothing is replaced when `consensus/<sample>.fasta` exists
+   already. See "The Flye fallback" below.
+7. Every consensus then gets its checks, each a `WARN`: more than `consensus_max_fraction` of `genome_length`
    (1.25), at least `consensus_shared_warn_bp` (20,000) bases in more than one contig, more than
    `consensus_max_unitigs` (100) unitigs, and, where CheckM2 assessed it, completeness under
    `consensus_min_completeness` for a consensus of normal size (a small one gets s12's size `WARN`).
 
 `min_search/summary.tsv` has one row per sample (the checks, whether and why it was searched, the decision, the
-CheckM2 values before and after); `min_search/<sample>/candidates.tsv` one row per candidate, with its size,
+CheckM2 values before and after, `method` (`autocycler` or `flye`) and the Flye assembly's size, contigs, circular
+contigs, CheckM2 values and verdict); `min_search/<sample>/candidates.tsv` one row per candidate, with its size,
 contigs, unitigs, shared sequence, CheckM2 values and why it was or was not acceptable.
 
 On copies of run 20250430_1510 the stage searched 12 samples, replaced 6 consensus genomes and kept Autocycler's
@@ -617,7 +630,8 @@ G0317_i1: reads of at least 10000 bp cover genome_length 2000000 0.1-fold (read_
 ```
 
 The warning does not tell whether a lower minimum helps: the six isolates that `s11b_consensus_check` recovered
-had 0.1 to 8.8 times, the five it could not 0.3 to 0.8 times.
+had 0.1 to 8.8 times, the five it could not 0.3 to 0.8 times. Four of those five got a Flye assembly of all their
+reads instead (The Flye fallback, below).
 
 ### Why the minimum is chosen per sample
 
@@ -630,6 +644,97 @@ of 9 to 247 kb. A lower minimum is not better in general: at 2, 8 of these 11 ha
 (overlapping clusters, sequence twice). The minimum that works differs from sample to sample (2 to 3 for
 G0032_i2, only 5 for G0361_i1, none for five of them), so no single value can be set before a run; it has to be
 chosen from each sample's clustering, which is what the stage does.
+
+### The Flye fallback
+
+For five isolates of run 20250430_1510 no minimum is acceptable (G0075_i4, G0174_i2, V356_i4, G0416_i3,
+G0391_i2): their consensus is a 188 to 247 kb element, 12 to 14 % complete, while their Methanocatella bins are
+75 to 87 % complete (G0416_i3 26.8 %). Their reads of at least 10 kb cover the genome 0.3 to 0.8 times, and their
+assemblers split the chromosome in different places. What Autocycler can still change was tried on copies of
+their input assemblies (`flye_fallback_validation/README.md`; 24 to 30 builds per isolate and input set, every
+`autocycler cluster --cutoff` of 0.1, 0.15, 0.2, 0.25, 0.3 and 0.4 with every minimum from Autocycler's own down
+to 2, on the run's input and on s07 output without the 25-contig cap, without the partial miniasm assemblies, and
+both):
+
+- Without the cap or without miniasm, Autocycler's own consensus stays the same small element.
+- G0174_i2 is recovered by `--cutoff` 0.25 to 0.4 with minimum 3 (2,056,122 bp in 2 circular contigs, CheckM2
+  99.97/0.29). G0391_i2 is recovered only in part by `--cutoff` 0.15 with minimum 3 (93.91/0.40 in 78 contigs).
+  V356_i4 is recovered by minimum 2 at `--cutoff` 0.1 to 0.15, and only without miniasm or the cap (99.76/0.13 in
+  34 contigs).
+- No build of G0075_i4 or G0416_i3 is acceptable; the best were 93.40/1.54 and 92.24/3.09.
+- For G0393_i1 (whose consensus is 86.21 % complete, and whose culture holds a second organism) `--cutoff` 0.1 with
+  minimum 3 gives 2,147,577 bp in 75 contigs, 99.96/0.71: the methanogen alone.
+
+The search of minima does not try other cutoffs: that would take about six times its builds and CheckM2 runs, and
+for these six it would still leave G0075_i4, V356_i4 (with the run's input) and G0416_i3 without a genome.
+
+The stage on copies of the run (`flye --nano-hq` on all filtered reads, 3 to 15 minutes per isolate on 8 threads)
+gave:
+
+| sample | Autocycler's consensus (CheckM2) | Flye assembly of all reads | CheckM2 | fallback |
+|---|---|---|---|---|
+| G0075_i4 | 211,180 bp (12.70/0.00) | 2,035,161 bp in 3 contigs, longest 1,248,115 | 99.92/0.14 | installed |
+| G0174_i2 | 191,923 bp (12.09/0.00) | 2,063,523 bp in 2 contigs, 2,061,370 bp circular | 99.97/0.29 | installed |
+| V356_i4 | 206,552 bp (12.59/0.00) | 1,812,038 bp in 2 contigs, longest 1,605,983 | 99.79/0.13 | installed |
+| G0416_i3 | 187,576 bp (12.24/0.00) | 2,025,600 bp in 5 contigs, N50 818,794 | 99.93/0.40 | installed |
+| G0391_i2 | 246,806 bp (14.03/0.00) | 2,085,166 bp in 11 contigs, N50 427,904 | 99.96/1.22 | kept: contamination |
+| G0393_i1 | 1,722,507 bp in 385 unitigs (86.21/0.02) | 3,647,406 bp in 13 contigs, 1,455,834 bp of them the culture's second organism (UBA5409) | 100.00/30.58 | kept: contamination |
+
+None of these Flye runs stopped with "No disjointigs were assembled". Flye run again on the same reads gave
+assemblies within 0.5 % of these sizes (G0391_i2: 2,076,437 bp in 14 contigs) and the same CheckM2 values, also with
+`--asm-coverage 50` (which on the control G0349_i1 gave 2 contigs sharing 12 kb, 0.77 % contamination). On two
+complete isolates Flye agrees with Autocycler's consensus: T002_E_coli base for base (4,757,693 bp, 2 circular
+contigs), G0349_i1 with 2 indels in 2,047,735 bp, but as one linear contig where Autocycler's is circular.
+
+The files of the fallback are in `min_search/<sample>/flye/`: Flye's own results and log in `default/` (and
+`asm_coverage/` for a second run; Flye's intermediate folders, which hold alignments of all reads, are removed),
+`runs.tsv` (each Flye run: arguments, exit code, seconds, result), `metrics.json`, `contig_names.tsv` (the
+contigs' numbers and their names in Flye's assembly). `min_search/<sample>/decision.tsv` names the method and the
+Flye verdict (`flye_result`: `installed`, `not acceptable: <reason>`, `no assembly: <reason>`, `not installed:
+<reason>`); `min_search/<sample>/assembly_method.txt` records an installed Flye assembly (command, files, where
+Autocycler's consensus went). Events in `pipeline.log` (`<run>` is the output folder):
+
+```
+G0075_i4: Flye on all its reads (<run>/fastq_filtered/G0075_i4.fastq), 8 threads
+G0075_i4: Flye assembled 2035161 bp in 3 contigs (0 circular) in 319 s
+G0075_i4: the Flye assembly (2035161 bp in 3 contigs, 0 circular; CheckM2 99.92/0.14) replaces Autocycler's consensus (211180 bp, CheckM2 12.70/0.00; no acceptable candidate); Autocycler's consensus files are kept in <run>/min_search/G0075_i4/default
+G0391_i2: the Flye assembly (2085166 bp in 11 contigs, 0 circular; CheckM2 99.96/1.22) is not acceptable (contamination 1.22 > 1); Autocycler's consensus is kept (246806 bp, CheckM2 14.03/0.00). See README, Consensus checks and the cluster minimum
+```
+
+A Flye verdict is final: later runs neither search nor assemble such a sample again. An acceptable assembly that
+was not installed because `consensus/<sample>.fasta` existed is installed by the next run once that file is moved
+aside, without assembling again; a Flye that could not be started (environment, reads missing) is tried again.
+To start a sample over, move `min_search/<sample>` aside. In a culture of two organisms with enough reads Flye
+assembles both, and the rule rejects the assembly for its contamination (G0393_i1).
+
+#### A run made before the fallback
+
+Samples that an earlier version kept (`decision keep` in `min_search/<sample>/decision.tsv`) are not searched
+again: the next `s11b_consensus_check` gives them the Flye fallback directly. Their consensus was collected
+already, so the fallback first reports the acceptable assemblies (the `WARN` "... would replace Autocycler's
+consensus ..., but consensus/<sample>.fasta was already collected"); move aside what was made from those
+consensus genomes and submit `s11b_consensus_check` to `s21_mijamp`:
+
+```bash
+R=<output-dir>
+# 1. regenerate the scripts with this version (same generate_pipeline.py arguments), wait until no stage of the
+#    run is queued or running, then run the checks alone; Flye assembles the samples kept before
+cd $R/submit_scripts && qsub s11b_consensus_check.sh
+# 2. when it has finished: the samples whose Flye assembly would replace the consensus
+SAMPLES=$(grep "s11b_consensus_check .*: the Flye assembly .* would replace Autocycler's consensus" $R/pipeline.log | awk '{print $4}' | tr -d ':' | sort -u)
+echo $SAMPLES
+# 3. move aside what was made from their consensus (as in "Consensus smaller than the genome", but their
+#    autocycler/ and min_search/ folders stay)
+cd $R && A=before_flye_$(date +%Y%m%d%H%M%S)
+for S in $SAMPLES; do
+  for d in consensus/$S.fasta mapping/$S meta_flye/$S bins/$S bakta/$S bakta/${S}_bin.* minor/$S phava/$S mijamp/$S; do
+    [ -e "$d" ] && mkdir -p "$A/${d%/*}" && mv "$d" "$A/${d%/*}/"
+  done
+done
+for d in gtdbtk checkm2 sv snv; do [ -e "$d" ] && mv "$d" "$A/"; done
+# 4. submit s11b to s21: s11b installs the Flye assemblies (without assembling again), s12 collects them
+cd $R/submit_scripts && for s in s11b_consensus_check s12_collect s12b_polish s13_map_reads s14_meta_assemble s15_bin s16_classify s17_checkm2 s18_annotate s18b_sv s18c_snv s18d_minor s18e_phava s19_aggregate s20_report s21_mijamp; do [ -f $s.sh ] && qsub $s.sh; done
+```
 
 ### Validation
 
@@ -657,12 +762,29 @@ chosen from each sample's clustering, which is what the stage does.
   nothing changed, CheckM2 equal to each run's own values. The checks reported 3 consensus genomes in 272 to 440
   unitigs and 6 with 35 to 203 kb in more than one contig.
 - `min_search_validation/checks/test_min_search.py` tests the engine without Autocycler or CheckM2 (29 checks).
+- The Flye fallback (`flye_fallback_validation/README.md`): Autocycler's options and Flye on copies of the six
+  isolates (The Flye fallback, above), and the stage on copies of the 24 isolates' Autocycler folders and
+  filtered reads (8 slots, 67 minutes): CheckM2 for the 24 consensus genomes, 6 samples searched (5 by size,
+  G0393_i1 by completeness), 25 candidates built in 375 s and none acceptable, Flye for the six in 3,234 s,
+  CheckM2 for their assemblies, four of them installed (G0075_i4, G0174_i2, V356_i4, G0416_i3); the other 20
+  autocycler folders stayed byte for byte, and s12 collected the 24 consensus genomes as installed. Run again,
+  the stage searched nothing, ran neither CheckM2 nor Flye and changed nothing (38 s).
+- The same stage on the state 34de4bb left (its decisions, CheckM2 values and collected consensus genomes copied):
+  no new search; Flye for the six kept samples (2,848 s; the stage 2,946 s); the four acceptable assemblies not
+  installed, with the `WARN`; after the move-aside block of "A run made before the fallback" for those four, the
+  next run installed them without assembling again (30 s) and s12 collected them; run once more, nothing changed
+  (28 s).
+- `flye_fallback_validation/checks/test_flye_fallback.py` tests the fallback with stand-ins for Flye, Autocycler
+  and CheckM2 (35 checks): the retry after "No disjointigs were assembled", rejection by contamination, no
+  assembly, a failing Flye, a missing Flye, samples kept by an earlier version, a collected consensus, reruns,
+  the fallback switched off, and the rollback of a failed installation.
 
 ### Settings
 
 | key | default | meaning |
 |---|---|---|
 | `autocycler_min_search` | `true` | search lower minima where the consensus fails; `false`: the checks only |
+| `min_search_flye_fallback` | `true` | where no minimum is acceptable, a Flye assembly of all reads that passes the same rule replaces the consensus (`conda_env_flye_meta`); `false`: Autocycler's minima only |
 | `consensus_min_fraction` | 0.5 | a consensus under this fraction of `genome_length` is searched (and gets s12's `WARN`); 0 turns both off |
 | `consensus_min_completeness` | 90 | a consensus under this CheckM2 completeness is searched; a candidate needs at least this |
 | `min_search_max_contamination` | 1.0 | highest CheckM2 contamination of an acceptable candidate |
@@ -675,7 +797,9 @@ chosen from each sample's clustering, which is what the stage does.
 
 With the search on, the stage runs CheckM2 (`conda_env_checkm2`, `checkm2_db`, `checkm2_threads`) and takes the
 memory of `sge_h_vmem_gtdbtk`. In the retrospective sweep (2 slots per isolate) building all candidates of an
-isolate took 15 to 758 s (the most for Helper_aerob, 5 Mb, 6 candidates); CheckM2 comes on top.
+isolate took 15 to 758 s (the most for Helper_aerob, 5 Mb, 6 candidates); CheckM2 comes on top. The Flye fallback
+runs Flye on `sge_pe_parallel` threads, one sample after another: in the validation 2 to 15 minutes per isolate
+(2 Mb methanogens, a 5 Mb E. coli) on 8 threads and at most 5.7 GB of memory.
 
 ### Limits
 
@@ -692,7 +816,20 @@ isolate took 15 to 758 s (the most for Helper_aerob, 5 Mb, 6 candidates); CheckM
 - A chosen consensus can still be in many pieces (G0317_i1 and Helper_aerob: 157 unitigs); the checks report it.
 - Where no minimum works (five isolates of 20250430_1510), the reads were short: reads of at least 10 kb covered
   their genomes 0.3 to 0.8 times. Short reads alone do not decide it (G0317_i1 was recovered at 0.1 times), but
-  longer reads are what these samples need.
+  longer reads are what these samples need. The Flye fallback recovered four of the five.
+- A Flye assembly comes from one assembler, not from the agreement of several. On the complete isolates
+  T002_E_coli and G0349_i1 it differs from Autocycler's consensus by nothing and by 2 indels; on G0174_i2, V356_i4 and
+  G0391_i2 it differs from the acceptable Autocycler builds of the option sweep by 3.15 to 10.87 per 100 kb, and
+  which of the two is right there is not known. `polish_enabled` (s12b) polishes it like any consensus.
+- The fallback applies the rule of the candidates unchanged. G0391_i2's Flye assembly is 99.96 % complete but has
+  1.22 % contamination, so the sample keeps its 14 % consensus; the 11 consensus genomes of the same species in
+  this run that are at least 99 % complete have 0.10 to 0.77 %, and no contig of that assembly shares 5 kb or more
+  with another. A Flye assembly of a culture of two organisms holds both (G0393_i1: 1.46 Mb of the second
+  organism, 30.58 % contamination) and is rejected; restricted to its contigs of at least half the depth of its
+  longest contig it would be 99.96/0.71. Neither is part of the rule (`flye_fallback_validation/README.md`).
+- After a Flye assembly is installed, Autocycler's clustering of the sample is still in `autocycler/<sample>/`;
+  readers of that clustering (the plasmid split of `s19_aggregate`) do not know that the consensus is Flye's.
+  `method` in `min_search/summary.tsv` and `consensus_assembly_method: flye` in the yaml say so.
 
 ## Consensus smaller than the genome
 

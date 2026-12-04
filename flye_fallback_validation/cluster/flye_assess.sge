@@ -1,0 +1,27 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -o /ebio/abt3_scratch/jmarsh/software/science/recluster/asm_fb/logs/flye_assess.log
+#$ -pe parallel 16
+#$ -l h_vmem=6G,h_rt=06:00:00
+echo "running on: $(hostname) slots=$NSLOTS jobid=$JOB_ID"
+set -u
+R=/ebio/abt3_scratch/<user>/output/20250430_1510
+B=/ebio/abt3_scratch/jmarsh/software/science/recluster/asm_fb
+ENV=/ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env
+mkdir -p $B/data/T002_E_coli $B/assess
+cp $R/consensus/T002_E_coli.fasta $B/data/T002_E_coli/consensus.fasta
+$ENV/bin/python -u $B/scripts/flye_assess.py $B $ENV/bin/minimap2 $B/assess
+rm -rf $B/checkm2/flye_input; mkdir -p $B/checkm2/flye_input
+for S in G0075_i4 G0174_i2 V356_i4 G0416_i3 G0391_i2 G0393_i1 G0349_i1 T002_E_coli; do for V in all cov50; do
+  [ -s $B/flye/$S/$V/assembly.fasta ] && ln -s $B/flye/$S/$V/assembly.fasta $B/checkm2/flye_input/${S}__flye_$V.fasta
+done; done
+export CHECKM2DB=/ebio/abt3_scratch/jmarsh/checkm2/db/CheckM2_database/uniref100.KO.1.dmnd
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+mkdir -p /tmp/ck2_$JOB_ID && export TMPDIR=/tmp/ck2_$JOB_ID
+/tmp/global2/jmarsh/code/conda_envs/checkm2/bin/checkm2 predict --threads $NSLOTS --input $B/checkm2/flye_input --output-directory $B/checkm2/flye_output --force --extension fasta > $B/checkm2/flye_output.log 2>&1
+echo "checkm2 rc=$?"
+rm -rf /tmp/ck2_$JOB_ID
+cut -f1-3 $B/checkm2/flye_output/quality_report.tsv
+echo ASSESS_DONE

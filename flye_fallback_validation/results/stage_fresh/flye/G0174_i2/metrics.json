@@ -1,0 +1,16 @@
+{
+ "sample": "G0174_i2",
+ "status": "assembled",
+ "reason": "",
+ "run": "default",
+ "arguments": "",
+ "sha256": "626bb0b442bed8c5f6b01960eeb7aa44c318b9929db9c8235ac23a09801fe52f",
+ "bases": 2063523,
+ "contigs": 2,
+ "circular": 1,
+ "longest": 2061370,
+ "command": "flye --nano-hq /ebio/abt3_scratch/jmarsh/software/science/recluster/asm_fb/fbfresh/run/fastq_filtered/G0174_i2.fastq --threads 8",
+ "shared_pairs": 0,
+ "shared_bp": 0,
+ "largest_shared": ""
+}

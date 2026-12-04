@@ -1,0 +1,16 @@
+{
+ "sample": "V356_i4",
+ "status": "assembled",
+ "reason": "",
+ "run": "default",
+ "arguments": "",
+ "sha256": "76c81c3ac72aa633d06ba74cc625c0583f193f99867d140b6d30e92f9006ec76",
+ "bases": 1811713,
+ "contigs": 2,
+ "circular": 0,
+ "longest": 1605658,
+ "command": "flye --nano-hq /ebio/abt3_scratch/jmarsh/software/science/recluster/asm_fb/fbkept/run/fastq_filtered/V356_i4.fastq --threads 8",
+ "shared_pairs": 0,
+ "shared_bp": 0,
+ "largest_shared": ""
+}

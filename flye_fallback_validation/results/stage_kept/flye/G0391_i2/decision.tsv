@@ -1,0 +1,5 @@
+decision	keep
+reason	no acceptable candidate
+flye	Flye assembly (2085169 bp in 11 contigs, 0 circular; CheckM2 99.96/1.22)
+flye_result	not acceptable: contamination 1.22 > 1
+default	246806 bp, CheckM2 14.03/0.00

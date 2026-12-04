@@ -1,0 +1,20 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -pe parallel 16
+#$ -l h_vmem=6G,h_rt=12:00:00
+# usage: qsub -o <log> ck2.sge <input_dir> <output_dir>
+echo "running on: $(hostname) slots=$NSLOTS jobid=$JOB_ID"
+IN=$1; OUT=$2
+CK=/tmp/global2/jmarsh/code/conda_envs/checkm2
+export PATH=$CK/bin:$PATH
+export CHECKM2DB=/ebio/abt3_scratch/jmarsh/checkm2/db/CheckM2_database/uniref100.KO.1.dmnd
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+mkdir -p /tmp/ck2_$JOB_ID && export TMPDIR=/tmp/ck2_$JOB_ID
+echo "inputs: $(ls $IN | wc -l)"
+checkm2 predict --threads $NSLOTS --input $IN --output-directory $OUT --force --extension fasta > $OUT.log 2>&1
+echo "checkm2 rc=$?"
+rm -rf /tmp/ck2_$JOB_ID
+wc -l $OUT/quality_report.tsv
+echo CK2_DONE

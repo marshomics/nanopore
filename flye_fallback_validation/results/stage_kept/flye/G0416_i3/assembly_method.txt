@@ -1,0 +1,5 @@
+method	flye
+command	flye --nano-hq /ebio/abt3_scratch/jmarsh/software/science/recluster/asm_fb/fbkept/run/fastq_filtered/G0416_i3.fastq --threads 8
+assembly	/ebio/abt3_scratch/jmarsh/software/science/recluster/asm_fb/fbkept/run/autocycler/G0416_i3/consensus_assembly.fasta
+contig_names	/ebio/abt3_scratch/jmarsh/software/science/recluster/asm_fb/fbkept/run/min_search/G0416_i3/flye/contig_names.tsv
+autocycler_consensus	/ebio/abt3_scratch/jmarsh/software/science/recluster/asm_fb/fbkept/run/min_search/G0416_i3/default

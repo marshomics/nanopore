@@ -1,0 +1,17 @@
+Name	Completeness	Contamination	Completeness_Model_Used	Translation_Table_Used	Coding_Density	Contig_N50	Average_Gene_Length	Genome_Size	GC_Content	Total_Coding_Sequences	Total_Contigs	Max_Contig_Length	Additional_Notes
+G0075_i4__flye_all	99.92	0.14	Neural Network (Specific Model)	11	0.897	1248115	330.89087947882734	2035161	0.3	1842	3	1248115	None
+G0075_i4__flye_cov50	99.92	0.14	Neural Network (Specific Model)	11	0.898	1248114	330.8832790445168	2033776	0.3	1842	3	1248114	None
+G0174_i2__flye_all	99.97	0.29	Neural Network (Specific Model)	11	0.902	2061277	329.59501061571126	2063414	0.3	1884	2	2061277	None
+G0174_i2__flye_cov50	99.97	0.29	Neural Network (Specific Model)	11	0.902	2061254	329.4525198938992	2063391	0.3	1885	2	2061254	None
+G0349_i1__flye_all	99.92	0.33	Neural Network (Specific Model)	11	0.9	2047117	334.9182561307902	2047117	0.3	1835	1	2047117	None
+G0349_i1__flye_cov50	99.93	0.77	Neural Network (Specific Model)	11	0.9	2044995	333.7856371490281	2058792	0.3	1852	2	2044995	None
+G0391_i2__flye_all	99.96	1.22	Neural Network (Specific Model)	11	0.903	429598	332.4896331738437	2076437	0.3	1881	14	668280	None
+G0391_i2__flye_cov50	99.96	1.22	Neural Network (Specific Model)	11	0.899	217690	330.2984680401479	2084363	0.3	1893	13	333028	None
+G0393_i1__flye_all	100.0	30.58	Neural Network (Specific Model)	11	0.91	1111191	328.31486966824644	3647406	0.31	3376	13	1570755	None
+G0393_i1__flye_cov50	100.0	30.58	Neural Network (Specific Model)	11	0.91	1111193	328.61499703615885	3647944	0.31	3374	11	1570755	None
+G0416_i3__flye_all	99.93	0.4	Neural Network (Specific Model)	11	0.9	818794	330.61684782608694	2025600	0.3	1840	5	846136	None
+G0416_i3__flye_cov50	99.93	0.4	Neural Network (Specific Model)	11	0.899	818798	330.7923913043478	2028647	0.3	1840	5	846134	None
+T002_E_coli__flye_all	100.0	0.03	Neural Network (Specific Model)	11	0.877	4630457	318.61188571428573	4757693	0.51	4375	2	4630457	None
+T002_E_coli__flye_cov50	100.0	0.03	Neural Network (Specific Model)	11	0.877	4630457	318.63625971650663	4757693	0.51	4374	2	4630457	None
+V356_i4__flye_all	99.79	0.13	Neural Network (Specific Model)	11	0.892	1605983	305.90187180941575	1812038	0.31	1763	2	1605983	None
+V356_i4__flye_cov50	99.79	0.13	Neural Network (Specific Model)	11	0.891	1605982	306.23068181818184	1812037	0.31	1760	2	1605982	None

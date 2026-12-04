@@ -1,0 +1,25 @@
+sample	autocycler_folder	consensus_replaced	clustering_moved	decision	method	flye_result	collected_equals_autocycler
+G0075_i4	unchanged	False	False	not installed	flye	not installed: consensus/G0075_i4.fasta was already collected	yes
+G0174_i2	unchanged	False	False	not installed	flye	not installed: consensus/G0174_i2.fasta was already collected	yes
+V356_i4	unchanged	False	False	not installed	flye	not installed: consensus/V356_i4.fasta was already collected	yes
+G0416_i3	unchanged	False	False	not installed	flye	not installed: consensus/G0416_i3.fasta was already collected	yes
+G0349_i1	unchanged	False	False				yes
+G0354_i4	unchanged	False	False				yes
+G0380_i2	unchanged	False	False				yes
+G0391_i2	unchanged	False	False	keep		not acceptable: contamination 1.22 > 1	yes
+LL_i39	unchanged	False	False	installed			yes
+G0032_i2	unchanged	False	False	installed			yes
+G0065_i2	unchanged	False	False	installed			yes
+G0393_i1	unchanged	False	False	keep		not acceptable: contamination 30.58 > 1	yes
+G0333_i1	unchanged	False	False				yes
+G0361_i1	unchanged	False	False	installed			yes
+G0363_i4	unchanged	False	False				yes
+G0317_i1	unchanged	False	False	installed			yes
+G0411_i1	unchanged	False	False				yes
+Helper_anaerob	unchanged	False	False				yes
+Helper_aerob	unchanged	False	False	installed			yes
+T002_E_coli	unchanged	False	False				yes
+T112_E_coli	unchanged	False	False				yes
+T150_E_coli	unchanged	False	False				yes
+Copy_Cutter_Epi400	unchanged	False	False				yes
+ElectroMAX_St614	unchanged	False	False				yes

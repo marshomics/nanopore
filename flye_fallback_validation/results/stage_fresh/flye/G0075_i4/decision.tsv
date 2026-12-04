@@ -1,0 +1,6 @@
+decision	installed
+method	flye
+reason	no acceptable candidate
+flye	Flye assembly (2035161 bp in 3 contigs, 0 circular; CheckM2 99.92/0.14)
+flye_result	installed
+default	211180 bp, CheckM2 12.70/0.00

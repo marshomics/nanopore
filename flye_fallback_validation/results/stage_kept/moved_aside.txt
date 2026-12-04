@@ -1,0 +1,4 @@
+before_flye_20261204233627/consensus/G0075_i4.fasta
+before_flye_20261204233627/consensus/G0174_i2.fasta
+before_flye_20261204233627/consensus/G0416_i3.fasta
+before_flye_20261204233627/consensus/V356_i4.fasta

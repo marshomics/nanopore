@@ -1,0 +1,20 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -o /ebio/abt3_scratch/jmarsh/software/science/recluster/asm_fb/logs/alt_check.log
+#$ -pe parallel 8
+#$ -l h_vmem=8G,h_rt=04:00:00
+echo "running on: $(hostname) slots=$NSLOTS jobid=$JOB_ID"
+B=/ebio/abt3_scratch/jmarsh/software/science/recluster/asm_fb
+ENV=/ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env
+$ENV/bin/python -u $B/scripts/alt_check.py $B $ENV/bin/minimap2 || exit 1
+CK=/tmp/global2/jmarsh/code/conda_envs/checkm2
+export PATH=$CK/bin:$PATH CHECKM2DB=/ebio/abt3_scratch/jmarsh/checkm2/db/CheckM2_database/uniref100.KO.1.dmnd
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+mkdir -p /tmp/ck2_$JOB_ID && export TMPDIR=/tmp/ck2_$JOB_ID
+checkm2 predict --threads $NSLOTS --input $B/checkm2/alt_input --output-directory $B/checkm2/alt_output --force --extension fasta > $B/checkm2/alt_output.log 2>&1
+echo "checkm2 rc=$?"
+rm -rf /tmp/ck2_$JOB_ID
+cut -f1-3 $B/checkm2/alt_output/quality_report.tsv
+echo ALT_DONE

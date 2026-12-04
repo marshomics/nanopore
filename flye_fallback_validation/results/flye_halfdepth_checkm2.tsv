@@ -1,0 +1,4 @@
+Name	Completeness	Contamination	Completeness_Model_Used	Translation_Table_Used	Coding_Density	Contig_N50	Average_Gene_Length	Genome_Size	GC_Content	Total_Coding_Sequences	Total_Contigs	Max_Contig_Length	Additional_Notes
+G0391_i2__flye_all__halfdepth	99.96	1.22	Neural Network (Specific Model)	11	0.902	429598	329.524494142705	2055712	0.3	1878	13	668280	None
+G0393_i1__flye_all__halfdepth	99.96	0.71	Neural Network (Specific Model)	11	0.9	1570755	319.61290322580646	2176095	0.3	2046	5	1570755	None
+G0393_i1__flye_cov50__halfdepth	99.96	0.71	Neural Network (Specific Model)	11	0.9	1570755	319.6568914956012	2176093	0.3	2046	5	1570755	None

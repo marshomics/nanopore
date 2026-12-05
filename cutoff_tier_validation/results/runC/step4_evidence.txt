@@ -1,0 +1,103 @@
+== stages (START, DONE, FAIL) and WARN counts
+s11b_consensus_check	2026-12-05T06:39:41Z	2026-12-05T06:40:37Z	WARN 4	FAIL 0
+s12_collect	2026-12-05T06:40:41Z	2026-12-05T06:40:42Z	WARN 0	FAIL 0
+s13_map_reads	2026-12-05T06:41:43Z	2026-12-05T06:44:28Z	WARN 0	FAIL 0
+s14_meta_assemble	2026-12-05T06:44:43Z	2026-12-05T06:46:39Z	WARN 0	FAIL 0
+s15_bin	2026-12-05T06:46:43Z	2026-12-05T06:46:49Z	WARN 0	FAIL 0
+s16_classify	2026-12-05T07:40:41Z	2026-12-05T07:53:20Z	WARN 0	FAIL 0
+s17_checkm2	2026-12-05T07:40:42Z	2026-12-05T07:40:42Z	WARN 0	FAIL 0
+s18_annotate	2026-12-05T07:53:41Z	2026-12-05T08:29:27Z	WARN 3	FAIL 0
+s18b_sv	2026-12-05T08:29:42Z	2026-12-05T08:51:16Z	WARN 0	FAIL 0
+s18c_snv	2026-12-05T08:29:42Z	2026-12-05T10:07:57Z	WARN 0	FAIL 0
+s18d_minor	2026-12-05T08:29:42Z	2026-12-05T08:33:02Z	WARN 0	FAIL 0
+s18e_phava	2026-12-05T08:29:42Z	2026-12-05T08:39:16Z	WARN 0	FAIL 0
+s19_aggregate	2026-12-05T10:08:44Z	2026-12-05T10:10:35Z	WARN 0	FAIL 0
+s20_report	2026-12-05T10:10:45Z	2026-12-05T10:11:13Z	WARN 0	FAIL 0
+s21_mijamp	2026-12-05T10:11:41Z	2026-12-05T10:17:28Z	WARN 0	FAIL 0
+== the six: collected = installed; size; CheckM2 (s17); GTDB-Tk; reads mapped; bins; annotation
+G0075_i4	installed=collected:yes	2035161 bp	3 contigs	CheckM2 99.92/0.14	g__Methanobrevibacter_A;s__Methanobrevibacter_A smithii_A	mapped: 213661 + 0 mapped (98.99% : N/A)	bins 0	annotation G0075_i4.gff
+   minor/G0075_i4: 5 files
+   phava/G0075_i4: 10 files
+   mijamp/G0075_i4: 4 files
+G0174_i2	installed=collected:yes	2056122 bp	2 contigs	CheckM2 99.97/0.29	g__Methanobrevibacter_A;s__Methanobrevibacter_A smithii_A	mapped: 391468 + 0 mapped (99.49% : N/A)	bins 0	annotation G0174_i2.gff
+   minor/G0174_i2: 5 files
+   phava/G0174_i2: 10 files
+   mijamp/G0174_i2: 4 files
+V356_i4	installed=collected:yes	1812038 bp	2 contigs	CheckM2 99.79/0.13	g__Methanobrevibacter_A;s__Methanobrevibacter_A smithii	mapped: 358879 + 0 mapped (95.18% : N/A)	bins 1	annotation V356_i4.gff
+   V356_i4_bin.1	77.57/2.8	g__UBA5409;s__
+   minor/V356_i4: 5 files
+   phava/V356_i4: 10 files
+   mijamp/V356_i4: 4 files
+G0416_i3	installed=collected:yes	2025600 bp	5 contigs	CheckM2 99.93/0.4	g__Methanobrevibacter_A;s__Methanobrevibacter_A smithii_A	mapped: 500793 + 0 mapped (97.76% : N/A)	bins 1	annotation G0416_i3.gff
+   G0416_i3_bin.1	39.12/0.1	g__UBA5409;s__
+   minor/G0416_i3: 5 files
+   phava/G0416_i3: 10 files
+   mijamp/G0416_i3: 4 files
+G0391_i2	installed=collected:yes	2076411 bp	14 contigs	CheckM2 99.96/1.22	g__Methanobrevibacter_A;s__Methanobrevibacter_A smithii_A	mapped: 183705 + 0 mapped (99.74% : N/A)	bins 0	annotation G0391_i2.gff
+   minor/G0391_i2: 5 files
+   phava/G0391_i2: 10 files
+   mijamp/G0391_i2: 4 files
+G0393_i1	installed=collected:yes	2147577 bp	75 contigs	CheckM2 99.96/0.71	g__Methanobrevibacter_A;s__Methanobrevibacter_A smithii_A	mapped: 144129 + 0 mapped (84.24% : N/A)	bins 1	annotation G0393_i1.gff
+   G0393_i1_bin.1	97.74/0.09	g__UBA5409;s__
+   minor/G0393_i1: 5 files
+   phava/G0393_i1: 10 files
+   mijamp/G0393_i1: 4 files
+== s19: metrics.tsv assembly_method and plasmid split
+G0075_i4 flye plasmids=0 plassembler_clusters=0 99.92
+G0174_i2 autocycler plasmids=0 plassembler_clusters=0 99.97
+V356_i4 flye plasmids=0 plassembler_clusters=0 99.79
+G0416_i3 flye plasmids=0 plassembler_clusters=0 99.93
+G0349_i1 autocycler plasmids=0 plassembler_clusters=0 99.94
+G0354_i4 autocycler plasmids=240 plassembler_clusters=1 99.92
+G0380_i2 autocycler plasmids=0 plassembler_clusters=0 99.82
+G0391_i2 flye plasmids=0 plassembler_clusters=0 99.96
+LL_i39 autocycler plasmids=43 plassembler_clusters=1 99.77
+G0032_i2 autocycler plasmids=0 plassembler_clusters=0 99.93
+G0065_i2 autocycler plasmids=1 plassembler_clusters=1 99.89
+G0393_i1 autocycler plasmids=0 plassembler_clusters=0 99.96
+G0333_i1 autocycler plasmids=3 plassembler_clusters=1 99.92
+G0361_i1 autocycler plasmids=0 plassembler_clusters=0 99.1
+G0363_i4 autocycler plasmids=0 plassembler_clusters=0 99.89
+G0317_i1 autocycler plasmids=0 plassembler_clusters=0 99.82
+G0411_i1 autocycler plasmids=1 plassembler_clusters=1 99.95
+Helper_anaerob autocycler plasmids=2 plassembler_clusters=2 100.0
+Helper_aerob autocycler plasmids=156 plassembler_clusters=5 100.0
+T002_E_coli autocycler plasmids=1 plassembler_clusters=1 100.0
+T112_E_coli autocycler plasmids=1 plassembler_clusters=1 100.0
+T150_E_coli autocycler plasmids=0 plassembler_clusters=0 100.0
+Copy_Cutter_Epi400 autocycler plasmids=0 plassembler_clusters=0 100.0
+ElectroMAX_St614 autocycler plasmids=1 plassembler_clusters=1 100.0
+consensus_bin_notes.tsv rows: 0
+== the other 18: per-sample outputs left as they were (path, size, mtime against before step 1)
+consensus	18 files	unchanged
+mapping	108 files	unchanged
+meta_flye	381 files	unchanged
+bins	61 files	unchanged
+bakta	535 files	unchanged
+minor	90 files	unchanged
+phava	180 files	unchanged
+mijamp	72 files	unchanged
+autocycler	10341 files	unchanged
+== report
+95104
+14
+check_report rc=0
+PASS  polish: polishing table present when s12b_polish is enabled and has results
+
+333 of 333 checks passed
+assembly	samples with a Flye assembly installed by s11b	['G0075_i4', 'G0391_i2', 'G0416_i3', 'V356_i4']	['G0075_i4', 'G0391_i2', 'G0416_i3', 'V356_i4']	PASS
+assembly	G0075_i4: method in report_assembly.tsv = consensus_assembly.yaml	flye	flye	PASS
+assembly	G0075_i4: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml	flye	flye	PASS
+assembly	G0075_i4: Flye assembly not split into chromosome and plasmids (s19)	0	0	PASS
+assembly	V356_i4: method in report_assembly.tsv = consensus_assembly.yaml	flye	flye	PASS
+assembly	V356_i4: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml	flye	flye	PASS
+assembly	V356_i4: Flye assembly not split into chromosome and plasmids (s19)	0	0	PASS
+assembly	G0416_i3: method in report_assembly.tsv = consensus_assembly.yaml	flye	flye	PASS
+assembly	G0416_i3: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml	flye	flye	PASS
+assembly	G0416_i3: Flye assembly not split into chromosome and plasmids (s19)	0	0	PASS
+assembly	G0391_i2: method in report_assembly.tsv = consensus_assembly.yaml	flye	flye	PASS
+assembly	G0391_i2: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml	flye	flye	PASS
+assembly	G0391_i2: Flye assembly not split into chromosome and plasmids (s19)	0	0	PASS
+== fingerprint of the colleague's run
+FP rel_after_chain files: 38414 sha256: efa6a274bf87ee0b
+FP rel_after_chain jmarsh-owned in the run and software: 0

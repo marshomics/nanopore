@@ -1,0 +1,30 @@
+ok   64 assessed candidates of 13 isolates
+ok   choose() gives the evaluated minima (6 installed, 7 kept)
+ok   with tolerance 0.5, G0065_i2 gets 2 (the reason for tolerance 1.0)
+ok   Helper_aerob m2 rejected for contamination, m5 for completeness
+ok   phases exit 0
+ok   CheckM2 asked for the 6 consensus genomes without an explicit minimum
+ok   searched: A, D, E by size; F by completeness; not B, C, H
+ok   candidates 5..2 for each searched sample (automatic minimum 6 from 24 assemblies)
+ok   CheckM2 asked for the 14 built candidates with a new consensus
+ok   A: m3 installed (resolved, within tolerance of m4)
+ok   A: autocycler/A holds the m3 consensus, stamp 3, chosen 3
+ok   A: Autocycler's own clustering and consensus kept in min_search/A/default
+ok   A: clustering of the other candidates removed, their consensus kept
+ok   D: kept (m4 contamination 4, m2 12, m5 30 % complete, m3 no consensus)
+ok   D: autocycler/D unchanged
+ok   E: m5 chosen (resolved, same score, highest minimum) but not installed (consensus/E.fasta exists)
+ok   F: m4 installed (m3 contamination 3 %)
+ok   B, C, H unchanged
+ok   WARN: D kept, E not installed, H too large and in 150 unitigs
+ok   SKIP for the explicit minimum of C
+ok   summary.tsv: A and F installed with their candidates' CheckM2 values
+ok   rerun: no new CheckM2 for consensus genomes (values kept by sha256)
+ok   rerun: SKIP for A, D, F; E searched again (still collected, still not installed)
+ok   rerun: autocycler folders unchanged
+ok   E installed once consensus/E.fasta is moved aside
+ok   install refuses an incomplete candidate and moves nothing
+ok   install rolls back a failure half-way
+ok   shared sequence: 25 kb shared by two contigs is found (pair 1+2)
+ok   shared sequence: none in the negative control
+PASS 29 checks

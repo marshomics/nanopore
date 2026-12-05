@@ -1,0 +1,13 @@
+START 2026-12-05T04:51:41Z node526
+FP rel_before_copy files: 38414 sha256: efa6a274bf87ee0b
+FP rel_before_copy jmarsh-owned in the run and software: 0
+rsync rc=0 2026-12-05T04:57:07Z
+symlinks: 149, re-pointed into the copy: 147
+symlinks still pointing into the run: 0
+symlinks pointing elsewhere outside the copy: 2
+<test>/runC/gtdbtk/output/gtdbtk.ar53.summary.tsv -> classify/gtdbtk.ar53.summary.tsv
+<test>/runC/gtdbtk/output/gtdbtk.bac120.summary.tsv -> classify/gtdbtk.bac120.summary.tsv
+copy MB: 130922
+FP rel_after_copy files: 38414 sha256: efa6a274bf87ee0b
+FP rel_after_copy jmarsh-owned in the run and software: 0
+END 2026-12-05T04:57:22Z

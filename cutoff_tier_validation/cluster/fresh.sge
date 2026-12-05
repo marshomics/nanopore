@@ -1,0 +1,29 @@
+#!/bin/bash
+# s07-s12 on copies of 9 isolates' s06 assemblies (plassembler_filter_validation/rerun_arm.sh plus the filtered reads)
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -N rel_fresh
+#$ -o /ebio/abt3_scratch/jmarsh/software/science/recluster/release/logs/fresh.log
+#$ -pe parallel 8
+#$ -l h_vmem=16G,h_rt=48:0:0
+set -u
+REL=/ebio/abt3_scratch/jmarsh/software/science/recluster/release
+SRC=/ebio/abt3_scratch/<user>/output/20250430_1510
+ARM=$REL/fresh
+SAMPLES="G0075_i4 G0174_i2 V356_i4 G0416_i3 G0391_i2 G0393_i1 G0361_i1 G0349_i1 T002_E_coli"
+echo "START $(date -u +%FT%TZ) $(hostname)"
+mkdir -p $ARM
+head -1 $REL/ss_jk.tsv > $ARM/ss.tsv
+for S in $SAMPLES; do awk -F'\t' -v s=$S '$2 == s' $REL/ss_jk.tsv >> $ARM/ss.tsv; done
+echo "samplesheet rows: $(($(wc -l < $ARM/ss.tsv) - 1))"
+# the arm: generation, s06 output and CheckM2 cache copied, s07-s11b with bash (plassembler_filter_validation/rerun_arm.sh)
+# plus the filtered reads, which the fallback's Flye needs; the arm script is run from the tree, unchanged
+mkdir -p $ARM/pre && cp $REL/tree/plassembler_filter_validation/rerun_arm.sh $ARM/pre/
+sed 's#^for s in s07_organize#mkdir -p "$RUN/fastq_filtered"; for S in $(tail -n +2 "$SS" | cut -f2); do cp -p "$SRC/fastq_filtered/$S.fastq" "$RUN/fastq_filtered/"; done; echo "READS $(ls "$RUN/fastq_filtered" | wc -l)"\nfor s in s07_organize#' $ARM/pre/rerun_arm.sh > $ARM/pre/arm_with_reads.sh
+grep -c 'fastq_filtered' $ARM/pre/arm_with_reads.sh
+bash $ARM/pre/arm_with_reads.sh $REL/tree $SRC $ARM/ss.tsv /ebio/abt3_scratch/jmarsh/software/science/recluster/cfg/cfg_ms.yaml /ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/pod5_stub $ARM/arm /tmp/global2/jmarsh/code/conda_envs/nanopore/bin/python
+RUN=$ARM/arm/run
+t0=$(date +%s); bash $RUN/submit_scripts/s12_collect.sh >> $RUN/stdout/s12_collect.log 2>&1; echo "STAGE s12_collect rc=$? $(( $(date +%s) - t0 )) s"
+for S in $SAMPLES; do printf '%s\t%s\t%s\n' $S "$(grep -v '>' $RUN/consensus/$S.fasta 2>/dev/null | tr -d '\n' | wc -c)" "$(grep -c '>' $RUN/consensus/$S.fasta 2>/dev/null)"; done
+echo "END $(date -u +%FT%TZ)"

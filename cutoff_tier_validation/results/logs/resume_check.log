@@ -1,0 +1,43 @@
+rm rc 0 
+files before 24477, after 23525, removed 952
+  removed   695  autocycler/Mmobile
+  removed    17  bakta/Mmobile
+  removed    12  bakta/Mmobile_bin.1
+  removed    12  bakta/Mmobile_bin.2
+  removed     6  bins/Mmobile
+  removed     1  consensus/Mmobile.fasta
+  removed     6  mapping/Mmobile
+  removed    34  meta_flye/Mmobile
+  removed   169  min_search/Mmobile
+removed paths not of Mmobile: 0
+Mmobile paths left (first 3 levels): 176
+   autocycler/Mmobile/subsample.yaml
+   autocycler/assemblies/Mmobile_canu_01.done
+   autocycler/assemblies/Mmobile_canu_01.fasta
+   autocycler/assemblies/Mmobile_canu_01.helper.log
+   autocycler/assemblies/Mmobile_canu_01.log
+   autocycler/assemblies/Mmobile_canu_02.done
+   autocycler/assemblies/Mmobile_canu_02.fasta
+   autocycler/assemblies/Mmobile_canu_02.helper.log
+   autocycler/assemblies/Mmobile_canu_02.log
+   autocycler/assemblies/Mmobile_canu_03.done
+   autocycler/assemblies/Mmobile_canu_03.fasta
+   autocycler/assemblies/Mmobile_canu_03.helper.log
+   autocycler/assemblies/Mmobile_canu_03.log
+   autocycler/assemblies/Mmobile_canu_04.done
+   autocycler/assemblies/Mmobile_canu_04.fasta
+   autocycler/assemblies/Mmobile_canu_04.helper.log
+   autocycler/assemblies/Mmobile_canu_04.log
+   autocycler/assemblies/Mmobile_flye_01.done
+   autocycler/assemblies/Mmobile_flye_01.fasta
+   autocycler/assemblies/Mmobile_flye_01.gfa
+   autocycler/assemblies/Mmobile_flye_01.helper.log
+   autocycler/assemblies/Mmobile_flye_01.log
+   autocycler/assemblies/Mmobile_flye_02.done
+   autocycler/assemblies/Mmobile_flye_02.fasta
+   autocycler/assemblies/Mmobile_flye_02.gfa
+   autocycler/assemblies/Mmobile_flye_02.helper.log
+   autocycler/assemblies/Mmobile_flye_02.log
+   autocycler/assemblies/Mmobile_flye_03.done
+   autocycler/assemblies/Mmobile_flye_03.fasta
+   autocycler/assemblies/Mmobile_flye_03.gfa

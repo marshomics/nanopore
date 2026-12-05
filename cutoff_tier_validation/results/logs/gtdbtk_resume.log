@@ -1,0 +1,39 @@
+9c596b653ecd1686
+gen rc=0
+bash -n: 54 scripts, 0 failed
+1
+== s16 case A_none (stub complete): rc=0, gtdbtk calls 1
+[OK] s16_classify GTDB-Tk batchfile has 5 entries (consensuses + bins)
+[OK] s16_classify GTDB-Tk classification complete (summaries: <g>/run/gtdbtk/output/gtdbtk.ar53.summary.tsv <g>/run/gtdbtk/output/gtdbtk.bac120.summary.tsv )
+[DONE] s16_classify stage finished successfully
+<g>/run/gtdbtk/output 
+== s16 case B_complete (stub complete): rc=0, gtdbtk calls 0
+[OK] s16_classify GTDB-Tk batchfile has 5 entries (consensuses + bins)
+[SKIP] s16_classify GTDB-Tk summary already present in <g>/run/gtdbtk/output
+[DONE] s16_classify stage finished successfully
+<g>/run/gtdbtk/output 
+== s16 case C_killed_after_archaea (stub complete): rc=0, gtdbtk calls 1
+[OK] s16_classify GTDB-Tk batchfile has 5 entries (consensuses + bins)
+[WARN] s16_classify GTDB-Tk output in <g>/run/gtdbtk/output has no row for 4 of the 5 genomes of <g>/run/gtdbtk/batchfile.tsv (s16_classify did not finish, or genomes were added): moved to <g>/run/gtdbtk/output_incomplete_20261205
+[OK] s16_classify GTDB-Tk classification complete (summaries: <g>/run/gtdbtk/output/gtdbtk.ar53.summary.tsv <g>/run/gtdbtk/output/gtdbtk.bac120.summary.tsv )
+[DONE] s16_classify stage finished successfully
+<g>/run/gtdbtk/output <g>/run/gtdbtk/output_incomplete_20261205124715 
+== s16 case D_finished_without_bacteria (stub archaea_only): rc=0, gtdbtk calls 1
+[OK] s16_classify GTDB-Tk batchfile has 5 entries (consensuses + bins)
+[WARN] s16_classify GTDB-Tk finished, but 4 of the 5 genomes of <g>/run/gtdbtk/batchfile.tsv have no row in a summary (<g>/run/gtdbtk/output/gtdbtk.ar53.summary.tsv )
+[DONE] s16_classify stage finished with 1 per-sample failures
+<g>/run/gtdbtk/output <g>/run/gtdbtk/output_incomplete_20261205124715 
+== s16 case E_gtdbtk_fails (stub fail): rc=0, gtdbtk calls 1
+[OK] s16_classify GTDB-Tk batchfile has 5 entries (consensuses + bins)
+[WARN] s16_classify gtdbtk classify_wf rc=1
+[DONE] s16_classify stage finished with 1 per-sample failures
+<g>/run/gtdbtk/output <g>/run/gtdbtk/output_incomplete_20261205124715 
+== s18 with the archaeal summary only: rc=1
+[WARN] s18_annotate GTDB-Tk's output in <g>/run/gtdbtk/output has no row for 4 genomes of <g>/run/gtdbtk/batchfile.tsv (s16_classify did not finish), so no genome is annotated: those genomes, archaea too, would go to Bakta. Run s16_classify again, then this st
+[FAIL] s18_annotate stage exited with code 1
+annotation_plan written: 0
+guard lines: 22
+guard, complete: 0 WARN, 1 passed
+guard, archaea_only: 1 WARN, 0 passed
+guard, no_summary: 1 WARN, 0 passed
+guard, no_consensus: 0 WARN, 1 passed

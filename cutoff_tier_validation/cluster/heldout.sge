@@ -1,0 +1,25 @@
+#!/bin/bash
+# s11b on copies of the 16 held-out isolates of three other runs (min_search_validation setup_ho.py and verify_ho.py)
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -N rel_ho
+#$ -o /ebio/abt3_scratch/jmarsh/software/science/recluster/release/logs/heldout.log
+#$ -pe parallel 8
+#$ -l h_vmem=16G,h_rt=12:0:0
+set -u
+echo "START $(date -u +%FT%TZ) $(hostname)"
+sed -e "s#run, E = W / 'ho' / 'run', W / 'evidence_ho'#run, E = W / 'release' / 'ho' / 'run', W / 'release' / 'evidence_ho'#" \
+    -e "s#str(W / 'trees' / TREE / 'generate_pipeline.py')#str(W / 'release' / 'tree' / 'generate_pipeline.py')#" \
+    -e "s#ss = W / 'ss' / 'ss_ho.tsv'#ss = W / 'release' / 'ss_ho.tsv'#" /ebio/abt3_scratch/jmarsh/software/science/recluster/scripts/setup_ho.py > /ebio/abt3_scratch/jmarsh/software/science/recluster/release/scripts/setup_ho_rel.py
+diff /ebio/abt3_scratch/jmarsh/software/science/recluster/scripts/setup_ho.py /ebio/abt3_scratch/jmarsh/software/science/recluster/release/scripts/setup_ho_rel.py | grep -c '^>'
+rm -rf /ebio/abt3_scratch/jmarsh/software/science/recluster/release/ho /ebio/abt3_scratch/jmarsh/software/science/recluster/release/evidence_ho
+/tmp/global2/jmarsh/code/conda_envs/nanopore/bin/python /ebio/abt3_scratch/jmarsh/software/science/recluster/release/scripts/setup_ho_rel.py release | head -3
+RUN=/ebio/abt3_scratch/jmarsh/software/science/recluster/release/ho/run
+grep -o -- '--cutoffs [0-9.,]*' $RUN/submit_scripts/s11b_consensus_check.sh | head -1
+t0=$(date +%s); bash $RUN/submit_scripts/s11b_consensus_check.sh >> $RUN/stdout/s11b_consensus_check.log 2>&1; echo "s11b rc=$? $(( $(date +%s) - t0 )) s"
+grep 's11b_consensus_check' $RUN/pipeline.log | cut -c1-260 > /ebio/abt3_scratch/jmarsh/software/science/recluster/release/evidence_ho/s11b_events.log
+grep -c 'fallback\|Flye\|cutoff' /ebio/abt3_scratch/jmarsh/software/science/recluster/release/evidence_ho/s11b_events.log
+/tmp/global2/jmarsh/code/conda_envs/nanopore/bin/python /ebio/abt3_scratch/jmarsh/software/science/recluster/scripts/verify_ho.py $RUN /ebio/abt3_scratch/jmarsh/software/science/recluster/release/evidence_ho | tee /ebio/abt3_scratch/jmarsh/software/science/recluster/release/evidence_ho/verify.txt
+ls $RUN/min_search
+echo "END $(date -u +%FT%TZ)"

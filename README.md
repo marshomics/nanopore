@@ -799,22 +799,33 @@ cd $R/submit_scripts && for s in s11b_consensus_check s12_collect s12b_polish s1
   nothing changed, CheckM2 equal to each run's own values. The checks reported 3 consensus genomes in 272 to 440
   unitigs and 6 with 35 to 203 kb in more than one contig.
 - `min_search_validation/checks/test_min_search.py` tests the engine without Autocycler or CheckM2 (29 checks).
-- The Flye fallback (`flye_fallback_validation/README.md`): Autocycler's options and Flye on copies of the six
-  isolates (The Flye fallback, above), and the stage on copies of the 24 isolates' Autocycler folders and
-  filtered reads (8 slots, 67 minutes): CheckM2 for the 24 consensus genomes, 6 samples searched (5 by size,
-  G0393_i1 by completeness), 25 candidates built in 375 s and none acceptable, Flye for the six in 3,234 s,
-  CheckM2 for their assemblies, four of them installed (G0075_i4, G0174_i2, V356_i4, G0416_i3); the other 20
-  autocycler folders stayed byte for byte, and s12 collected the 24 consensus genomes as installed. Run again,
-  the stage searched nothing, ran neither CheckM2 nor Flye and changed nothing (38 s).
-- The same stage on the state 34de4bb left (its decisions, CheckM2 values and collected consensus genomes copied):
-  no new search; Flye for the six kept samples (2,848 s; the stage 2,946 s); the four acceptable assemblies not
-  installed, with the `WARN`; after the move-aside block of "A run made before the fallback" for those four, the
-  next run installed them without assembling again (30 s) and s12 collected them; run once more, nothing changed
-  (28 s).
-- `flye_fallback_validation/checks/test_flye_fallback.py` tests the fallback with stand-ins for Flye, Autocycler
-  and CheckM2 (35 checks): the retry after "No disjointigs were assembled", rejection by contamination, no
-  assembly, a failing Flye, a missing Flye, samples kept by an earlier version, a collected consensus, reruns,
-  the fallback switched off, and the rollback of a failed installation.
+- The fallback (`cutoff_tier_validation/README.md`), on a copy of run 20250430_1510 as 34de4bb left it, by the
+  steps of "A run made before the fallback" as written (8 slots): step 1, `s11b_consensus_check` alone (94
+  minutes), sent the six samples that 34de4bb had kept to the fallback (155 candidates at the other cutoffs, Flye
+  for the six) and chose as in the table above, each `decision not installed` with its `WARN`; step 3 moved 2,270
+  files of the six aside; step 4 (`s11b_consensus_check` to `s21_mijamp`, 15 stages) installed the six choices
+  without building or assembling again (56 s) and finished every stage without `FAIL`. CheckM2 (s17) of the six
+  consensus genomes is the fallback's, 84.24 (G0393_i1) to 99.74 % of their reads map to them, and their only bins
+  are of the second organism of three cultures (UBA5409 in V356_i4, G0416_i3 and G0393_i1, 39.12 to 97.74 %
+  complete); the other 18 samples' outputs stayed as they were, and the report passed
+  `report_validation/check_report.py` (333 checks).
+- Three times in these tests the scheduler killed GTDB-Tk for its memory: before any summary was written (the
+  first attempt of step 4; `s18_annotate` then annotated archaea again with Bakta), and twice while it placed the
+  bacteria with the run's reference data, r232, after writing the archaeal summary, which `s16_classify` took for a
+  finished run (12 pplacer threads: killed at 481 GB with 8 slots of 40 GB and at 1.02 TB with 8 slots of 100 GB;
+  with `gtdbtk_pplacer_cpus: 1` it finished at 310 GB). Now `s16_classify` classifies again unless every genome has
+  a row in a summary, and `s18_annotate` stops while one has none (`cutoff_tier_validation/README.md`, 5. and 6.).
+- A fresh run of the affected isolates from s07 with the Plassembler filter (the six, G0361_i1 and two complete
+  controls; s07 to s12): the same six choices (G0391_i2's Flye assembly 3 bp and G0393_i1's candidate 1 bp
+  shorter, with the same CheckM2 values), G0361_i1's minimum 5 and the controls' consensus genomes as in the run.
+- The 16 samples of three other runs: none searched, so no fallback, and nothing changed.
+- `cutoff_tier_validation/checks/test_cutoff_tier.py` (34 checks) and
+  `flye_fallback_validation/checks/test_flye_fallback.py` (35 checks) test the fallback with stand-ins for
+  Autocycler, Flye and CheckM2: the choice between the other cutoffs and Flye (ties, the two contamination limits,
+  a mixed culture), a collected consensus, samples kept by an earlier version, reruns, a Flye that cannot be
+  started, the retry after "No disjointigs were assembled", and the rollback of a failed installation.
+- `flye_fallback_validation/README.md` has the tests that led to the fallback: Autocycler's options (773 builds)
+  and Flye on copies of the six isolates.
 
 ### Settings
 

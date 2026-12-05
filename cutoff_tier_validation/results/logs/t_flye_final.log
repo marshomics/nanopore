@@ -1,0 +1,36 @@
+ok   phases exit 0 (phase3, flye, phase4)
+ok   Flye plan: A B C D H K L (no acceptable minimum; K kept by an earlier run), not E F
+ok   K not searched again (SKIP searched before: keep)
+ok   flye called: A, C, H, K once; B and D twice (No disjointigs, then --asm-coverage); L once (failed otherwise)
+ok   the second run has --genome-size <genome_length> --asm-coverage 50 and all reads
+ok   event for the retry of B
+ok   A: Flye assembly installed, contigs by length with Autocycler's headers
+ok   A: decision installed, method flye; assembly_method.txt; yaml names the method
+ok   A: Autocycler's consensus files in min_search/A/default, its clustering left in autocycler/A
+ok   A: contig_names.tsv: 1 = Flye's contig_1 (196 kb, circular), 2 = contig_2 (Flye wrote them shortest first)
+ok   A: Flye's intermediate folders removed, its results kept
+ok   B: runs.tsv: default 'no disjointigs', asm_coverage 'assembled'; installed
+ok   C: two-contig Flye assembly measured for shared sequence (minimap2)
+ok   C: Flye assembly rejected for contamination; autocycler/C unchanged
+ok   D: nothing assembled (both runs); kept, autocycler/D unchanged
+ok   E: --min_assemblies 3 installed by phase3, no Flye
+ok   F: not searched, unchanged
+ok   H: acceptable Flye assembly not installed (consensus/H.fasta collected); autocycler/H unchanged
+ok   K: kept by an earlier run, Flye assembly installed
+ok   L: Flye failed (rc 1 without 'No disjointigs'): no second run, kept
+ok   summary.tsv: method flye for A, B, K (installed, their Flye CheckM2 values); autocycler for the others
+ok   final event names the replaced consensus genomes (A, B, K: Flye; E: 3)
+ok   WARN for C (not acceptable), D and L (no assembly), H (not installed); none for A, B, E, F, K
+ok   rerun: Flye not run again (H's assembly used again: SKIP)
+ok   rerun: autocycler folders unchanged
+ok   rerun: H still not installed, nothing searched
+ok   H installed once consensus/H.fasta is moved aside, Flye not run again
+ok   third run: no Flye plan, nothing changes
+ok   fallback off: no Flye call, no fallback_plan.tsv
+ok   fallback off: E installed (m3), A B C D H L kept, K skipped; only E's autocycler folder changed
+ok   fallback off: summary method autocycler everywhere, no Flye columns filled
+ok   flye missing: A kept with flye_error, tried again next run
+ok   flye there on the next run: A installed
+ok   install_flye refuses an incomplete Flye assembly and moves nothing
+ok   install_flye rolls back a failure half-way
+PASS 35 checks

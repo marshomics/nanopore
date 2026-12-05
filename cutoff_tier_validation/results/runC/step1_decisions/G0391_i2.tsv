@@ -1,0 +1,9 @@
+decision	not installed
+reason	no acceptable candidate
+default	246806 bp, CheckM2 14.03/0.00
+tier_result	acceptable, not chosen: --cutoff 0.15 --min_assemblies 3 (1971385 bp in 78 contigs, CheckM2 93.91/0.40)
+flye	Flye assembly (2076411 bp in 14 contigs, 0 circular; CheckM2 99.96/1.22)
+fallback	done
+method	flye
+flye_result	not installed: consensus/G0391_i2.fasta was already collected
+install	not installed: consensus/G0391_i2.fasta was already collected

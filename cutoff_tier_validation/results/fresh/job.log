@@ -1,0 +1,29 @@
+START 2026-12-05T05:05:41Z node705
+samplesheet rows: 9
+1
+GENERATE rc=0 (  tail -f <test>/fresh/arm/run/pipeline.log)
+COPIED 528 files; checkm2_values: 69 lines
+READS 9
+STAGE s07_organize rc=0 4 s
+STAGE s08_compress rc=0 573 s
+STAGE s09_cluster rc=0 107 s
+STAGE s10_trim_resolve rc=0 5 s
+STAGE s11_combine rc=0 0 s
+STAGE s11b_consensus_check rc=0 6014 s
+2026-12-05T05:06:03Z [DONE] s07_organize stage finished successfully
+2026-12-05T05:15:36Z [DONE] s08_compress stage finished successfully
+2026-12-05T05:17:23Z [DONE] s09_cluster stage finished successfully
+2026-12-05T05:17:28Z [DONE] s10_trim_resolve stage finished successfully
+2026-12-05T05:17:28Z [DONE] s11_combine stage finished successfully
+2026-12-05T06:57:42Z [DONE] s11b_consensus_check stage finished successfully
+STAGE s12_collect rc=0 0 s
+G0075_i4	2035161	3
+G0174_i2	2056122	2
+V356_i4	1812038	2
+G0416_i3	2025600	5
+G0391_i2	2076408	14
+G0393_i1	2147576	75
+G0361_i1	1953623	15
+G0349_i1	2047735	1
+T002_E_coli	4757693	2
+END 2026-12-05T06:57:43Z

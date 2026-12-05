@@ -1,0 +1,35 @@
+#!/bin/bash
+# copy of the run as 34de4bb left it, symlinks into the run pointed into the copy, fingerprints before and after
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -N rel_copy
+#$ -o /ebio/abt3_scratch/jmarsh/software/science/recluster/release/logs/copy.log
+#$ -pe parallel 4
+#$ -l h_vmem=2G,h_rt=12:0:0
+set -uo pipefail
+W=/ebio/abt3_scratch/jmarsh/software/science/recluster
+REL=/ebio/abt3_scratch/jmarsh/software/science/recluster/release
+R=/ebio/abt3_scratch/<user>/output/20250430_1510
+C=$REL/runC
+SS_J=/ebio/abt3_scratch/<user>/software/metadata_tables/Nanopore_20250430_Table.tsv
+echo "START $(date -u +%FT%TZ) $(hostname)"
+bash $W/scripts/fingerprint2.sh rel_before_copy
+mkdir -p $C
+rsync -a --exclude=/fastq_raw --exclude=/basecalled --exclude='/before_*' --exclude=/pipeline.log.lock \
+      --exclude='/autocycler/*/sample_*.fastq' "$R/" "$C/"
+echo "rsync rc=$? $(date -u +%FT%TZ)"
+# symlinks that point into the colleague's run are re-pointed to the copy
+n=0; m=0
+while IFS= read -r l; do
+  n=$((n+1)); t=$(readlink "$l")
+  case "$t" in "$R"/*) ln -sfn "$C/${t#$R/}" "$l"; m=$((m+1));; esac
+done < <(find "$C" -type l)
+echo "symlinks: $n, re-pointed into the copy: $m"
+echo "symlinks still pointing into the run: $(find "$C" -type l -lname "$R/*" | wc -l)"
+echo "symlinks pointing elsewhere outside the copy: $(find "$C" -type l ! -lname "$C/*" | wc -l)"
+find "$C" -type l ! -lname "$C/*" -printf '%p -> %l\n' | head -20
+cp "$SS_J" $REL/ss_jk.tsv
+echo "copy MB: $(du -s --block-size=1M $C | cut -f1)"
+bash $W/scripts/fingerprint2.sh rel_after_copy
+echo "END $(date -u +%FT%TZ)"

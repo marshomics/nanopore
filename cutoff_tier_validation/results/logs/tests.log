@@ -1,0 +1,8 @@
+START 2026-12-05T04:52:42Z node517 minimap2=/tmp/global2/jmarsh/code/conda_envs/nanopore/bin/minimap2 python=Python 3.10.14 report_python=Python 3.13.1
+old tree: 34de4bb
+cutoff tier rc=0 PASS 33 checks
+flye fallback rc=0 PASS 35 checks
+min_search rc=0 PASS 29 checks
+report unit rc=0 34 of 34 checks passed
+s07 fixtures rc=0 PASS=31 FAIL=0
+END 2026-12-05T04:55:27Z

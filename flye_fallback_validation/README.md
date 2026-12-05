@@ -10,6 +10,12 @@ what was tried on copies of those isolates and the tests of the fallback that ca
 2. Flye on all filtered reads.
 3. The fallback in `min_search.py` / `s11b_consensus_check`, its local tests and the stage on copies of the run.
 
+Part 3 tested the first form of the fallback: Flye alone, judged with the candidates' 1 % contamination limit, which
+kept G0391_i2 (1.22 %) and G0393_i1. The fallback now also builds every minimum at other cutoffs and judges Flye's
+assembly with `min_search_flye_max_contamination` (2 %), and the best acceptable one is installed; with these defaults
+all six isolates get a genome. Its tests, on copies of the run as well, are in `cutoff_tier_validation/README.md`.
+The Flye part of the engine is unchanged; `checks/test_flye_fallback.py` runs it with no other cutoffs.
+
 Everything ran on copies under `/ebio/abt3_scratch/jmarsh/software/science/recluster/asm_fb`; the run itself was
 only read. `results/fingerprints.txt` has the fingerprint of the run (file count, checksum, jmarsh-owned files)
 before and after every test.
@@ -45,8 +51,8 @@ completeness at least 90 % and at least the default's plus 10.
 | sample | builds | assessed | acceptable | best |
 |---|---|---|---|---|
 | G0075_i4 | 108 | 60 | 0 | 93.40/1.54 (`nocap`, cutoff 0.25, minimum 4; 319 contigs) |
-| G0174_i2 | 108 | 40 | 12 (one consensus) | 2,056,122 bp in 2 circular contigs, fully resolved, 99.97/0.29: cutoff 0.25, 0.3 or 0.4 with minimum 3, every input set |
-| V356_i4 | 108 | 46 | 3 | 1,812,469 bp in 34 contigs, 99.76/0.13: minimum 2 at cutoff 0.1 (`nocap`) or 0.15 (`nomini`, `nocap_nomini`); none from `orig` |
+| G0174_i2 | 108 | 40 | 12 (two consensus sequences) | 2 circular contigs, fully resolved, at cutoff 0.25, 0.3 or 0.4 with minimum 3, every input set: 2,056,122 bp, 99.97/0.29 (`orig`, `nomini`, `nocap_nomini`), or 2,055,048 bp, 99.96/0.29 (`nocap`) |
+| V356_i4 | 108 | 46 | 3 | 34 contigs, 99.76/0.13, minimum 2: 1,812,469 bp at cutoff 0.15 (`nomini`, `nocap_nomini`) or 1,812,580 bp at cutoff 0.1 (`nocap`); none from `orig` |
 | G0416_i3 | 108 | 49 | 0 | 92.24/3.09 (`nocap`, cutoff 0.4, minimum 5); 99.94/5.82 (`orig`, cutoff 0.2, minimum 2; 8 contigs) |
 | G0391_i2 | 108 | 60 | 2 | 1,971,385 bp in 78 contigs, 93.91/0.40 (`orig`, cutoff 0.15, minimum 3) |
 | G0393_i1 | 102 of 132 (`nocap` 33 of 36 and `nocap_nomini` 3 of 30 built; the sweep was stopped) | 67 | 7 | 2,147,577 bp in 75 contigs, 99.96/0.71: cutoff 0.1, minimum 3 (`orig`, `nomini`); also cutoff 0.15 minimum 4 (212 contigs) and 0.25 minimum 5 (394 to 395 contigs); the methanogen alone (as its Flye contigs of that genus, 99.97/0.71) |

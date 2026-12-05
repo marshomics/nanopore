@@ -1,0 +1,10 @@
+#!/bin/bash
+# job for resume_check.py
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -N rel_resume
+#$ -o /ebio/abt3_scratch/jmarsh/software/science/recluster/release/logs/resume_check.log
+#$ -pe parallel 1
+#$ -l h_vmem=4G,h_rt=2:0:0
+/tmp/global2/jmarsh/code/conda_envs/nanopore/bin/python /ebio/abt3_scratch/jmarsh/software/science/recluster/release/scripts/resume_check.py

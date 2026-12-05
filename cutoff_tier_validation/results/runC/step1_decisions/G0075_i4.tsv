@@ -1,0 +1,9 @@
+decision	not installed
+reason	no acceptable candidate
+default	211180 bp, CheckM2 12.70/0.00
+tier_result	no acceptable candidate at --cutoff 0.1 0.15 0.25 0.3 0.4 (<test>/runC/min_search/G0075_i4/fallback_candidates.tsv)
+flye	Flye assembly (2035161 bp in 3 contigs, 0 circular; CheckM2 99.92/0.14)
+fallback	done
+method	flye
+flye_result	not installed: consensus/G0075_i4.fasta was already collected
+install	not installed: consensus/G0075_i4.fasta was already collected

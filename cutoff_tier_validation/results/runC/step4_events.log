@@ -1,0 +1,97 @@
+2026-12-05T06:39:41Z [START] s11b_consensus_check 
+2026-12-05T06:40:04Z [OK] s11b_consensus_check consensus checks: 24 samples, CheckM2 needed for 0 consensus genomes
+2026-12-05T06:40:04Z [SKIP] s11b_consensus_check G0075_i4 (searched before: not installed Flye assembly)
+2026-12-05T06:40:04Z [SKIP] s11b_consensus_check G0174_i2 (searched before: not installed --min_assemblies 3 at --cutoff 0.25)
+2026-12-05T06:40:04Z [SKIP] s11b_consensus_check V356_i4 (searched before: not installed Flye assembly)
+2026-12-05T06:40:04Z [SKIP] s11b_consensus_check G0416_i3 (searched before: not installed Flye assembly)
+2026-12-05T06:40:04Z [SKIP] s11b_consensus_check G0391_i2 (searched before: not installed Flye assembly)
+2026-12-05T06:40:04Z [SKIP] s11b_consensus_check LL_i39 (searched before: installed --min_assemblies 3)
+2026-12-05T06:40:04Z [SKIP] s11b_consensus_check G0032_i2 (searched before: installed --min_assemblies 3)
+2026-12-05T06:40:04Z [SKIP] s11b_consensus_check G0065_i2 (searched before: installed --min_assemblies 3)
+2026-12-05T06:40:04Z [SKIP] s11b_consensus_check G0393_i1 (searched before: not installed --min_assemblies 3 at --cutoff 0.1)
+2026-12-05T06:40:04Z [SKIP] s11b_consensus_check G0361_i1 (searched before: installed --min_assemblies 5)
+2026-12-05T06:40:04Z [SKIP] s11b_consensus_check G0317_i1 (searched before: installed --min_assemblies 3)
+2026-12-05T06:40:04Z [SKIP] s11b_consensus_check Helper_aerob (searched before: installed --min_assemblies 3)
+2026-12-05T06:40:04Z [OK] s11b_consensus_check consensus checks: no sample needs a lower cluster minimum
+2026-12-05T06:40:04Z [OK] s11b_consensus_check consensus checks: no cluster minimum is acceptable for 6 samples (G0075_i4, G0174_i2, V356_i4, G0416_i3, G0391_i2, G0393_i1); each gets autocycler cluster at --cutoff 0.1 0.15 0.25 0.3 0.4 and a Flye assembly of all its reads
+2026-12-05T06:40:05Z [OK] s11b_consensus_check consensus checks: building 2 candidates at --cutoff 0.1 0.15 0.25 0.3 0.4 for 6 samples (G0075_i4, G0174_i2, V356_i4, G0416_i3, G0391_i2, G0393_i1), 2 at a time; 153 built by an earlier run
+2026-12-05T06:40:27Z [OK] s11b_consensus_check G0393_i1: built 30 candidates at --cutoff 0.1 0.15 0.25 0.3 0.4 (--min_assemblies 7 to 2) in 1763 s; no consensus for c0.1_m7 c0.15_m7
+2026-12-05T06:40:27Z [OK] s11b_consensus_check consensus checks: candidates at other cutoffs ready in 21 s; CheckM2 needed for 0 (those of at least 0.5 x genome_length)
+2026-12-05T06:40:29Z [SKIP] s11b_consensus_check G0075_i4 (Flye assembly made in an earlier run: <test>/runC/min_search/G0075_i4/flye)
+2026-12-05T06:40:29Z [SKIP] s11b_consensus_check G0174_i2 (Flye assembly made in an earlier run: <test>/runC/min_search/G0174_i2/flye)
+2026-12-05T06:40:29Z [SKIP] s11b_consensus_check V356_i4 (Flye assembly made in an earlier run: <test>/runC/min_search/V356_i4/flye)
+2026-12-05T06:40:29Z [SKIP] s11b_consensus_check G0416_i3 (Flye assembly made in an earlier run: <test>/runC/min_search/G0416_i3/flye)
+2026-12-05T06:40:29Z [SKIP] s11b_consensus_check G0391_i2 (Flye assembly made in an earlier run: <test>/runC/min_search/G0391_i2/flye)
+2026-12-05T06:40:29Z [SKIP] s11b_consensus_check G0393_i1 (Flye assembly made in an earlier run: <test>/runC/min_search/G0393_i1/flye)
+2026-12-05T06:40:29Z [OK] s11b_consensus_check consensus checks: Flye for 6 samples in 0 s; CheckM2 needed for 0 assemblies
+2026-12-05T06:40:30Z [OK] s11b_consensus_check G0075_i4: the Flye assembly (2035161 bp in 3 contigs, 0 circular; CheckM2 99.92/0.14) replaces Autocycler's consensus (211180 bp, CheckM2 12.70/0.00; no acceptable candidate); Autocycler's consensus files are kept in <test>/runC/min_search/G0075_i4/default
+2026-12-05T06:40:30Z [OK] s11b_consensus_check G0174_i2: the consensus at --cutoff 0.25 --min_assemblies 3 (2056122 bp in 2 contigs, CheckM2 99.97/0.29) replaces Autocycler's consensus (191923 bp, CheckM2 12.09/0.00; no acceptable candidate); Autocycler's result is kept in <test>/runC/min_search/G0174_i2/default
+2026-12-05T06:40:30Z [OK] s11b_consensus_check V356_i4: the Flye assembly (1812038 bp in 2 contigs, 0 circular; CheckM2 99.79/0.13) replaces Autocycler's consensus (206552 bp, CheckM2 12.59/0.00; no acceptable candidate); Autocycler's consensus files are kept in <test>/runC/min_search/V356_i4/default
+2026-12-05T06:40:30Z [OK] s11b_consensus_check G0416_i3: the Flye assembly (2025600 bp in 5 contigs, 0 circular; CheckM2 99.93/0.40) replaces Autocycler's consensus (187576 bp, CheckM2 12.24/0.00; no acceptable candidate); Autocycler's consensus files are kept in <test>/runC/min_search/G0416_i3/default
+2026-12-05T06:40:30Z [OK] s11b_consensus_check G0391_i2: the Flye assembly (2076411 bp in 14 contigs, 0 circular; CheckM2 99.96/1.22) replaces Autocycler's consensus (246806 bp, CheckM2 14.03/0.00; no acceptable candidate); Autocycler's consensus files are kept in <test>/runC/min_search/G0391_i2/default
+2026-12-05T06:40:30Z [OK] s11b_consensus_check G0393_i1: the consensus at --cutoff 0.1 --min_assemblies 3 (2147577 bp in 75 contigs, CheckM2 99.96/0.71) replaces Autocycler's consensus (1722507 bp, CheckM2 86.21/0.02; no acceptable candidate); Autocycler's result is kept in <test>/runC/min_search/G0393_i1/default
+2026-12-05T06:40:35Z [WARN] s11b_consensus_check G0354_i4: consensus has 241 unitigs (more than consensus_max_unitigs 100). See README, Consensus checks and the cluster minimum
+2026-12-05T06:40:37Z [WARN] s11b_consensus_check G0317_i1: consensus has 157 unitigs (more than consensus_max_unitigs 100). See README, Consensus checks and the cluster minimum
+2026-12-05T06:40:37Z [WARN] s11b_consensus_check Helper_aerob: 35069 bp of the consensus are in more than one contig (3 pairs of contigs; largest 124+33: 21059 bp). See README, Consensus checks and the cluster minimum
+2026-12-05T06:40:37Z [WARN] s11b_consensus_check Helper_aerob: consensus has 157 unitigs (more than consensus_max_unitigs 100). See README, Consensus checks and the cluster minimum
+2026-12-05T06:40:37Z [OK] s11b_consensus_check consensus checks: 24 samples; 6 consensus genomes replaced (G0075_i4: Flye, G0174_i2: 3 at --cutoff 0.25, G0391_i2: Flye, G0393_i1: 3 at --cutoff 0.1, G0416_i3: Flye, V356_i4: Flye); table <test>/runC/min_search/summary.tsv
+2026-12-05T06:40:37Z [DONE] s11b_consensus_check stage finished successfully
+2026-12-05T06:40:41Z [START] s12_collect 
+2026-12-05T06:40:41Z [OK] s12_collect G0075_i4 collected from <test>/runC/autocycler/G0075_i4/consensus_assembly.fasta
+2026-12-05T06:40:41Z [OK] s12_collect G0174_i2 collected from <test>/runC/autocycler/G0174_i2/consensus_assembly.fasta
+2026-12-05T06:40:41Z [OK] s12_collect V356_i4 collected from <test>/runC/autocycler/V356_i4/consensus_assembly.fasta
+2026-12-05T06:40:41Z [OK] s12_collect G0416_i3 collected from <test>/runC/autocycler/G0416_i3/consensus_assembly.fasta
+2026-12-05T06:40:41Z [SKIP] s12_collect G0349_i1 (already collected)
+2026-12-05T06:40:41Z [SKIP] s12_collect G0354_i4 (already collected)
+2026-12-05T06:40:41Z [SKIP] s12_collect G0380_i2 (already collected)
+2026-12-05T06:40:41Z [OK] s12_collect G0391_i2 collected from <test>/runC/autocycler/G0391_i2/consensus_assembly.fasta
+2026-12-05T06:40:41Z [SKIP] s12_collect LL_i39 (already collected)
+2026-12-05T06:40:41Z [SKIP] s12_collect G0032_i2 (already collected)
+2026-12-05T06:40:42Z [SKIP] s12_collect G0065_i2 (already collected)
+2026-12-05T06:40:42Z [OK] s12_collect G0393_i1 collected from <test>/runC/autocycler/G0393_i1/consensus_assembly.fasta
+2026-12-05T06:40:42Z [SKIP] s12_collect G0333_i1 (already collected)
+2026-12-05T06:40:42Z [SKIP] s12_collect G0361_i1 (already collected)
+2026-12-05T06:40:42Z [SKIP] s12_collect G0363_i4 (already collected)
+2026-12-05T06:40:42Z [SKIP] s12_collect G0317_i1 (already collected)
+2026-12-05T06:40:42Z [SKIP] s12_collect G0411_i1 (already collected)
+2026-12-05T06:40:42Z [SKIP] s12_collect Helper_anaerob (already collected)
+2026-12-05T06:40:42Z [SKIP] s12_collect Helper_aerob (already collected)
+2026-12-05T06:40:42Z [SKIP] s12_collect T002_E_coli (already collected)
+2026-12-05T06:40:42Z [SKIP] s12_collect T112_E_coli (already collected)
+2026-12-05T06:40:42Z [SKIP] s12_collect T150_E_coli (already collected)
+2026-12-05T06:40:42Z [SKIP] s12_collect Copy_Cutter_Epi400 (already collected)
+2026-12-05T06:40:42Z [SKIP] s12_collect ElectroMAX_St614 (already collected)
+2026-12-05T06:40:42Z [DONE] s12_collect stage finished successfully
+2026-12-05T06:41:43Z [START] s13_map_reads 
+2026-12-05T06:44:28Z [DONE] s13_map_reads stage finished successfully
+2026-12-05T06:44:43Z [START] s14_meta_assemble 
+2026-12-05T06:46:39Z [DONE] s14_meta_assemble stage finished successfully
+2026-12-05T06:46:43Z [START] s15_bin 
+2026-12-05T06:46:49Z [DONE] s15_bin stage finished successfully
+2026-12-05T06:47:41Z [START] s16_classify 
+2026-12-05T06:47:42Z [START] s17_checkm2 
+2026-12-05T06:49:41Z [START] s18_annotate 
+2026-12-05T06:49:42Z [WARN] s18_annotate no type-strain DB found, so the 19 of 43 genomes without reference_proteins in the samplesheet are annotated without --proteins. Build a DB with build_type_strain_db.py (see README) and drop it at <test>/runC/type_strain_db, or set type_strain_db_dir.
+2026-12-05T06:53:23Z [DONE] s17_checkm2 stage finished successfully
+2026-12-05T07:40:41Z [START] s16_classify 
+2026-12-05T07:40:42Z [START] s17_checkm2 
+2026-12-05T07:40:42Z [DONE] s17_checkm2 stage finished successfully
+2026-12-05T07:53:20Z [DONE] s16_classify stage finished successfully
+2026-12-05T07:53:41Z [START] s18_annotate 
+2026-12-05T07:53:42Z [WARN] s18_annotate no type-strain DB found, so the 19 of 43 genomes without reference_proteins in the samplesheet are annotated without --proteins. Build a DB with build_type_strain_db.py (see README) and drop it at <test>/runC/type_strain_db, or set type_strain_db_dir.
+2026-12-05T07:53:42Z [WARN] s18_annotate 6 species have no local type-strain proteome. See <test>/runC/bakta/missing_species.txt — run build_type_strain_db.py on an internet-connected machine, rsync the result over, and re-run this stage.
+2026-12-05T08:29:27Z [DONE] s18_annotate stage finished successfully
+2026-12-05T08:29:42Z [START] s18c_snv 
+2026-12-05T08:29:42Z [START] s18b_sv 
+2026-12-05T08:29:42Z [START] s18e_phava 
+2026-12-05T08:29:42Z [START] s18d_minor 
+2026-12-05T08:33:02Z [DONE] s18d_minor stage finished successfully
+2026-12-05T08:39:16Z [DONE] s18e_phava stage finished successfully
+2026-12-05T08:51:16Z [DONE] s18b_sv stage finished successfully
+2026-12-05T10:07:57Z [DONE] s18c_snv stage finished successfully
+2026-12-05T10:08:44Z [START] s19_aggregate 
+2026-12-05T10:10:35Z [DONE] s19_aggregate stage finished successfully
+2026-12-05T10:10:45Z [START] s20_report 
+2026-12-05T10:11:13Z [DONE] s20_report stage finished successfully
+2026-12-05T10:11:41Z [START] s21_mijamp 
+2026-12-05T10:17:28Z [DONE] s21_mijamp stage finished successfully

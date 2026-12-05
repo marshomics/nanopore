@@ -1,0 +1,336 @@
+report.html: 95,104 bytes, 12 tables, 216 rows (203 body rows)
+PASS  structure: no <img> (no embedded PNG)
+PASS  structure: no external resource
+PASS  structure: every linked file exists
+PASS  structure: report.html under 300 KB
+PASS  reads: G0075_i4: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: G0174_i2: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: V356_i4: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: G0416_i3: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: G0349_i1: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: G0354_i4: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: G0380_i2: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: G0391_i2: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: LL_i39: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: G0032_i2: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: G0065_i2: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: G0393_i1: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: G0333_i1: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: G0361_i1: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: G0363_i4: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: G0317_i1: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: G0411_i1: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: Helper_anaerob: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: Helper_aerob: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: T002_E_coli: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: T112_E_coli: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: T150_E_coli: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: Copy_Cutter_Epi400: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: ElectroMAX_St614: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: G0075_i4: depth shown = bases / genome_length
+PASS  reads: G0075_i4: long-read depth shown
+PASS  reads: G0174_i2: depth shown = bases / genome_length
+PASS  reads: G0174_i2: long-read depth shown
+PASS  reads: V356_i4: depth shown = bases / genome_length
+PASS  reads: V356_i4: long-read depth shown
+PASS  reads: G0416_i3: depth shown = bases / genome_length
+PASS  reads: G0416_i3: long-read depth shown
+PASS  reads: G0349_i1: depth shown = bases / genome_length
+PASS  reads: G0349_i1: long-read depth shown
+PASS  reads: G0354_i4: depth shown = bases / genome_length
+PASS  reads: G0354_i4: long-read depth shown
+PASS  reads: G0380_i2: depth shown = bases / genome_length
+PASS  reads: G0380_i2: long-read depth shown
+PASS  reads: G0391_i2: depth shown = bases / genome_length
+PASS  reads: G0391_i2: long-read depth shown
+PASS  reads: LL_i39: depth shown = bases / genome_length
+PASS  reads: LL_i39: long-read depth shown
+PASS  reads: G0032_i2: depth shown = bases / genome_length
+PASS  reads: G0032_i2: long-read depth shown
+PASS  reads: G0065_i2: depth shown = bases / genome_length
+PASS  reads: G0065_i2: long-read depth shown
+PASS  reads: G0393_i1: depth shown = bases / genome_length
+PASS  reads: G0393_i1: long-read depth shown
+PASS  reads: G0333_i1: depth shown = bases / genome_length
+PASS  reads: G0333_i1: long-read depth shown
+PASS  reads: G0361_i1: depth shown = bases / genome_length
+PASS  reads: G0361_i1: long-read depth shown
+PASS  reads: G0363_i4: depth shown = bases / genome_length
+PASS  reads: G0363_i4: long-read depth shown
+PASS  reads: G0317_i1: depth shown = bases / genome_length
+PASS  reads: G0317_i1: long-read depth shown
+PASS  reads: G0411_i1: depth shown = bases / genome_length
+PASS  reads: G0411_i1: long-read depth shown
+PASS  reads: Helper_anaerob: depth shown = bases / genome_length
+PASS  reads: Helper_anaerob: long-read depth shown
+PASS  reads: Helper_aerob: depth shown = bases / genome_length
+PASS  reads: Helper_aerob: long-read depth shown
+PASS  reads: T002_E_coli: depth shown = bases / genome_length
+PASS  reads: T002_E_coli: long-read depth shown
+PASS  reads: T112_E_coli: depth shown = bases / genome_length
+PASS  reads: T112_E_coli: long-read depth shown
+PASS  reads: T150_E_coli: depth shown = bases / genome_length
+PASS  reads: T150_E_coli: long-read depth shown
+PASS  reads: Copy_Cutter_Epi400: depth shown = bases / genome_length
+PASS  reads: Copy_Cutter_Epi400: long-read depth shown
+PASS  reads: ElectroMAX_St614: depth shown = bases / genome_length
+PASS  reads: ElectroMAX_St614: long-read depth shown
+PASS  assembly: G0075_i4: contigs (circular)
+PASS  assembly: G0075_i4: size 2.04 Mb = 2,035,161 bp
+PASS  assembly: G0075_i4: CheckM2 completeness
+PASS  assembly: G0174_i2: contigs (circular)
+PASS  assembly: G0174_i2: size 2.06 Mb = 2,056,122 bp
+PASS  assembly: G0174_i2: CheckM2 completeness
+PASS  assembly: V356_i4: contigs (circular)
+PASS  assembly: V356_i4: size 1.81 Mb = 1,812,038 bp
+PASS  assembly: V356_i4: CheckM2 completeness
+PASS  assembly: G0416_i3: contigs (circular)
+PASS  assembly: G0416_i3: size 2.03 Mb = 2,025,600 bp
+PASS  assembly: G0416_i3: CheckM2 completeness
+PASS  assembly: G0349_i1: contigs (circular)
+PASS  assembly: G0349_i1: size 2.05 Mb = 2,047,735 bp
+PASS  assembly: G0349_i1: CheckM2 completeness
+PASS  assembly: G0354_i4: contigs (circular)
+PASS  assembly: G0354_i4: size 2.00 Mb = 2,003,929 bp
+PASS  assembly: G0354_i4: CheckM2 completeness
+PASS  assembly: G0380_i2: contigs (circular)
+PASS  assembly: G0380_i2: size 1.98 Mb = 1,977,648 bp
+PASS  assembly: G0380_i2: CheckM2 completeness
+PASS  assembly: G0391_i2: contigs (circular)
+PASS  assembly: G0391_i2: size 2.08 Mb = 2,076,411 bp
+PASS  assembly: G0391_i2: CheckM2 completeness
+PASS  assembly: LL_i39: contigs (circular)
+PASS  assembly: LL_i39: size 1.92 Mb = 1,917,671 bp
+PASS  assembly: LL_i39: CheckM2 completeness
+PASS  assembly: G0032_i2: contigs (circular)
+PASS  assembly: G0032_i2: size 2.05 Mb = 2,050,018 bp
+PASS  assembly: G0032_i2: CheckM2 completeness
+PASS  assembly: G0065_i2: contigs (circular)
+PASS  assembly: G0065_i2: size 2.12 Mb = 2,123,299 bp
+PASS  assembly: G0065_i2: CheckM2 completeness
+PASS  assembly: G0393_i1: contigs (circular)
+PASS  assembly: G0393_i1: size 2.15 Mb = 2,147,577 bp
+PASS  assembly: G0393_i1: CheckM2 completeness
+PASS  assembly: G0333_i1: contigs (circular)
+PASS  assembly: G0333_i1: size 2.10 Mb = 2,104,089 bp
+PASS  assembly: G0333_i1: CheckM2 completeness
+PASS  assembly: G0361_i1: contigs (circular)
+PASS  assembly: G0361_i1: size 1.95 Mb = 1,953,623 bp
+PASS  assembly: G0361_i1: CheckM2 completeness
+PASS  assembly: G0363_i4: contigs (circular)
+PASS  assembly: G0363_i4: size 2.12 Mb = 2,121,568 bp
+PASS  assembly: G0363_i4: CheckM2 completeness
+PASS  assembly: G0317_i1: contigs (circular)
+PASS  assembly: G0317_i1: size 2.02 Mb = 2,018,135 bp
+PASS  assembly: G0317_i1: CheckM2 completeness
+PASS  assembly: G0411_i1: contigs (circular)
+PASS  assembly: G0411_i1: size 2.09 Mb = 2,086,368 bp
+PASS  assembly: G0411_i1: CheckM2 completeness
+PASS  assembly: Helper_anaerob: contigs (circular)
+PASS  assembly: Helper_anaerob: size 5.35 Mb = 5,353,610 bp
+PASS  assembly: Helper_anaerob: CheckM2 completeness
+PASS  assembly: Helper_aerob: contigs (circular)
+PASS  assembly: Helper_aerob: size 5.35 Mb = 5,352,609 bp
+PASS  assembly: Helper_aerob: CheckM2 completeness
+PASS  assembly: T002_E_coli: contigs (circular)
+PASS  assembly: T002_E_coli: size 4.76 Mb = 4,757,693 bp
+PASS  assembly: T002_E_coli: CheckM2 completeness
+PASS  assembly: T112_E_coli: contigs (circular)
+PASS  assembly: T112_E_coli: size 4.76 Mb = 4,756,357 bp
+PASS  assembly: T112_E_coli: CheckM2 completeness
+PASS  assembly: T150_E_coli: contigs (circular)
+PASS  assembly: T150_E_coli: size 3.43 Mb = 3,428,735 bp
+PASS  assembly: T150_E_coli: CheckM2 completeness
+PASS  assembly: Copy_Cutter_Epi400: contigs (circular)
+PASS  assembly: Copy_Cutter_Epi400: size 4.57 Mb = 4,565,408 bp
+PASS  assembly: Copy_Cutter_Epi400: CheckM2 completeness
+PASS  assembly: ElectroMAX_St614: contigs (circular)
+PASS  assembly: ElectroMAX_St614: size 4.65 Mb = 4,646,547 bp
+PASS  assembly: ElectroMAX_St614: CheckM2 completeness
+PASS  assembly: complete main assemblies (CheckM2 >= 90 %, <= 5 % contamination)
+PASS  assembly: closed (complete, every contig circular)
+PASS  assembly: samples whose cluster minimum s11b chose
+PASS  assembly: samples with a Flye assembly installed by s11b
+PASS  assembly: G0075_i4: method in report_assembly.tsv = consensus_assembly.yaml
+PASS  assembly: G0075_i4: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml
+PASS  assembly: G0075_i4: Flye assembly not split into chromosome and plasmids (s19)
+PASS  assembly: G0174_i2: method in report_assembly.tsv = consensus_assembly.yaml
+PASS  assembly: G0174_i2: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml
+PASS  assembly: V356_i4: method in report_assembly.tsv = consensus_assembly.yaml
+PASS  assembly: V356_i4: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml
+PASS  assembly: V356_i4: Flye assembly not split into chromosome and plasmids (s19)
+PASS  assembly: G0416_i3: method in report_assembly.tsv = consensus_assembly.yaml
+PASS  assembly: G0416_i3: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml
+PASS  assembly: G0416_i3: Flye assembly not split into chromosome and plasmids (s19)
+PASS  assembly: G0349_i1: method in report_assembly.tsv = consensus_assembly.yaml
+PASS  assembly: G0349_i1: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml
+PASS  assembly: G0354_i4: method in report_assembly.tsv = consensus_assembly.yaml
+PASS  assembly: G0354_i4: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml
+PASS  assembly: G0380_i2: method in report_assembly.tsv = consensus_assembly.yaml
+PASS  assembly: G0380_i2: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml
+PASS  assembly: G0391_i2: method in report_assembly.tsv = consensus_assembly.yaml
+PASS  assembly: G0391_i2: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml
+PASS  assembly: G0391_i2: Flye assembly not split into chromosome and plasmids (s19)
+PASS  assembly: LL_i39: method in report_assembly.tsv = consensus_assembly.yaml
+PASS  assembly: LL_i39: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml
+PASS  assembly: G0032_i2: method in report_assembly.tsv = consensus_assembly.yaml
+PASS  assembly: G0032_i2: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml
+PASS  assembly: G0065_i2: method in report_assembly.tsv = consensus_assembly.yaml
+PASS  assembly: G0065_i2: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml
+PASS  assembly: G0393_i1: method in report_assembly.tsv = consensus_assembly.yaml
+PASS  assembly: G0393_i1: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml
+PASS  assembly: G0333_i1: method in report_assembly.tsv = consensus_assembly.yaml
+PASS  assembly: G0333_i1: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml
+PASS  assembly: G0361_i1: method in report_assembly.tsv = consensus_assembly.yaml
+PASS  assembly: G0361_i1: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml
+PASS  assembly: G0363_i4: method in report_assembly.tsv = consensus_assembly.yaml
+PASS  assembly: G0363_i4: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml
+PASS  assembly: G0317_i1: method in report_assembly.tsv = consensus_assembly.yaml
+PASS  assembly: G0317_i1: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml
+PASS  assembly: G0411_i1: method in report_assembly.tsv = consensus_assembly.yaml
+PASS  assembly: G0411_i1: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml
+PASS  assembly: Helper_anaerob: method in report_assembly.tsv = consensus_assembly.yaml
+PASS  assembly: Helper_anaerob: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml
+PASS  assembly: Helper_aerob: method in report_assembly.tsv = consensus_assembly.yaml
+PASS  assembly: Helper_aerob: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml
+PASS  assembly: T002_E_coli: method in report_assembly.tsv = consensus_assembly.yaml
+PASS  assembly: T002_E_coli: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml
+PASS  assembly: T112_E_coli: method in report_assembly.tsv = consensus_assembly.yaml
+PASS  assembly: T112_E_coli: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml
+PASS  assembly: T150_E_coli: method in report_assembly.tsv = consensus_assembly.yaml
+PASS  assembly: T150_E_coli: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml
+PASS  assembly: Copy_Cutter_Epi400: method in report_assembly.tsv = consensus_assembly.yaml
+PASS  assembly: Copy_Cutter_Epi400: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml
+PASS  assembly: ElectroMAX_St614: method in report_assembly.tsv = consensus_assembly.yaml
+PASS  assembly: ElectroMAX_St614: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml
+PASS  assembly: G0075_i4: assemblies finished/attempted
+PASS  assembly: G0174_i2: assemblies finished/attempted
+PASS  assembly: V356_i4: assemblies finished/attempted
+PASS  assembly: G0416_i3: assemblies finished/attempted
+PASS  assembly: G0349_i1: assemblies finished/attempted
+PASS  assembly: G0354_i4: assemblies finished/attempted
+PASS  assembly: G0380_i2: assemblies finished/attempted
+PASS  assembly: G0391_i2: assemblies finished/attempted
+PASS  assembly: LL_i39: assemblies finished/attempted
+PASS  assembly: G0032_i2: assemblies finished/attempted
+PASS  assembly: G0065_i2: assemblies finished/attempted
+PASS  assembly: G0393_i1: assemblies finished/attempted
+PASS  assembly: G0333_i1: assemblies finished/attempted
+PASS  assembly: G0361_i1: assemblies finished/attempted
+PASS  assembly: G0363_i4: assemblies finished/attempted
+PASS  assembly: G0317_i1: assemblies finished/attempted
+PASS  assembly: G0411_i1: assemblies finished/attempted
+PASS  assembly: Helper_anaerob: assemblies finished/attempted
+PASS  assembly: Helper_aerob: assemblies finished/attempted
+PASS  assembly: T002_E_coli: assemblies finished/attempted
+PASS  assembly: T112_E_coli: assemblies finished/attempted
+PASS  assembly: T150_E_coli: assemblies finished/attempted
+PASS  assembly: Copy_Cutter_Epi400: assemblies finished/attempted
+PASS  assembly: ElectroMAX_St614: assemblies finished/attempted
+PASS  taxonomy: samples whose GTDB-Tk genus differs from the samplesheet
+PASS  bins: bins per sample
+PASS  variation: G0075_i4: SV mixtures
+PASS  variation: G0174_i2: SV mixtures
+PASS  variation: V356_i4: SV mixtures
+PASS  variation: G0416_i3: SV mixtures
+PASS  variation: G0349_i1: SV mixtures
+PASS  variation: G0354_i4: SV mixtures
+PASS  variation: G0380_i2: SV mixtures
+PASS  variation: G0391_i2: SV mixtures
+PASS  variation: LL_i39: SV mixtures
+PASS  variation: G0032_i2: SV mixtures
+PASS  variation: G0065_i2: SV mixtures
+PASS  variation: G0393_i1: SV mixtures
+PASS  variation: G0333_i1: SV mixtures
+PASS  variation: G0361_i1: SV mixtures
+PASS  variation: G0363_i4: SV mixtures
+PASS  variation: G0317_i1: SV mixtures
+PASS  variation: G0411_i1: SV mixtures
+PASS  variation: Helper_anaerob: SV mixtures
+PASS  variation: Helper_aerob: SV mixtures
+PASS  variation: T002_E_coli: SV mixtures
+PASS  variation: T112_E_coli: SV mixtures
+PASS  variation: T150_E_coli: SV mixtures
+PASS  variation: Copy_Cutter_Epi400: SV mixtures
+PASS  variation: ElectroMAX_St614: SV mixtures
+PASS  variation: G0075_i4: SNV self calls
+PASS  variation: G0174_i2: SNV self calls
+PASS  variation: V356_i4: SNV self calls
+PASS  variation: G0416_i3: SNV self calls
+PASS  variation: G0349_i1: SNV self calls
+PASS  variation: G0354_i4: SNV self calls
+PASS  variation: G0380_i2: SNV self calls
+PASS  variation: G0391_i2: SNV self calls
+PASS  variation: LL_i39: SNV self calls
+PASS  variation: G0032_i2: SNV self calls
+PASS  variation: G0065_i2: SNV self calls
+PASS  variation: G0393_i1: SNV self calls
+PASS  variation: G0333_i1: SNV self calls
+PASS  variation: G0361_i1: SNV self calls
+PASS  variation: G0363_i4: SNV self calls
+PASS  variation: G0317_i1: SNV self calls
+PASS  variation: G0411_i1: SNV self calls
+PASS  variation: Helper_anaerob: SNV self calls
+PASS  variation: Helper_aerob: SNV self calls
+PASS  variation: T002_E_coli: SNV self calls
+PASS  variation: T112_E_coli: SNV self calls
+PASS  variation: T150_E_coli: SNV self calls
+PASS  variation: Copy_Cutter_Epi400: SNV self calls
+PASS  variation: ElectroMAX_St614: SNV self calls
+PASS  variation: SNV self calls: median per sample in the lead
+PASS  variation: G0032_i2 vs G0349_i1: assembly differences without a call named as such
+PASS  variation: G0411_i1 vs G0349_i1: assembly differences without a call named as such
+PASS  variation: Helper_aerob vs Helper_anaerob: assembly differences without a call named as such
+PASS  variation: G0075_i4: minority sites outside groups that change a protein
+PASS  variation: G0174_i2: minority sites outside groups that change a protein
+PASS  variation: V356_i4: minority sites outside groups that change a protein
+PASS  variation: G0416_i3: minority sites outside groups that change a protein
+PASS  variation: G0349_i1: minority sites outside groups that change a protein
+PASS  variation: G0354_i4: minority sites outside groups that change a protein
+PASS  variation: G0380_i2: minority sites outside groups that change a protein
+PASS  variation: G0391_i2: minority sites outside groups that change a protein
+PASS  variation: LL_i39: minority sites outside groups that change a protein
+PASS  variation: G0032_i2: minority sites outside groups that change a protein
+PASS  variation: G0065_i2: minority sites outside groups that change a protein
+PASS  variation: G0393_i1: minority sites outside groups that change a protein
+PASS  variation: G0333_i1: minority sites outside groups that change a protein
+PASS  variation: G0361_i1: minority sites outside groups that change a protein
+PASS  variation: G0363_i4: minority sites outside groups that change a protein
+PASS  variation: G0317_i1: minority sites outside groups that change a protein
+PASS  variation: G0411_i1: minority sites outside groups that change a protein
+PASS  variation: Helper_anaerob: minority sites outside groups that change a protein
+PASS  variation: Helper_aerob: minority sites outside groups that change a protein
+PASS  variation: T002_E_coli: minority sites outside groups that change a protein
+PASS  variation: T112_E_coli: minority sites outside groups that change a protein
+PASS  variation: T150_E_coli: minority sites outside groups that change a protein
+PASS  variation: Copy_Cutter_Epi400: minority sites outside groups that change a protein
+PASS  variation: ElectroMAX_St614: minority sites outside groups that change a protein
+PASS  variation: G0075_i4: called invertons
+PASS  variation: G0174_i2: called invertons
+PASS  variation: V356_i4: called invertons
+PASS  variation: G0416_i3: called invertons
+PASS  variation: G0349_i1: called invertons
+PASS  variation: G0354_i4: called invertons
+PASS  variation: G0380_i2: called invertons
+PASS  variation: G0391_i2: called invertons
+PASS  variation: LL_i39: called invertons
+PASS  variation: G0032_i2: called invertons
+PASS  variation: G0065_i2: called invertons
+PASS  variation: G0393_i1: called invertons
+PASS  variation: G0333_i1: called invertons
+PASS  variation: G0361_i1: called invertons
+PASS  variation: G0363_i4: called invertons
+PASS  variation: G0317_i1: called invertons
+PASS  variation: G0411_i1: called invertons
+PASS  variation: Helper_anaerob: called invertons
+PASS  variation: Helper_aerob: called invertons
+PASS  variation: T002_E_coli: called invertons
+PASS  variation: T112_E_coli: called invertons
+PASS  variation: T150_E_coli: called invertons
+PASS  variation: Copy_Cutter_Epi400: called invertons
+PASS  variation: ElectroMAX_St614: called invertons
+PASS  warnings: WARN/FAIL/SCAN events of the latest attempts
+PASS  stages: optional stages named as not enabled in the overview
+PASS  polish: polishing table present when s12b_polish is enabled and has results
+
+333 of 333 checks passed

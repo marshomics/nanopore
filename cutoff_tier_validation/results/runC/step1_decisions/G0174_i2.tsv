@@ -1,0 +1,11 @@
+decision	not installed
+reason	no acceptable candidate
+default	191923 bp, CheckM2 12.09/0.00
+tier_result	chosen: --cutoff 0.25 --min_assemblies 3 (2056122 bp in 2 contigs, CheckM2 99.97/0.29)
+flye	Flye assembly (2063523 bp in 2 contigs, 1 circular; CheckM2 99.97/0.29)
+flye_result	acceptable, not chosen: the candidate at --cutoff 0.25 scored higher
+fallback	done
+method	autocycler
+min_assemblies	3
+cutoff	0.25
+install	not installed: consensus/G0174_i2.fasta was already collected

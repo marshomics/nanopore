@@ -1,0 +1,11 @@
+START 2026-12-05T11:44:41Z node603 minimap2=/tmp/global2/jmarsh/code/conda_envs/nanopore/bin/minimap2 python=Python 3.10.14 report_python=Python 3.13.1
+old tree: 34de4bb
+cutoff tier rc=0 PASS 34 checks
+flye fallback rc=0 PASS 35 checks
+min_search rc=0 PASS 29 checks
+report unit rc=0 34 of 34 checks passed
+s07 fixtures rc=0 PASS=31 FAIL=0
+generation jkgen/cfg/pipeline_config.yaml: rc=0, 222 scripts, 0 fail bash -n; s11b: #$ -l h_vmem=100G #$ -pe parallel 20 --cutoffs 0.1,0.15,0.25,0.3,0.4; gtdbtk_missing in s16/s18: 1/1
+generation cfg_runC.yaml: rc=0, 222 scripts, 0 fail bash -n; s11b: #$ -l h_vmem=40G #$ -pe parallel 8 --cutoffs 0.1,0.15,0.25,0.3,0.4; gtdbtk_missing in s16/s18: 1/1
+gtdbtk_resume rc=0 6 cases
+END 2026-12-05T11:47:16Z

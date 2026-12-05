@@ -1,0 +1,32 @@
+check	result	detail
+generate_new	PASS	rc=0   tail -f <test>/s07t_final/work/new/run/pipeline.log
+s07_runs_new	PASS	rc=0
+generate_old	PASS	rc=0   tail -f <test>/s07t_final/work/old/run/pipeline.log
+s07_runs_old	PASS	rc=0
+other_assemblers_identical_to_base	PASS	7/7 identical: A/A_flye_01.fasta,A/A_raven_01.fasta,E/E_flye_01.fasta,E/E_raven_01.fasta,B/B_flye_01.fasta,C/C_flye_01.fasta,D/D_flye_01.fasta
+other_assemblers_cap_unchanged	PASS	[1111, 1074, 1037]
+other_assemblers_empty_still_written	PASS	E_raven_01 (only a 500 bp contig): empty copy and WARN as before
+plassembler_keeps_only_longer_than_2000	PASS	kept [30000, 2001] (base kept [30000, 2001, 2000, 1999, 1500])
+plassembler_log_counts	PASS	2000+1999+1500+999 = 6498 bp; without the 999 bp contig 5499 bp
+plassembler_without_contigs_not_copied	PASS	base copied [1500, 1200]
+plassembler_below_min_len_not_copied	PASS	contigs 900 and 500 bp: base wrote an empty file, candidate none
+plassembler_2001_kept_alone	PASS	E_plassembler_01
+older_copy_refiltered_before_compress	PASS	[30000]
+older_copy_kept_after_compress_with_warn	PASS	[30000, 1500]
+older_empty_copy_removed	PASS	D_plassembler_01
+summary_line	PASS	['2026-12-05T11:47:08Z [OK] s07_organize Plassembler filter (plassembler_keep_longer_than=2000): 10 contigs (13598 bp) dropped from 6 assemblies filtered in this run, 7 of them (11199 bp) of 1000 bp or more; 3 left without contigs and not copied; 1 older copies with short contigs kept (see WARN above)']
+no_scan_lines	PASS	log_warn_errors_from found nothing
+rerun_changes_nothing	PASS	11 copies with the same sha256; rewritten: none (another assembler's empty copy, as in the base version)
+rerun_logs	PASS	the not-copied lines and the WARN repeat
+generate_off	PASS	rc=0
+off_plassembler_as_base	PASS	[30000, 2001, 2000, 1999, 1500]
+off_still_no_empty_file	PASS	A_plassembler_03
+off_header	PASS	
+invalid_value_-1	PASS	plassembler_keep_longer_than must be a whole number of bp, 0 or more (0 keeps every Plassembler contig), got -1
+invalid_value_abc	PASS	plassembler_keep_longer_than must be a whole number of bp, 0 or more (0 keeps every Plassembler contig), got 'abc'
+invalid_value_true	PASS	plassembler_keep_longer_than must be a whole number of bp, 0 or more (0 keeps every Plassembler contig), got True
+invalid_value_2000.5	PASS	plassembler_keep_longer_than must be a whole number of bp, 0 or more (0 keeps every Plassembler contig), got 2000.5
+python_crash_reported	PASS	['s07_organize organizing stopped: python exited with code 1 (see <test>/s07t_final/work/new/run/stdout/s07_organize.log); assemblies_fasta/ may be incomplete', 's07_organize stage finished with 1 per-sample failures']
+python_crash_base_reported_success	PASS	base version: DONE without a WARN (the gap fixed here)
+compress_candidate	PASS	rc=0 ['Time to run: 0:00:00.251313']
+compress_base_fails_on_empty_file	PASS	rc=1 ['Error: <test>/s07t_final/work/old/run/autocycler/assemblies_fasta/A/A_plassembler_03.fasta is an empty file']

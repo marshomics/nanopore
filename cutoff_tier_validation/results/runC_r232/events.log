@@ -1,0 +1,84 @@
+2026-12-05T11:06:48Z [START] s18_annotate 
+2026-12-05T11:06:48Z [WARN] s18_annotate GTDB-Tk's output in <test>/runC/gtdbtk/output has no row for 26 genomes of <test>/runC/gtdbtk/batchfile.tsv (s16_classify did not finish), so no genome is annotated: those genomes, archaea too, would go to Bakta. Run s16_classify again, then this stage
+2026-12-05T11:06:48Z [FAIL] s18_annotate stage exited with code 1
+2026-12-05T11:07:41Z [START] s16_classify 
+2026-12-05T11:07:42Z [OK] s16_classify GTDB-Tk batchfile has 43 entries (consensuses + bins)
+2026-12-05T11:07:42Z [WARN] s16_classify GTDB-Tk output in <test>/runC/gtdbtk/output has no row for 26 of the 43 genomes of <test>/runC/gtdbtk/batchfile.tsv (s16_classify did not finish, or genomes were added): moved to <test>/runC/gtdbtk/output_incomplete_20261205120742, classifying all again
+2026-12-05T11:34:41Z [START] s18_annotate 
+2026-12-05T11:34:41Z [WARN] s18_annotate GTDB-Tk's output in <test>/runC/gtdbtk/output has no row for 26 genomes of <test>/runC/gtdbtk/batchfile.tsv (s16_classify did not finish), so no genome is annotated: those genomes, archaea too, would go to Bakta. Run s16_classify again, then this stage
+2026-12-05T11:34:42Z [FAIL] s18_annotate stage exited with code 1
+2026-12-05T11:35:44Z [START] s19_aggregate 
+2026-12-05T11:35:44Z [OK] s19_aggregate collecting metrics across stages
+2026-12-05T11:37:40Z [OK] s19_aggregate aggregated 43 rows into metrics.tsv
+2026-12-05T11:37:40Z [DONE] s19_aggregate stage finished successfully
+2026-12-05T11:38:44Z [START] s20_report 
+2026-12-05T11:38:44Z [OK] s20_report writing the HTML report
+2026-12-05T11:38:49Z [OK] s20_report report written to <test>/runC/reports/report.html, its tables to <test>/runC/reports/report_*.tsv
+2026-12-05T11:38:49Z [SUMMARY] s20_report pipeline finished — log at <test>/runC/pipeline.log, summary at <test>/runC/pipeline_summary.txt, report at <test>/runC/reports/report.html
+2026-12-05T11:38:49Z [DONE] s20_report stage finished successfully
+2026-12-05T11:42:41Z [START] s16_classify 
+2026-12-05T11:42:42Z [OK] s16_classify GTDB-Tk batchfile has 43 entries (consensuses + bins)
+2026-12-05T11:42:42Z [WARN] s16_classify GTDB-Tk output in <test>/runC/gtdbtk/output has no row for 26 of the 43 genomes of <test>/runC/gtdbtk/batchfile.tsv (s16_classify did not finish, or genomes were added): moved to <test>/runC/gtdbtk/output_incomplete_20261205124242, classifying all again
+2026-12-05T12:16:39Z [OK] s16_classify GTDB-Tk classification complete (summaries: <test>/runC/gtdbtk/output/gtdbtk.ar53.summary.tsv <test>/runC/gtdbtk/output/gtdbtk.bac120.summary.tsv )
+2026-12-05T12:16:39Z [DONE] s16_classify stage finished successfully
+2026-12-05T12:16:42Z [START] s18_annotate 
+2026-12-05T12:16:43Z [OK] s18_annotate resolving annotation plan from GTDB-Tk classifications
+2026-12-05T12:16:43Z [OK] s18_annotate type_strain_db: none found
+2026-12-05T12:16:43Z [WARN] s18_annotate no type-strain DB found, so the 19 of 43 genomes without reference_proteins in the samplesheet are annotated without --proteins. Build a DB with build_type_strain_db.py (see README) and drop it at <test>/runC/type_strain_db, or set type_strain_db_dir.
+2026-12-05T12:16:43Z [OK] s18_annotate annotation plan: 43 genomes
+2026-12-05T12:16:43Z [WARN] s18_annotate 7 species have no local type-strain proteome. See <test>/runC/bakta/missing_species.txt — run build_type_strain_db.py on an internet-connected machine, rsync the result over, and re-run this stage.
+2026-12-05T12:16:47Z [OK] s18_annotate bakta: bakta 1.12.2 (conda env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta)
+2026-12-05T12:16:47Z [OK] s18_annotate prokka: prokka 1.15.6 (conda env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/prokka_archaea)
+2026-12-05T12:16:47Z [SKIP] s18_annotate Copy_Cutter_Epi400 (bakta output exists)
+2026-12-05T12:16:47Z [SKIP] s18_annotate ElectroMAX_St614 (bakta output exists)
+2026-12-05T12:16:47Z [SKIP] s18_annotate G0032_i2 (prokka output exists)
+2026-12-05T12:16:47Z [SKIP] s18_annotate G0065_i2 (prokka output exists)
+2026-12-05T12:16:47Z [SKIP] s18_annotate G0075_i4 (prokka output exists)
+2026-12-05T12:16:47Z [SKIP] s18_annotate G0174_i2 (prokka output exists)
+2026-12-05T12:16:47Z [SKIP] s18_annotate G0317_i1 (prokka output exists)
+2026-12-05T12:16:47Z [SKIP] s18_annotate G0333_i1 (prokka output exists)
+2026-12-05T12:16:47Z [SKIP] s18_annotate G0349_i1 (prokka output exists)
+2026-12-05T12:16:47Z [SKIP] s18_annotate G0354_i4 (prokka output exists)
+2026-12-05T12:16:47Z [SKIP] s18_annotate G0361_i1 (prokka output exists)
+2026-12-05T12:16:47Z [SKIP] s18_annotate G0363_i4 (prokka output exists)
+2026-12-05T12:16:47Z [SKIP] s18_annotate G0380_i2 (prokka output exists)
+2026-12-05T12:16:47Z [SKIP] s18_annotate G0391_i2 (prokka output exists)
+2026-12-05T12:16:47Z [SKIP] s18_annotate G0393_i1 (prokka output exists)
+2026-12-05T12:16:47Z [SKIP] s18_annotate G0411_i1 (prokka output exists)
+2026-12-05T12:16:47Z [SKIP] s18_annotate G0416_i3 (prokka output exists)
+2026-12-05T12:16:47Z [SKIP] s18_annotate Helper_aerob (bakta output exists)
+2026-12-05T12:16:47Z [SKIP] s18_annotate Helper_anaerob (bakta output exists)
+2026-12-05T12:16:47Z [SKIP] s18_annotate LL_i39 (prokka output exists)
+2026-12-05T12:16:47Z [SKIP] s18_annotate T002_E_coli (bakta output exists)
+2026-12-05T12:16:47Z [SKIP] s18_annotate T112_E_coli (bakta output exists)
+2026-12-05T12:16:47Z [SKIP] s18_annotate T150_E_coli (bakta output exists)
+2026-12-05T12:16:47Z [SKIP] s18_annotate V356_i4 (prokka output exists)
+2026-12-05T12:16:47Z [SKIP] s18_annotate G0065_i2_bin.1 (bakta output exists)
+2026-12-05T12:16:47Z [SKIP] s18_annotate G0065_i2_bin.2 (bakta output exists)
+2026-12-05T12:16:47Z [SKIP] s18_annotate G0065_i2_bin.3 (bakta output exists)
+2026-12-05T12:16:47Z [SKIP] s18_annotate G0065_i2_bin.4 (bakta output exists)
+2026-12-05T12:16:47Z [SKIP] s18_annotate G0065_i2_bin.5 (bakta output exists)
+2026-12-05T12:16:47Z [SKIP] s18_annotate G0333_i1_bin.1 (bakta output exists)
+2026-12-05T12:16:47Z [SKIP] s18_annotate G0349_i1_bin.1 (bakta output exists)
+2026-12-05T12:16:47Z [SKIP] s18_annotate G0349_i1_bin.2 (bakta output exists)
+2026-12-05T12:16:47Z [SKIP] s18_annotate G0354_i4_bin.1 (bakta output exists)
+2026-12-05T12:16:47Z [SKIP] s18_annotate G0361_i1_bin.1 (bakta output exists)
+2026-12-05T12:16:47Z [SKIP] s18_annotate G0363_i4_bin.1 (bakta output exists)
+2026-12-05T12:16:47Z [SKIP] s18_annotate G0380_i2_bin.1 (bakta output exists)
+2026-12-05T12:16:47Z [SKIP] s18_annotate G0393_i1_bin.1 (bakta output exists)
+2026-12-05T12:16:47Z [SKIP] s18_annotate G0411_i1_bin.1 (bakta output exists)
+2026-12-05T12:16:47Z [SKIP] s18_annotate G0411_i1_bin.2 (bakta output exists)
+2026-12-05T12:16:47Z [SKIP] s18_annotate G0416_i3_bin.1 (bakta output exists)
+2026-12-05T12:16:47Z [SKIP] s18_annotate LL_i39_bin.1 (bakta output exists)
+2026-12-05T12:16:47Z [SKIP] s18_annotate LL_i39_bin.2 (bakta output exists)
+2026-12-05T12:16:47Z [SKIP] s18_annotate V356_i4_bin.1 (bakta output exists)
+2026-12-05T12:16:47Z [DONE] s18_annotate stage finished successfully
+2026-12-05T12:17:46Z [START] s19_aggregate 
+2026-12-05T12:17:46Z [OK] s19_aggregate collecting metrics across stages
+2026-12-05T12:19:55Z [OK] s19_aggregate aggregated 43 rows into metrics.tsv
+2026-12-05T12:19:55Z [DONE] s19_aggregate stage finished successfully
+2026-12-05T12:20:44Z [START] s20_report 
+2026-12-05T12:20:44Z [OK] s20_report writing the HTML report
+2026-12-05T12:20:49Z [OK] s20_report report written to <test>/runC/reports/report.html, its tables to <test>/runC/reports/report_*.tsv
+2026-12-05T12:20:49Z [SUMMARY] s20_report pipeline finished — log at <test>/runC/pipeline.log, summary at <test>/runC/pipeline_summary.txt, report at <test>/runC/reports/report.html
+2026-12-05T12:20:49Z [DONE] s20_report stage finished successfully

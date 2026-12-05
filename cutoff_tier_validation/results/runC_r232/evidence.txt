@@ -1,0 +1,71 @@
+/ebio/abt3/jmarsh/.bash_profile: line 12: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+/ebio/abt3/jmarsh/.bash_profile: line 13: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+== stages (START, DONE, FAIL) and WARN counts
+s16_classify	2026-12-05T11:42:41Z	2026-12-05T12:16:39Z	WARN 2	FAIL 0
+s18_annotate	2026-12-05T12:16:42Z	2026-12-05T12:16:47Z	WARN 4	FAIL 2
+s19_aggregate	2026-12-05T12:17:46Z	2026-12-05T12:19:55Z	WARN 0	FAIL 0
+s20_report	2026-12-05T12:20:44Z	2026-12-05T12:20:49Z	WARN 0	FAIL 0
+== GTDB-Tk of this rerun (last lines of the stage log)
+[2026-12-05 12:42:43] INFO: GTDB-Tk v2.7.2
+[2026-12-05 12:42:43] INFO: Using GTDB-Tk reference data version r232: /ebio/abt3_scratch/jmarsh/gtdb/db_232
+warnings about the reference data after r232: 0
+== classification per genome: copy (this rerun) against the run's own (r232)
+genomes in the copy: 43, in the run: 50
+same 41, different 2, only in the run 7, only in the copy 0
+  G0075_i4	copy: g__Methanocatella;s__Methanocatella intestini	run: g__Methanocatella;s__Methanocatella intestini
+  G0075_i4_bin.1	copy: MISSING	run: g__Methanocatella;s__Methanocatella intestini
+  G0075_i4_bin.2	copy: MISSING	run: g__Methanocatella;s__Methanocatella intestini
+  G0174_i2	copy: g__Methanocatella;s__Methanocatella intestini	run: g__Methanocatella;s__Methanocatella intestini
+  G0174_i2_bin.1	copy: MISSING	run: g__Methanocatella;s__Methanocatella intestini
+  V356_i4	copy: g__Methanocatella;s__Methanocatella smithii	run: g__Methanocatella;s__Methanocatella smithii
+  V356_i4_bin.1	copy: g__UBA5409;s__	run: g__Methanocatella;s__Methanocatella smithii
+  V356_i4_bin.2	copy: MISSING	run: g__UBA5409;s__
+  G0416_i3	copy: g__Methanocatella;s__Methanocatella intestini	run: g__Methanocatella;s__Methanocatella intestini
+  G0416_i3_bin.1	copy: g__UBA5409;s__	run: g__UBA5409;s__
+  G0416_i3_bin.2	copy: MISSING	run: g__Methanocatella;s__Methanocatella intestini
+  G0391_i2	copy: g__Methanocatella;s__Methanocatella intestini	run: g__Methanocatella;s__Methanocatella intestini
+  G0391_i2_bin.1	copy: MISSING	run: g__Methanocatella;s__Methanocatella intestini
+  G0393_i1	copy: g__Methanocatella;s__Methanocatella intestini	run: g__Methanocatella;s__Methanocatella intestini
+  G0393_i1_bin.1	copy: g__UBA5409;s__	run: g__Methanocatella;s__Methanocatella intestini
+  G0393_i1_bin.2	copy: MISSING	run: g__UBA5409;s__
+  other genomes that differ:
+== annotation: nothing annotated again (bakta/ against the state after step 4)
+annotation files CHANGED:
+
+bakta/annotation_plan.tsv
+bakta/missing_species.txt
+
+bakta/plan_resolver.out
+
+bakta/sample_meta.tsv
+
+  changed: 
+  changed: bakta/annotation_plan.tsv
+  changed: bakta/missing_species.txt
+  changed: bakta/plan_resolver.out
+  changed: bakta/sample_meta.tsv
+2026-12-05T11:06:48Z [WARN] s18_annotate GTDB-Tk's output in <test>/runC/gtdbtk/output has no row for 26 genomes of /ebio/abt3_scratch/jmarsh/soft
+2026-12-05T11:06:48Z [FAIL] s18_annotate stage exited with code 1
+2026-12-05T11:34:41Z [WARN] s18_annotate GTDB-Tk's output in <test>/runC/gtdbtk/output has no row for 26 genomes of /ebio/abt3_scratch/jmarsh/soft
+2026-12-05T11:34:42Z [FAIL] s18_annotate stage exited with code 1
+2026-12-05T12:16:43Z [OK] s18_annotate resolving annotation plan from GTDB-Tk classifications
+2026-12-05T12:16:43Z [OK] s18_annotate type_strain_db: none found
+2026-12-05T12:16:43Z [WARN] s18_annotate no type-strain DB found, so the 19 of 43 genomes without reference_proteins in the samplesheet are annotated without --proteins. Build a DB with build_type_str
+2026-12-05T12:16:43Z [OK] s18_annotate annotation plan: 43 genomes
+2026-12-05T12:16:43Z [WARN] s18_annotate 7 species have no local type-strain proteome. See <test>/runC/bakta/missing_species.txt — run build_typ
+2026-12-05T12:16:47Z [OK] s18_annotate bakta: bakta 1.12.2 (conda env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/bakta)
+2026-12-05T12:16:47Z [OK] s18_annotate prokka: prokka 1.15.6 (conda env /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/prokka_archaea)
+2026-12-05T12:16:47Z [SKIP] s18_annotate Copy_Cutter_Epi400 (bakta output exists)
+== s19 and the report
+G0075_i4 flye plasmids=0
+V356_i4 flye plasmids=0
+G0416_i3 flye plasmids=0
+G0391_i2 flye plasmids=0
+report.html bytes: 90678
+report TSV files: 14
+check_report rc=0
+333 of 333 checks passed
+area	check	expected	observed	result
+== fingerprint of the colleague's run
+FP rel_final files: 38414 sha256: efa6a274bf87ee0b
+FP rel_final jmarsh-owned in the run and software: 0

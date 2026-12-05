@@ -1,0 +1,32 @@
+method	cutoff	min_assemblies	bases	fraction_of_genome_length	contigs	circular	longest	n50	unitigs	fully_resolved	shared_bp	completeness	contamination	score	acceptable	reason	chosen	build_seconds
+autocycler	0.1	7	0	0.0	0	0	0	0	0						False	no consensus	False	22
+autocycler	0.1	6	605651	0.303	139	0	556552	556552	139	false	0	22.02	0.24		False	completeness 22.02 < 90	False	22
+autocycler	0.1	5	236161	0.118	6	0	233951	233951	6	false	0	11.89	0.0		False	completeness 11.89 < 90	False	23
+autocycler	0.1	4	595122	0.298	102	0	556552	556552	102	false	0				False	under 0.5 x genome_length: not assessed	False	28
+autocycler	0.1	3	2147576	1.074	75	0	1550170	1550170	75	false	0	99.96	0.71	96.41	True		True	33
+autocycler	0.1	2	2896630	1.448	85	0	1550170	1550170	85	false	40327	100.0	17.43		False	contamination 17.43 > 1	False	94
+autocycler	0.15	7	0	0.0	0	0	0	0	0						False	no consensus	False	24
+autocycler	0.15	6	605651	0.303	139	0	556552	556552	139	false	0	22.02	0.24		False	completeness 22.02 < 90	False	20
+autocycler	0.15	5	236161	0.118	6	0	233951	233951	6	false	0	11.89	0.0		False	completeness 11.89 < 90	False	22
+autocycler	0.15	4	2171962	1.086	212	0	1515895	1515895	212	false	6450	99.96	0.71	96.41	True		False	25
+autocycler	0.15	3	2261976	1.131	77	0	1550170	1550170	77	false	0	100.0	6.73		False	contamination 6.73 > 1	False	46
+autocycler	0.15	2	3683280	1.842	86	0	1550170	569953	86	false	336183	100.0	43.17		False	contamination 43.17 > 1	False	74
+autocycler	0.25	7	1722507	0.861	385	0	1189897	1189897	385	false	0	86.21	0.02		False	completeness 86.21 < 90	False	21
+autocycler	0.25	6	605651	0.303	139	0	556552	556552	139	false	0	22.02	0.24		False	completeness 22.02 < 90	False	25
+autocycler	0.25	5	2178235	1.089	394	0	1429905	1429905	394	false	0	99.97	0.71	96.42	True		False	30
+autocycler	0.25	4	2462758	1.231	249	0	1515895	1515895	249	false	6450	100.0	11.0		False	contamination 11.00 > 1	False	54
+autocycler	0.25	3	2894389	1.447	224	0	1550170	1550170	224	false	32096	100.0	19.9		False	contamination 19.90 > 1	False	100
+autocycler	0.25	2	3975133	1.988	195	0	1550170	556552	195	false	362154	100.0	41.16		False	contamination 41.16 > 1	False	121
+autocycler	0.3	7	1722507	0.861	385	0	1189897	1189897	385	false	0	86.21	0.02		False	completeness 86.21 < 90	False	21
+autocycler	0.3	6	605651	0.303	139	0	556552	556552	139	false	0	22.02	0.24		False	completeness 22.02 < 90	False	28
+autocycler	0.3	5	2482648	1.241	493	0	1429905	1429905	493	false	0	100.0	11.04		False	contamination 11.04 > 1	False	40
+autocycler	0.3	4	2462758	1.231	249	0	1515895	1515895	249	false	6450	100.0	11.0		False	contamination 11.00 > 1	False	78
+autocycler	0.3	3	3252368	1.626	245	0	1550170	556552	245	false	213325	100.0	29.6		False	contamination 29.60 > 1	False	119
+autocycler	0.3	2	4218349	2.109	205	0	1550170	441337	205	false	637538	100.0	51.95		False	contamination 51.95 > 1	False	97
+autocycler	0.4	7	1722507	0.861	385	0	1189897	1189897	385	false	0	86.21	0.02		False	completeness 86.21 < 90	False	23
+autocycler	0.4	6	2259579	1.13	452	0	1429905	1429905	452	false	0	99.99	5.14		False	contamination 5.14 > 1	False	41
+autocycler	0.4	5	2482648	1.241	493	0	1429905	1429905	493	false	0	100.0	11.04		False	contamination 11.04 > 1	False	66
+autocycler	0.4	4	2665446	1.333	267	0	1515895	1515895	267	false	14047	100.0	15.69		False	contamination 15.69 > 1	False	115
+autocycler	0.4	3	3439564	1.72	283	0	1550170	556552	283	false	90844	100.0	27.34		False	contamination 27.34 > 1	False	150
+autocycler	0.4	2	4200410	2.1	235	0	1550170	920351	235	false	644289	100.0	39.61		False	contamination 39.61 > 1	False	110
+flye			3647562	1.824	13	0	1570755				7244	100.0	30.58		False	contamination 30.58 > 2	False	

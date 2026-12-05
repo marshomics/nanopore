@@ -1,0 +1,16 @@
+classify gtdbtk.log gtdbtk.warnings.log identify 
+334c334
+< sge_h_vmem_gtdbtk: 40G       # test: 8 slots x 40G (16G was killed at 175.7 GB)
+---
+> sge_h_vmem_gtdbtk: 100G   # test: GTDB-Tk r232 was killed at 8 x 40G
+gen rc=0
+#$ -l h_vmem=100G #$ -pe parallel 8 
+s18 on the unfinished output: rc=1
+2026-12-05T11:06:14Z [START] s18_annotate 
+2026-12-05T11:06:14Z [WARN] s18_annotate no GTDB-Tk classification in <test>/runC/gtdbtk/output (s16_classify did not finish), so no genome is annotated: without it every genome, archaea too, would go to Bakta. Run s16_classify again, then this s
+2026-12-05T11:06:14Z [FAIL] s18_annotate stage exited with code 1
+bakta/ unchanged by s18 (path, size, mtime)
+Your job 6617728 ("s16_classify") has been submitted
+Your job 6617729 ("s18_annotate") has been submitted
+Your job 6617730 ("s19_aggregate") has been submitted
+Your job 6617731 ("s20_report") has been submitted

@@ -1,0 +1,22 @@
+2026-12-05T06:47:41Z [START] s16_classify 
+2026-12-05T06:49:41Z [START] s18_annotate 
+2026-12-05T06:49:42Z [WARN] s18_annotate no type-strain DB found, so the 19 of 43 genomes without reference_proteins in the samplesheet are annotated without --proteins. Build a DB with build_type_strain_db.py (see README) and drop it at <test>/runC/type_strain_db, or set type_strain_db_dir.
+2026-12-05T07:00:21Z [OK] s18_annotate G0032_i2 annotated by bakta
+2026-12-05T07:11:09Z [OK] s18_annotate G0065_i2 annotated by bakta
+2026-12-05T07:21:11Z [OK] s18_annotate G0075_i4 annotated by bakta
+2026-12-05T07:31:54Z [OK] s18_annotate G0174_i2 annotated by bakta
+2026-12-05T07:40:41Z [START] s16_classify 
+2026-12-05T07:53:20Z [DONE] s16_classify stage finished successfully
+2026-12-05T07:53:41Z [START] s18_annotate 
+2026-12-05T07:53:42Z [WARN] s18_annotate no type-strain DB found, so the 19 of 43 genomes without reference_proteins in the samplesheet are annotated without --proteins. Build a DB with build_type_strain_db.py (see README) and drop it at <test>/runC/type_strain_db, or set type_strain_db_dir.
+2026-12-05T07:53:42Z [WARN] s18_annotate 6 species have no local type-strain proteome. See <test>/runC/bakta/missing_species.txt — run build_type_strain_db.py on an internet-connected machine, rsync the result over, and re-run this stage.
+2026-12-05T07:54:07Z [OK] s18_annotate G0075_i4 annotated by prokka
+2026-12-05T07:54:30Z [OK] s18_annotate G0174_i2 annotated by prokka
+2026-12-05T07:54:54Z [OK] s18_annotate G0391_i2 annotated by prokka
+2026-12-05T07:55:19Z [OK] s18_annotate G0393_i1 annotated by prokka
+2026-12-05T07:55:49Z [OK] s18_annotate G0416_i3 annotated by prokka
+2026-12-05T07:56:11Z [OK] s18_annotate V356_i4 annotated by prokka
+2026-12-05T08:08:37Z [OK] s18_annotate G0393_i1_bin.1 annotated by bakta
+2026-12-05T08:17:31Z [OK] s18_annotate G0416_i3_bin.1 annotated by bakta
+2026-12-05T08:29:27Z [OK] s18_annotate V356_i4_bin.1 annotated by bakta
+2026-12-05T08:29:27Z [DONE] s18_annotate stage finished successfully

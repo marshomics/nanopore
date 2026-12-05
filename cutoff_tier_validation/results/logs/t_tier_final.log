@@ -1,0 +1,35 @@
+ok   phases exit 0 (phase3, tier, flye, phase4)
+ok   fallback plan: T W X N P K Q (no acceptable minimum; K kept by an earlier version), not E
+ok   tier: every sample of the plan built at --cutoff 0.1 and 0.3 with minima 6 to 2 (70 builds), with --cutoff
+ok   default-cutoff candidates built without --cutoff
+ok   tier: the copies of the assembly graph removed once built
+ok   tier: candidates under half the genome are not given to CheckM2
+ok   T: the candidate at cutoff 0.1 (m3) installed; cutoff and minimum recorded
+ok   T: Flye acceptable but not chosen; Autocycler's result in min_search/T/default
+ok   T: fallback_candidates.tsv holds 10 candidates and Flye, the chosen one marked
+ok   W: Flye (99.96/1.22) chosen over the candidate at cutoff 0.3 (93.9/0.4) and installed
+ok   X: the methanogen alone at cutoff 0.1 (75 contigs) installed; the mixed Flye assembly not acceptable
+ok   N: nothing acceptable; kept, autocycler/N unchanged, verdict final (fallback done)
+ok   N: candidates' clustering removed after the decision
+ok   P: chosen candidate not installed (consensus/P.fasta collected); its folder kept whole, the others' clustering gone
+ok   K: kept by an earlier version: not searched again, gets the fallback; its cutoff 0.3 m2 candidate installed
+ok   Q: a tie between the candidate at cutoff 0.3 and Flye: Autocycler's candidate installed
+ok   E: --min_assemblies 3 at the default cutoff installed by phase3, no fallback
+ok   summary.tsv: chosen_cutoff for T X K, method flye for W, tier_result for N
+ok   final event names the replaced consensus genomes with their cutoff
+ok   P: the build without a passing cluster recorded as no consensus; per-sample event counts built candidates
+ok   WARN for N (nothing acceptable) and P (not installed); none for T W X K Q E
+ok   rerun: no autocycler or Flye call; P planned again, its candidates used again
+ok   rerun: autocycler folders unchanged, P still not installed
+ok   P installed once consensus/P.fasta is moved aside, without building or assembling again
+ok   third run: no plan, nothing changes
+ok   Flye limit 1: W gets its candidate at cutoff 0.3 (93.9/0.4)
+ok   flye missing: T's candidate installed, Flye's error recorded, verdict final
+ok   flye missing: N kept without a verdict (tried again)
+ok   flye there on the next run: N assembled, still not acceptable, verdict final; no candidate rebuilt
+ok   tier alone: no Flye call; T X K Q installed from other cutoffs, W from cutoff 0.3, N kept
+ok   no fallback: no plan, no tier or Flye call, the samples kept
+ok   install() of a candidate at another cutoff rolls back a failure half-way
+ok   install() of a candidate at another cutoff: files moved, minimum and cutoff recorded
+ok   --cutoffs 0.3,0.1,0.2,0.1: built at 0.1 and 0.3 only (the default 0.2 left out, each once)
+PASS 34 checks

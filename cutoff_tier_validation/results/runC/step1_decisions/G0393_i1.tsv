@@ -1,0 +1,11 @@
+decision	not installed
+reason	no acceptable candidate
+default	1722507 bp, CheckM2 86.21/0.02
+tier_result	chosen: --cutoff 0.1 --min_assemblies 3 (2147577 bp in 75 contigs, CheckM2 99.96/0.71)
+flye	Flye assembly (3651514 bp in 13 contigs, 0 circular; CheckM2 100.00/30.58)
+flye_result	not acceptable: contamination 30.58 > 2
+fallback	done
+method	autocycler
+min_assemblies	3
+cutoff	0.1
+install	not installed: consensus/G0393_i1.fasta was already collected

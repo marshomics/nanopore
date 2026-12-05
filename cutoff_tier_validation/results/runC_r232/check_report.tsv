@@ -1,0 +1,334 @@
+area	check	expected	observed	result
+structure	no <img> (no embedded PNG)	0	0	PASS
+structure	no external resource	[]	[]	PASS
+structure	every linked file exists	[]	[]	PASS
+structure	report.html under 300 KB	True	True	PASS
+reads	G0075_i4: reads, bases, N50 = s05 subsample.yaml	('191795', '236580227', '1417')	('191795', '236580227', '1417')	PASS
+reads	G0174_i2: reads, bases, N50 = s05 subsample.yaml	('368464', '461547421', '1447')	('368464', '461547421', '1447')	PASS
+reads	V356_i4: reads, bases, N50 = s05 subsample.yaml	('362767', '461071081', '1488')	('362767', '461071081', '1488')	PASS
+reads	G0416_i3: reads, bases, N50 = s05 subsample.yaml	('483361', '650380645', '1596')	('483361', '650380645', '1596')	PASS
+reads	G0349_i1: reads, bases, N50 = s05 subsample.yaml	('199090', '333370574', '2328')	('199090', '333370574', '2328')	PASS
+reads	G0354_i4: reads, bases, N50 = s05 subsample.yaml	('195629', '451638953', '3392')	('195629', '451638953', '3392')	PASS
+reads	G0380_i2: reads, bases, N50 = s05 subsample.yaml	('222801', '355116742', '2086')	('222801', '355116742', '2086')	PASS
+reads	G0391_i2: reads, bases, N50 = s05 subsample.yaml	('171147', '218354214', '1493')	('171147', '218354214', '1493')	PASS
+reads	LL_i39: reads, bases, N50 = s05 subsample.yaml	('515032', '758742322', '1804')	('515032', '758742322', '1804')	PASS
+reads	G0032_i2: reads, bases, N50 = s05 subsample.yaml	('169636', '306001417', '2496')	('169636', '306001417', '2496')	PASS
+reads	G0065_i2: reads, bases, N50 = s05 subsample.yaml	('336978', '655234553', '2639')	('336978', '655234553', '2639')	PASS
+reads	G0393_i1: reads, bases, N50 = s05 subsample.yaml	('152797', '245217316', '2115')	('152797', '245217316', '2115')	PASS
+reads	G0333_i1: reads, bases, N50 = s05 subsample.yaml	('179396', '298328616', '2272')	('179396', '298328616', '2272')	PASS
+reads	G0361_i1: reads, bases, N50 = s05 subsample.yaml	('233477', '399611889', '2293')	('233477', '399611889', '2293')	PASS
+reads	G0363_i4: reads, bases, N50 = s05 subsample.yaml	('474510', '1797466851', '6338')	('474510', '1797466851', '6338')	PASS
+reads	G0317_i1: reads, bases, N50 = s05 subsample.yaml	('240266', '278627972', '1299')	('240266', '278627972', '1299')	PASS
+reads	G0411_i1: reads, bases, N50 = s05 subsample.yaml	('338992', '723148852', '3007')	('338992', '723148852', '3007')	PASS
+reads	Helper_anaerob: reads, bases, N50 = s05 subsample.yaml	('284354', '1212277256', '7401')	('284354', '1212277256', '7401')	PASS
+reads	Helper_aerob: reads, bases, N50 = s05 subsample.yaml	('404244', '607801728', '1848')	('404244', '607801728', '1848')	PASS
+reads	T002_E_coli: reads, bases, N50 = s05 subsample.yaml	('223994', '787925324', '5719')	('223994', '787925324', '5719')	PASS
+reads	T112_E_coli: reads, bases, N50 = s05 subsample.yaml	('173102', '338478624', '3013')	('173102', '338478624', '3013')	PASS
+reads	T150_E_coli: reads, bases, N50 = s05 subsample.yaml	('91708', '439732937', '8903')	('91708', '439732937', '8903')	PASS
+reads	Copy_Cutter_Epi400: reads, bases, N50 = s05 subsample.yaml	('102452', '387619493', '6495')	('102452', '387619493', '6495')	PASS
+reads	ElectroMAX_St614: reads, bases, N50 = s05 subsample.yaml	('176936', '723468855', '6828')	('176936', '723468855', '6828')	PASS
+reads	G0075_i4: depth shown = bases / genome_length	118	118	PASS
+reads	G0075_i4: long-read depth shown	0.3	0.3	PASS
+reads	G0174_i2: depth shown = bases / genome_length	231	231	PASS
+reads	G0174_i2: long-read depth shown	0.8	0.8	PASS
+reads	V356_i4: depth shown = bases / genome_length	256	256	PASS
+reads	V356_i4: long-read depth shown	0.3	0.3	PASS
+reads	G0416_i3: depth shown = bases / genome_length	325	325	PASS
+reads	G0416_i3: long-read depth shown	0.5	0.5	PASS
+reads	G0349_i1: depth shown = bases / genome_length	167	167	PASS
+reads	G0349_i1: long-read depth shown	10.7	10.7	PASS
+reads	G0354_i4: depth shown = bases / genome_length	226	226	PASS
+reads	G0354_i4: long-read depth shown	17.6	17.6	PASS
+reads	G0380_i2: depth shown = bases / genome_length	178	178	PASS
+reads	G0380_i2: long-read depth shown	7.2	7.2	PASS
+reads	G0391_i2: depth shown = bases / genome_length	109	109	PASS
+reads	G0391_i2: long-read depth shown	0.3	0.3	PASS
+reads	LL_i39: depth shown = bases / genome_length	379	379	PASS
+reads	LL_i39: long-read depth shown	4.7	4.7	PASS
+reads	G0032_i2: depth shown = bases / genome_length	153	153	PASS
+reads	G0032_i2: long-read depth shown	6.1	6.1	PASS
+reads	G0065_i2: depth shown = bases / genome_length	328	328	PASS
+reads	G0065_i2: long-read depth shown	8.8	8.8	PASS
+reads	G0393_i1: depth shown = bases / genome_length	123	123	PASS
+reads	G0393_i1: long-read depth shown	2.5	2.5	PASS
+reads	G0333_i1: depth shown = bases / genome_length	149	149	PASS
+reads	G0333_i1: long-read depth shown	5.5	5.5	PASS
+reads	G0361_i1: depth shown = bases / genome_length	200	200	PASS
+reads	G0361_i1: long-read depth shown	5.1	5.1	PASS
+reads	G0363_i4: depth shown = bases / genome_length	899	899	PASS
+reads	G0363_i4: long-read depth shown	257.8	257.8	PASS
+reads	G0317_i1: depth shown = bases / genome_length	139	139	PASS
+reads	G0317_i1: long-read depth shown	0.1	0.1	PASS
+reads	G0411_i1: depth shown = bases / genome_length	362	362	PASS
+reads	G0411_i1: long-read depth shown	20.7	20.7	PASS
+reads	Helper_anaerob: depth shown = bases / genome_length	242	242	PASS
+reads	Helper_anaerob: long-read depth shown	87.3	87.3	PASS
+reads	Helper_aerob: depth shown = bases / genome_length	122	122	PASS
+reads	Helper_aerob: long-read depth shown	1.6	1.6	PASS
+reads	T002_E_coli: depth shown = bases / genome_length	158	158	PASS
+reads	T002_E_coli: long-read depth shown	38.9	38.9	PASS
+reads	T112_E_coli: depth shown = bases / genome_length	68	68	PASS
+reads	T112_E_coli: long-read depth shown	14.4	14.4	PASS
+reads	T150_E_coli: depth shown = bases / genome_length	88	88	PASS
+reads	T150_E_coli: long-read depth shown	39.0	39.0	PASS
+reads	Copy_Cutter_Epi400: depth shown = bases / genome_length	86	86	PASS
+reads	Copy_Cutter_Epi400: long-read depth shown	25.3	25.3	PASS
+reads	ElectroMAX_St614: depth shown = bases / genome_length	161	161	PASS
+reads	ElectroMAX_St614: long-read depth shown	51.3	51.3	PASS
+assembly	G0075_i4: contigs (circular)	3 (0)	3 (0)	PASS
+assembly	G0075_i4: size 2.04 Mb = 2,035,161 bp	True	True	PASS
+assembly	G0075_i4: CheckM2 completeness	99.9	99.9	PASS
+assembly	G0174_i2: contigs (circular)	2 (2)	2 (2)	PASS
+assembly	G0174_i2: size 2.06 Mb = 2,056,122 bp	True	True	PASS
+assembly	G0174_i2: CheckM2 completeness	100.0	100.0	PASS
+assembly	V356_i4: contigs (circular)	2 (0)	2 (0)	PASS
+assembly	V356_i4: size 1.81 Mb = 1,812,038 bp	True	True	PASS
+assembly	V356_i4: CheckM2 completeness	99.8	99.8	PASS
+assembly	G0416_i3: contigs (circular)	5 (0)	5 (0)	PASS
+assembly	G0416_i3: size 2.03 Mb = 2,025,600 bp	True	True	PASS
+assembly	G0416_i3: CheckM2 completeness	99.9	99.9	PASS
+assembly	G0349_i1: contigs (circular)	1 (1)	1 (1)	PASS
+assembly	G0349_i1: size 2.05 Mb = 2,047,735 bp	True	True	PASS
+assembly	G0349_i1: CheckM2 completeness	99.9	99.9	PASS
+assembly	G0354_i4: contigs (circular)	241 (0)	241 (0)	PASS
+assembly	G0354_i4: size 2.00 Mb = 2,003,929 bp	True	True	PASS
+assembly	G0354_i4: CheckM2 completeness	99.9	99.9	PASS
+assembly	G0380_i2: contigs (circular)	1 (1)	1 (1)	PASS
+assembly	G0380_i2: size 1.98 Mb = 1,977,648 bp	True	True	PASS
+assembly	G0380_i2: CheckM2 completeness	99.8	99.8	PASS
+assembly	G0391_i2: contigs (circular)	14 (0)	14 (0)	PASS
+assembly	G0391_i2: size 2.08 Mb = 2,076,411 bp	True	True	PASS
+assembly	G0391_i2: CheckM2 completeness	100.0	100.0	PASS
+assembly	LL_i39: contigs (circular)	44 (0)	44 (0)	PASS
+assembly	LL_i39: size 1.92 Mb = 1,917,671 bp	True	True	PASS
+assembly	LL_i39: CheckM2 completeness	99.8	99.8	PASS
+assembly	G0032_i2: contigs (circular)	1 (1)	1 (1)	PASS
+assembly	G0032_i2: size 2.05 Mb = 2,050,018 bp	True	True	PASS
+assembly	G0032_i2: CheckM2 completeness	99.9	99.9	PASS
+assembly	G0065_i2: contigs (circular)	2 (2)	2 (2)	PASS
+assembly	G0065_i2: size 2.12 Mb = 2,123,299 bp	True	True	PASS
+assembly	G0065_i2: CheckM2 completeness	99.9	99.9	PASS
+assembly	G0393_i1: contigs (circular)	75 (0)	75 (0)	PASS
+assembly	G0393_i1: size 2.15 Mb = 2,147,577 bp	True	True	PASS
+assembly	G0393_i1: CheckM2 completeness	100.0	100.0	PASS
+assembly	G0333_i1: contigs (circular)	4 (1)	4 (1)	PASS
+assembly	G0333_i1: size 2.10 Mb = 2,104,089 bp	True	True	PASS
+assembly	G0333_i1: CheckM2 completeness	99.9	99.9	PASS
+assembly	G0361_i1: contigs (circular)	15 (0)	15 (0)	PASS
+assembly	G0361_i1: size 1.95 Mb = 1,953,623 bp	True	True	PASS
+assembly	G0361_i1: CheckM2 completeness	99.1	99.1	PASS
+assembly	G0363_i4: contigs (circular)	1 (1)	1 (1)	PASS
+assembly	G0363_i4: size 2.12 Mb = 2,121,568 bp	True	True	PASS
+assembly	G0363_i4: CheckM2 completeness	99.9	99.9	PASS
+assembly	G0317_i1: contigs (circular)	157 (2)	157 (2)	PASS
+assembly	G0317_i1: size 2.02 Mb = 2,018,135 bp	True	True	PASS
+assembly	G0317_i1: CheckM2 completeness	99.8	99.8	PASS
+assembly	G0411_i1: contigs (circular)	2 (2)	2 (2)	PASS
+assembly	G0411_i1: size 2.09 Mb = 2,086,368 bp	True	True	PASS
+assembly	G0411_i1: CheckM2 completeness	100.0	100.0	PASS
+assembly	Helper_anaerob: contigs (circular)	3 (3)	3 (3)	PASS
+assembly	Helper_anaerob: size 5.35 Mb = 5,353,610 bp	True	True	PASS
+assembly	Helper_anaerob: CheckM2 completeness	100.0	100.0	PASS
+assembly	Helper_aerob: contigs (circular)	157 (4)	157 (4)	PASS
+assembly	Helper_aerob: size 5.35 Mb = 5,352,609 bp	True	True	PASS
+assembly	Helper_aerob: CheckM2 completeness	100.0	100.0	PASS
+assembly	T002_E_coli: contigs (circular)	2 (2)	2 (2)	PASS
+assembly	T002_E_coli: size 4.76 Mb = 4,757,693 bp	True	True	PASS
+assembly	T002_E_coli: CheckM2 completeness	100.0	100.0	PASS
+assembly	T112_E_coli: contigs (circular)	2 (2)	2 (2)	PASS
+assembly	T112_E_coli: size 4.76 Mb = 4,756,357 bp	True	True	PASS
+assembly	T112_E_coli: CheckM2 completeness	100.0	100.0	PASS
+assembly	T150_E_coli: contigs (circular)	1 (1)	1 (1)	PASS
+assembly	T150_E_coli: size 3.43 Mb = 3,428,735 bp	True	True	PASS
+assembly	T150_E_coli: CheckM2 completeness	100.0	100.0	PASS
+assembly	Copy_Cutter_Epi400: contigs (circular)	1 (1)	1 (1)	PASS
+assembly	Copy_Cutter_Epi400: size 4.57 Mb = 4,565,408 bp	True	True	PASS
+assembly	Copy_Cutter_Epi400: CheckM2 completeness	100.0	100.0	PASS
+assembly	ElectroMAX_St614: contigs (circular)	2 (2)	2 (2)	PASS
+assembly	ElectroMAX_St614: size 4.65 Mb = 4,646,547 bp	True	True	PASS
+assembly	ElectroMAX_St614: CheckM2 completeness	100.0	100.0	PASS
+assembly	complete main assemblies (CheckM2 >= 90 %, <= 5 % contamination)	24	24	PASS
+assembly	closed (complete, every contig circular)	13	13	PASS
+assembly	samples whose cluster minimum s11b chose	['G0032_i2', 'G0065_i2', 'G0174_i2', 'G0317_i1', 'G0361_i1', 'G0393_i1', 'Helper_aerob', 'LL_i39']	['G0032_i2', 'G0065_i2', 'G0174_i2', 'G0317_i1', 'G0361_i1', 'G0393_i1', 'Helper_aerob', 'LL_i39']	PASS
+assembly	samples with a Flye assembly installed by s11b	['G0075_i4', 'G0391_i2', 'G0416_i3', 'V356_i4']	['G0075_i4', 'G0391_i2', 'G0416_i3', 'V356_i4']	PASS
+assembly	G0075_i4: method in report_assembly.tsv = consensus_assembly.yaml	flye	flye	PASS
+assembly	G0075_i4: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml	flye	flye	PASS
+assembly	G0075_i4: Flye assembly not split into chromosome and plasmids (s19)	0	0	PASS
+assembly	G0174_i2: method in report_assembly.tsv = consensus_assembly.yaml	autocycler	autocycler	PASS
+assembly	G0174_i2: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml	autocycler	autocycler	PASS
+assembly	V356_i4: method in report_assembly.tsv = consensus_assembly.yaml	flye	flye	PASS
+assembly	V356_i4: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml	flye	flye	PASS
+assembly	V356_i4: Flye assembly not split into chromosome and plasmids (s19)	0	0	PASS
+assembly	G0416_i3: method in report_assembly.tsv = consensus_assembly.yaml	flye	flye	PASS
+assembly	G0416_i3: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml	flye	flye	PASS
+assembly	G0416_i3: Flye assembly not split into chromosome and plasmids (s19)	0	0	PASS
+assembly	G0349_i1: method in report_assembly.tsv = consensus_assembly.yaml	autocycler	autocycler	PASS
+assembly	G0349_i1: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml	autocycler	autocycler	PASS
+assembly	G0354_i4: method in report_assembly.tsv = consensus_assembly.yaml	autocycler	autocycler	PASS
+assembly	G0354_i4: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml	autocycler	autocycler	PASS
+assembly	G0380_i2: method in report_assembly.tsv = consensus_assembly.yaml	autocycler	autocycler	PASS
+assembly	G0380_i2: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml	autocycler	autocycler	PASS
+assembly	G0391_i2: method in report_assembly.tsv = consensus_assembly.yaml	flye	flye	PASS
+assembly	G0391_i2: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml	flye	flye	PASS
+assembly	G0391_i2: Flye assembly not split into chromosome and plasmids (s19)	0	0	PASS
+assembly	LL_i39: method in report_assembly.tsv = consensus_assembly.yaml	autocycler	autocycler	PASS
+assembly	LL_i39: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml	autocycler	autocycler	PASS
+assembly	G0032_i2: method in report_assembly.tsv = consensus_assembly.yaml	autocycler	autocycler	PASS
+assembly	G0032_i2: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml	autocycler	autocycler	PASS
+assembly	G0065_i2: method in report_assembly.tsv = consensus_assembly.yaml	autocycler	autocycler	PASS
+assembly	G0065_i2: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml	autocycler	autocycler	PASS
+assembly	G0393_i1: method in report_assembly.tsv = consensus_assembly.yaml	autocycler	autocycler	PASS
+assembly	G0393_i1: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml	autocycler	autocycler	PASS
+assembly	G0333_i1: method in report_assembly.tsv = consensus_assembly.yaml	autocycler	autocycler	PASS
+assembly	G0333_i1: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml	autocycler	autocycler	PASS
+assembly	G0361_i1: method in report_assembly.tsv = consensus_assembly.yaml	autocycler	autocycler	PASS
+assembly	G0361_i1: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml	autocycler	autocycler	PASS
+assembly	G0363_i4: method in report_assembly.tsv = consensus_assembly.yaml	autocycler	autocycler	PASS
+assembly	G0363_i4: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml	autocycler	autocycler	PASS
+assembly	G0317_i1: method in report_assembly.tsv = consensus_assembly.yaml	autocycler	autocycler	PASS
+assembly	G0317_i1: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml	autocycler	autocycler	PASS
+assembly	G0411_i1: method in report_assembly.tsv = consensus_assembly.yaml	autocycler	autocycler	PASS
+assembly	G0411_i1: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml	autocycler	autocycler	PASS
+assembly	Helper_anaerob: method in report_assembly.tsv = consensus_assembly.yaml	autocycler	autocycler	PASS
+assembly	Helper_anaerob: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml	autocycler	autocycler	PASS
+assembly	Helper_aerob: method in report_assembly.tsv = consensus_assembly.yaml	autocycler	autocycler	PASS
+assembly	Helper_aerob: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml	autocycler	autocycler	PASS
+assembly	T002_E_coli: method in report_assembly.tsv = consensus_assembly.yaml	autocycler	autocycler	PASS
+assembly	T002_E_coli: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml	autocycler	autocycler	PASS
+assembly	T112_E_coli: method in report_assembly.tsv = consensus_assembly.yaml	autocycler	autocycler	PASS
+assembly	T112_E_coli: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml	autocycler	autocycler	PASS
+assembly	T150_E_coli: method in report_assembly.tsv = consensus_assembly.yaml	autocycler	autocycler	PASS
+assembly	T150_E_coli: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml	autocycler	autocycler	PASS
+assembly	Copy_Cutter_Epi400: method in report_assembly.tsv = consensus_assembly.yaml	autocycler	autocycler	PASS
+assembly	Copy_Cutter_Epi400: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml	autocycler	autocycler	PASS
+assembly	ElectroMAX_St614: method in report_assembly.tsv = consensus_assembly.yaml	autocycler	autocycler	PASS
+assembly	ElectroMAX_St614: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml	autocycler	autocycler	PASS
+assembly	G0075_i4: assemblies finished/attempted	24/32	24/32	PASS
+assembly	G0174_i2: assemblies finished/attempted	25/32	25/32	PASS
+assembly	V356_i4: assemblies finished/attempted	24/32	24/32	PASS
+assembly	G0416_i3: assemblies finished/attempted	24/32	24/32	PASS
+assembly	G0349_i1: assemblies finished/attempted	32/32	32/32	PASS
+assembly	G0354_i4: assemblies finished/attempted	32/32	32/32	PASS
+assembly	G0380_i2: assemblies finished/attempted	32/32	32/32	PASS
+assembly	G0391_i2: assemblies finished/attempted	25/32	25/32	PASS
+assembly	LL_i39: assemblies finished/attempted	28/32	28/32	PASS
+assembly	G0032_i2: assemblies finished/attempted	32/32	32/32	PASS
+assembly	G0065_i2: assemblies finished/attempted	31/32	31/32	PASS
+assembly	G0393_i1: assemblies finished/attempted	27/32	27/32	PASS
+assembly	G0333_i1: assemblies finished/attempted	31/32	31/32	PASS
+assembly	G0361_i1: assemblies finished/attempted	31/32	31/32	PASS
+assembly	G0363_i4: assemblies finished/attempted	32/32	32/32	PASS
+assembly	G0317_i1: assemblies finished/attempted	24/32	24/32	PASS
+assembly	G0411_i1: assemblies finished/attempted	32/32	32/32	PASS
+assembly	Helper_anaerob: assemblies finished/attempted	32/32	32/32	PASS
+assembly	Helper_aerob: assemblies finished/attempted	30/32	30/32	PASS
+assembly	T002_E_coli: assemblies finished/attempted	32/32	32/32	PASS
+assembly	T112_E_coli: assemblies finished/attempted	32/32	32/32	PASS
+assembly	T150_E_coli: assemblies finished/attempted	32/32	32/32	PASS
+assembly	Copy_Cutter_Epi400: assemblies finished/attempted	32/32	32/32	PASS
+assembly	ElectroMAX_St614: assemblies finished/attempted	32/32	32/32	PASS
+taxonomy	samples whose GTDB-Tk genus differs from the samplesheet	['T150_E_coli', 'Copy_Cutter_Epi400', 'ElectroMAX_St614']	['T150_E_coli', 'Copy_Cutter_Epi400', 'ElectroMAX_St614']	PASS
+bins	bins per sample	{'V356_i4': 1, 'G0416_i3': 1, 'G0349_i1': 2, 'G0354_i4': 1, 'G0380_i2': 1, 'LL_i39': 2, 'G0065_i2': 5, 'G0393_i1': 1, 'G0333_i1': 1, 'G0361_i1': 1, 'G0363_i4': 1, 'G0411_i1': 2}	{'V356_i4': 1, 'G0416_i3': 1, 'G0349_i1': 2, 'G0354_i4': 1, 'G0380_i2': 1, 'LL_i39': 2, 'G0065_i2': 5, 'G0393_i1': 1, 'G0333_i1': 1, 'G0361_i1': 1, 'G0363_i4': 1, 'G0411_i1': 2}	PASS
+variation	G0075_i4: SV mixtures	0	0	PASS
+variation	G0174_i2: SV mixtures	0	0	PASS
+variation	V356_i4: SV mixtures	0	0	PASS
+variation	G0416_i3: SV mixtures	0	0	PASS
+variation	G0349_i1: SV mixtures	0	0	PASS
+variation	G0354_i4: SV mixtures	1	1	PASS
+variation	G0380_i2: SV mixtures	1	1	PASS
+variation	G0391_i2: SV mixtures	0	0	PASS
+variation	LL_i39: SV mixtures	1	1	PASS
+variation	G0032_i2: SV mixtures	0	0	PASS
+variation	G0065_i2: SV mixtures	1	1	PASS
+variation	G0393_i1: SV mixtures	0	0	PASS
+variation	G0333_i1: SV mixtures	0	0	PASS
+variation	G0361_i1: SV mixtures	2	2	PASS
+variation	G0363_i4: SV mixtures	2	2	PASS
+variation	G0317_i1: SV mixtures	0	0	PASS
+variation	G0411_i1: SV mixtures	0	0	PASS
+variation	Helper_anaerob: SV mixtures	0	0	PASS
+variation	Helper_aerob: SV mixtures	0	0	PASS
+variation	T002_E_coli: SV mixtures	0	0	PASS
+variation	T112_E_coli: SV mixtures	0	0	PASS
+variation	T150_E_coli: SV mixtures	1	1	PASS
+variation	Copy_Cutter_Epi400: SV mixtures	0	0	PASS
+variation	ElectroMAX_St614: SV mixtures	0	0	PASS
+variation	G0075_i4: SNV self calls	0	0	PASS
+variation	G0174_i2: SNV self calls	9	9	PASS
+variation	V356_i4: SNV self calls	16	16	PASS
+variation	G0416_i3: SNV self calls	33	33	PASS
+variation	G0349_i1: SNV self calls	0	0	PASS
+variation	G0354_i4: SNV self calls	6	6	PASS
+variation	G0380_i2: SNV self calls	0	0	PASS
+variation	G0391_i2: SNV self calls	67	67	PASS
+variation	LL_i39: SNV self calls	58	58	PASS
+variation	G0032_i2: SNV self calls	2	2	PASS
+variation	G0065_i2: SNV self calls	0	0	PASS
+variation	G0393_i1: SNV self calls	1	1	PASS
+variation	G0333_i1: SNV self calls	0	0	PASS
+variation	G0361_i1: SNV self calls	8	8	PASS
+variation	G0363_i4: SNV self calls	0	0	PASS
+variation	G0317_i1: SNV self calls	8	8	PASS
+variation	G0411_i1: SNV self calls	0	0	PASS
+variation	Helper_anaerob: SNV self calls	0	0	PASS
+variation	Helper_aerob: SNV self calls	205	205	PASS
+variation	T002_E_coli: SNV self calls	0	0	PASS
+variation	T112_E_coli: SNV self calls	0	0	PASS
+variation	T150_E_coli: SNV self calls	1	1	PASS
+variation	Copy_Cutter_Epi400: SNV self calls	0	0	PASS
+variation	ElectroMAX_St614: SNV self calls	0	0	PASS
+variation	SNV self calls: median per sample in the lead	0.5	0.5	PASS
+variation	G0032_i2 vs G0349_i1: assembly differences without a call named as such	True	True	PASS
+variation	G0411_i1 vs G0349_i1: assembly differences without a call named as such	True	True	PASS
+variation	Helper_aerob vs Helper_anaerob: assembly differences without a call named as such	True	True	PASS
+variation	G0075_i4: minority sites outside groups that change a protein	0	0	PASS
+variation	G0174_i2: minority sites outside groups that change a protein	1	1	PASS
+variation	V356_i4: minority sites outside groups that change a protein	0	0	PASS
+variation	G0416_i3: minority sites outside groups that change a protein	2	2	PASS
+variation	G0349_i1: minority sites outside groups that change a protein	0	0	PASS
+variation	G0354_i4: minority sites outside groups that change a protein	3	3	PASS
+variation	G0380_i2: minority sites outside groups that change a protein	0	0	PASS
+variation	G0391_i2: minority sites outside groups that change a protein	2	2	PASS
+variation	LL_i39: minority sites outside groups that change a protein	2	2	PASS
+variation	G0032_i2: minority sites outside groups that change a protein	1	1	PASS
+variation	G0065_i2: minority sites outside groups that change a protein	0	0	PASS
+variation	G0393_i1: minority sites outside groups that change a protein	1	1	PASS
+variation	G0333_i1: minority sites outside groups that change a protein	0	0	PASS
+variation	G0361_i1: minority sites outside groups that change a protein	0	0	PASS
+variation	G0363_i4: minority sites outside groups that change a protein	5	5	PASS
+variation	G0317_i1: minority sites outside groups that change a protein	1	1	PASS
+variation	G0411_i1: minority sites outside groups that change a protein	11	11	PASS
+variation	Helper_anaerob: minority sites outside groups that change a protein	0	0	PASS
+variation	Helper_aerob: minority sites outside groups that change a protein	1	1	PASS
+variation	T002_E_coli: minority sites outside groups that change a protein	0	0	PASS
+variation	T112_E_coli: minority sites outside groups that change a protein	0	0	PASS
+variation	T150_E_coli: minority sites outside groups that change a protein	0	0	PASS
+variation	Copy_Cutter_Epi400: minority sites outside groups that change a protein	0	0	PASS
+variation	ElectroMAX_St614: minority sites outside groups that change a protein	1	1	PASS
+variation	G0075_i4: called invertons	0	0	PASS
+variation	G0174_i2: called invertons	0	0	PASS
+variation	V356_i4: called invertons	0	0	PASS
+variation	G0416_i3: called invertons	0	0	PASS
+variation	G0349_i1: called invertons	0	0	PASS
+variation	G0354_i4: called invertons	0	0	PASS
+variation	G0380_i2: called invertons	0	0	PASS
+variation	G0391_i2: called invertons	0	0	PASS
+variation	LL_i39: called invertons	0	0	PASS
+variation	G0032_i2: called invertons	0	0	PASS
+variation	G0065_i2: called invertons	0	0	PASS
+variation	G0393_i1: called invertons	0	0	PASS
+variation	G0333_i1: called invertons	0	0	PASS
+variation	G0361_i1: called invertons	0	0	PASS
+variation	G0363_i4: called invertons	0	0	PASS
+variation	G0317_i1: called invertons	0	0	PASS
+variation	G0411_i1: called invertons	0	0	PASS
+variation	Helper_anaerob: called invertons	1	1	PASS
+variation	Helper_aerob: called invertons	0	0	PASS
+variation	T002_E_coli: called invertons	1	1	PASS
+variation	T112_E_coli: called invertons	1	1	PASS
+variation	T150_E_coli: called invertons	0	0	PASS
+variation	Copy_Cutter_Epi400: called invertons	0	0	PASS
+variation	ElectroMAX_St614: called invertons	0	0	PASS
+warnings	WARN/FAIL/SCAN events of the latest attempts	70	70	PASS
+stages	optional stages named as not enabled in the overview	['s12b_polish']	['s12b_polish']	PASS
+polish	polishing table present when s12b_polish is enabled and has results	False	False	PASS

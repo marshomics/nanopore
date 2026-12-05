@@ -1,0 +1,3 @@
+2026-12-05T11:06:48Z [START] s18_annotate 
+2026-12-05T11:06:48Z [WARN] s18_annotate GTDB-Tk's output in <test>/runC/gtdbtk/output has no row for 26 genomes of <test>/runC/gtdbtk/batchfile.tsv (s16_classify did not finish), so no genome is annotated: those genomes, archaea too, would go to Bakta. Run s16_classify again, then this stage
+2026-12-05T11:06:48Z [FAIL] s18_annotate stage exited with code 1

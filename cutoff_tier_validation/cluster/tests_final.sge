@@ -1,0 +1,33 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -N rel_tests_final
+#$ -o /ebio/abt3_scratch/jmarsh/software/science/recluster/release/logs/tests_final.log
+#$ -pe parallel 2
+#$ -l h_vmem=4G,h_rt=4:0:0
+set -u
+REL=/ebio/abt3_scratch/jmarsh/software/science/recluster/release
+T=$REL/tree_c10
+MM=/tmp/global2/jmarsh/code/conda_envs/nanopore/bin/minimap2
+[ -x $MM ] || MM=$(ls /tmp/global2/jmarsh/code/conda_envs/*/bin/minimap2 | head -1)
+echo "START $(date -u +%FT%TZ) $(hostname) minimap2=$MM python=$(/tmp/global2/jmarsh/code/conda_envs/nanopore/bin/python --version 2>&1) report_python=$(/tmp/global2/jmarsh/code/conda_envs/mmseqs/bin/python --version 2>&1)"
+rm -rf $REL/old_tree && mkdir -p $REL/old_tree && git -C /ebio/abt3_scratch/jmarsh/software/nanopore/nanopore archive 34de4bb | tar -x -C $REL/old_tree
+echo "old tree: $(git -C /ebio/abt3_scratch/jmarsh/software/nanopore/nanopore rev-parse --short 34de4bb)"
+cd $T/cutoff_tier_validation/checks && /tmp/global2/jmarsh/code/conda_envs/nanopore/bin/python test_cutoff_tier.py $MM > $REL/logs/t_tier_final.log 2>&1; echo "cutoff tier rc=$? $(tail -1 $REL/logs/t_tier_final.log)"
+cd $T/flye_fallback_validation/checks && /tmp/global2/jmarsh/code/conda_envs/nanopore/bin/python test_flye_fallback.py $MM > $REL/logs/t_flye_final.log 2>&1; echo "flye fallback rc=$? $(tail -1 $REL/logs/t_flye_final.log)"
+cd $T/min_search_validation/checks && /tmp/global2/jmarsh/code/conda_envs/nanopore/bin/python test_min_search.py $MM > $REL/logs/t_ms_final.log 2>&1; echo "min_search rc=$? $(tail -1 $REL/logs/t_ms_final.log)"
+cd $T/report_validation && /tmp/global2/jmarsh/code/conda_envs/mmseqs/bin/python test_report_unit.py ../generate_pipeline.py > $REL/logs/t_report_final.log 2>&1; echo "report unit rc=$? $(tail -1 $REL/logs/t_report_final.log)"
+cd $REL && rm -rf s07t_final && mkdir s07t_final && /tmp/global2/jmarsh/code/conda_envs/nanopore/bin/python $T/plassembler_filter_validation/s07_test.py --new $T/generate_pipeline.py --old $REL/old_tree/generate_pipeline.py \
+   --python /tmp/global2/jmarsh/code/conda_envs/nanopore/bin/python --config /ebio/abt3_scratch/jmarsh/software/science/recluster/cfg/cfg_ms.yaml --samplesheet /ebio/abt3_scratch/jmarsh/software/science/recluster/ss/ss_dec.tsv --pod5 /ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/pod5_stub --workdir $REL/s07t_final/work \
+   --autocycler /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env/bin/autocycler --out $REL/s07t_final/s07_checks.tsv > $REL/logs/t_s07_final.log 2>&1
+echo "s07 fixtures rc=$? PASS=$(grep -c $'\tPASS\t' $REL/s07t_final/s07_checks.tsv) FAIL=$(grep -c $'\tFAIL\t' $REL/s07t_final/s07_checks.tsv)"
+# generation with copies of the colleague's config and samplesheet, and with the test config
+for cfg in jkgen/cfg/pipeline_config.yaml cfg_runC.yaml; do
+  O=$REL/gen_final_$(basename $cfg .yaml); rm -rf $O
+  /tmp/global2/jmarsh/code/conda_envs/nanopore/bin/python $T/generate_pipeline.py --pod5-dir /ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/pod5_stub --samplesheet $REL/ss_jk.tsv --output-dir $O/run --config $REL/$cfg > $O.gen.log 2>&1; g=$?
+  n=0; f=0; for x in $O/run/submit_scripts/*.sh; do n=$((n+1)); bash -n "$x" || f=$((f+1)); done
+  echo "generation $cfg: rc=$g, $n scripts, $f fail bash -n; s11b: $(grep -E '^#\$ -(pe|l h_vmem)' $O/run/submit_scripts/s11b_consensus_check.sh | tr '\n' ' ')$(grep -o -- '--cutoffs [^ ]*' $O/run/submit_scripts/s11b_consensus_check.sh | head -1); gtdbtk_missing in s16/s18: $(grep -c '^gtdbtk_missing()' $O/run/submit_scripts/s16_classify.sh)/$(grep -c '^gtdbtk_missing()' $O/run/submit_scripts/s18_annotate.sh)"
+done
+T=$T bash $REL/gtdbtk_resume.sh > $REL/logs/gtdbtk_resume.log 2>&1; echo "gtdbtk_resume rc=$? $(grep -c '^== ' $REL/logs/gtdbtk_resume.log) cases"
+echo "END $(date -u +%FT%TZ)"

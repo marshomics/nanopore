@@ -1,0 +1,27 @@
+method	cutoff	min_assemblies	bases	fraction_of_genome_length	contigs	circular	longest	n50	unitigs	fully_resolved	shared_bp	completeness	contamination	score	acceptable	reason	chosen	build_seconds
+autocycler	0.1	6	41657	0.021	1	1	41657	41657	1	true	0				False	under 0.5 x genome_length: not assessed	False	22
+autocycler	0.1	5	246806	0.123	2	2	205149	205149	2	true	0	14.03	0.0		False	completeness 14.03 < 90	False	22
+autocycler	0.1	4	399276	0.2	32	2	205162	205162	32	false	0				False	under 0.5 x genome_length: not assessed	False	27
+autocycler	0.1	3	1733131	0.867	76	2	581846	205162	76	false	0	83.87	0.3		False	completeness 83.87 < 90	False	35
+autocycler	0.1	2	2099972	1.05	73	2	581846	168127	73	false	86562	99.11	6.28		False	contamination 6.28 > 1	False	45
+autocycler	0.15	6	41657	0.021	1	1	41657	41657	1	true	0				False	under 0.5 x genome_length: not assessed	False	22
+autocycler	0.15	5	246806	0.123	2	2	205149	205149	2	true	0	14.03	0.0		False	completeness 14.03 < 90	False	25
+autocycler	0.15	4	469434	0.235	36	2	205162	103370	36	false	0				False	under 0.5 x genome_length: not assessed	False	33
+autocycler	0.15	3	1971385	0.986	78	2	581846	205162	78	false	0	93.91	0.4	91.91	True		False	42
+autocycler	0.15	2	2276174	1.138	102	1	581846	250765	102	false	204625	99.98	8.7		False	contamination 8.70 > 1	False	54
+autocycler	0.25	6	246806	0.123	2	2	205149	205149	2	true	0	14.03	0.0		False	completeness 14.03 < 90	False	26
+autocycler	0.25	5	981269	0.491	16	2	581846	581846	16	false	0				False	under 0.5 x genome_length: not assessed	False	40
+autocycler	0.25	4	1627149	0.814	67	2	581846	250846	67	false	0	81.18	0.44		False	completeness 81.18 < 90	False	54
+autocycler	0.25	3	2071413	1.036	74	3	581846	238120	74	false	58643	99.27	2.63		False	contamination 2.63 > 1	False	52
+autocycler	0.25	2	2526825	1.263	133	2	581846	238120	133	false	426959	99.98	20.46		False	contamination 20.46 > 1	False	69
+autocycler	0.3	6	246806	0.123	2	2	205149	205149	2	true	0	14.03	0.0		False	completeness 14.03 < 90	False	36
+autocycler	0.3	5	981269	0.491	16	2	581846	581846	16	false	0				False	under 0.5 x genome_length: not assessed	False	45
+autocycler	0.3	4	1627149	0.814	67	2	581846	250846	67	false	0	81.18	0.44		False	completeness 81.18 < 90	False	62
+autocycler	0.3	3	2325277	1.163	101	2	581846	250846	101	false	286056	99.78	18.17		False	contamination 18.17 > 1	False	53
+autocycler	0.3	2	2526825	1.263	133	2	581846	238120	133	false	426959	99.98	20.46		False	contamination 20.46 > 1	False	85
+autocycler	0.4	6	246806	0.123	2	2	205149	205149	2	true	0	14.03	0.0		False	completeness 14.03 < 90	False	45
+autocycler	0.4	5	1233273	0.617	18	2	581846	250846	18	false	0	65.24	0.17		False	completeness 65.24 < 90	False	61
+autocycler	0.4	4	1923207	0.962	123	2	581846	205162	123	false	81579	89.07	3.28		False	contamination 3.28 > 1	False	98
+autocycler	0.4	3	2238140	1.119	108	2	581846	250846	108	false	151389	99.98	5.99		False	contamination 5.99 > 1	False	76
+autocycler	0.4	2	2825951	1.413	162	1	581846	242335	162	false	758441	100.0	29.73		False	contamination 29.73 > 1	False	70
+flye			2076411	1.038	14	0	668278				0	99.96	1.22	93.86	True		True	

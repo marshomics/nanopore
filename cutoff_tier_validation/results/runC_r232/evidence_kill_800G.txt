@@ -1,0 +1,86 @@
+/ebio/abt3/jmarsh/.bash_profile: line 12: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+/ebio/abt3/jmarsh/.bash_profile: line 13: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+== stages (START, DONE, FAIL) and WARN counts
+s16_classify	2026-12-05T11:07:41Z	none	WARN 1	FAIL 0
+s18_annotate	2026-12-05T11:34:41Z	none	WARN 2	FAIL 2
+s19_aggregate	2026-12-05T11:35:44Z	2026-12-05T11:37:40Z	WARN 0	FAIL 0
+s20_report	2026-12-05T11:38:44Z	2026-12-05T11:38:49Z	WARN 0	FAIL 0
+== GTDB-Tk of this rerun (last lines of the stage log)
+[2026-12-05 12:07:43] INFO: GTDB-Tk v2.7.2
+[2026-12-05 12:07:43] INFO: Using GTDB-Tk reference data version r232: /ebio/abt3_scratch/jmarsh/gtdb/db_232
+warnings about the reference data after r232: 0
+== classification per genome: copy (this rerun) against the run's own (r232)
+genomes in the copy: 17, in the run: 50
+same 17, different 0, only in the run 33, only in the copy 0
+  G0075_i4	copy: g__Methanocatella;s__Methanocatella intestini	run: g__Methanocatella;s__Methanocatella intestini
+  G0075_i4_bin.1	copy: MISSING	run: g__Methanocatella;s__Methanocatella intestini
+  G0075_i4_bin.2	copy: MISSING	run: g__Methanocatella;s__Methanocatella intestini
+  G0174_i2	copy: g__Methanocatella;s__Methanocatella intestini	run: g__Methanocatella;s__Methanocatella intestini
+  G0174_i2_bin.1	copy: MISSING	run: g__Methanocatella;s__Methanocatella intestini
+  V356_i4	copy: g__Methanocatella;s__Methanocatella smithii	run: g__Methanocatella;s__Methanocatella smithii
+  V356_i4_bin.1	copy: MISSING	run: g__Methanocatella;s__Methanocatella smithii
+  V356_i4_bin.2	copy: MISSING	run: g__UBA5409;s__
+  G0416_i3	copy: g__Methanocatella;s__Methanocatella intestini	run: g__Methanocatella;s__Methanocatella intestini
+  G0416_i3_bin.1	copy: MISSING	run: g__UBA5409;s__
+  G0416_i3_bin.2	copy: MISSING	run: g__Methanocatella;s__Methanocatella intestini
+  G0391_i2	copy: g__Methanocatella;s__Methanocatella intestini	run: g__Methanocatella;s__Methanocatella intestini
+  G0391_i2_bin.1	copy: MISSING	run: g__Methanocatella;s__Methanocatella intestini
+  G0393_i1	copy: g__Methanocatella;s__Methanocatella intestini	run: g__Methanocatella;s__Methanocatella intestini
+  G0393_i1_bin.1	copy: MISSING	run: g__Methanocatella;s__Methanocatella intestini
+  G0393_i1_bin.2	copy: MISSING	run: g__UBA5409;s__
+  other genomes that differ:
+  Copy_Cutter_Epi400	copy: MISSING	run: d__Bacteria;p__Pseudomonadota;c__Gammaproteobacteria;o__Enterobacterales;f__Enterobacteriaceae;g__G047199095;s__G047199095 sp047199095
+  ElectroMAX_St614	copy: MISSING	run: d__Bacteria;p__Pseudomonadota;c__Gammaproteobacteria;o__Enterobacterales;f__Enterobacteriaceae;g__G047199095;s__G047199095 sp047199095
+  G0065_i2_bin.1	copy: MISSING	run: Unclassified Bacteria
+  G0065_i2_bin.2	copy: MISSING	run: d__Bacteria;p__Bacillota_I;c__Bacilli_A;o__Acholeplasmatales;f__UBA5453;g__UBA5409;s__
+  G0065_i2_bin.3	copy: MISSING	run: d__Bacteria;p__Pseudomonadota;c__Gammaproteobacteria;o__Enterobacterales;f__Enterobacteriaceae;g__Escherichia;s__Escherichia coli
+  G0065_i2_bin.4	copy: MISSING	run: d__Bacteria;p__Pseudomonadota;c__Gammaproteobacteria;o__Enterobacterales;f__Enterobacteriaceae;g__Escherichia;s__Escherichia coli
+  G0065_i2_bin.5	copy: MISSING	run: d__Bacteria;p__Synergistota;c__Synergistia;o__Synergistales;f__Synergistaceae;g__Cloacibacillus;s__Cloacibacillus porcorum
+  G0333_i1_bin.1	copy: MISSING	run: d__Bacteria;p__Bacillota_I;c__Bacilli_A;o__Acholeplasmatales;f__UBA5453;g__UBA5409;s__
+  G0349_i1_bin.1	copy: MISSING	run: d__Bacteria;p__Bacillota_I;c__Bacilli_A;o__Acholeplasmatales;f__UBA5453;g__UBA5409;s__
+  G0349_i1_bin.2	copy: MISSING	run: d__Bacteria;p__Pseudomonadota;c__Gammaproteobacteria;o__Enterobacterales;f__Enterobacteriaceae;g__Escherichia;s__Escherichia hormaechei_A
+  G0354_i4_bin.1	copy: MISSING	run: d__Bacteria;p__Spirochaetota;c__Spirochaetia;o__Sphaerochaetales;f__Sphaerochaetaceae;g__Sphaerochaeta;s__Sphaerochaeta sp001604325
+  G0361_i1_bin.1	copy: MISSING	run: d__Bacteria;p__Bacillota_I;c__Bacilli_A;o__Acholeplasmatales;f__UBA5453;g__UBA5409;s__
+  G0363_i4_bin.1	copy: MISSING	run: d__Bacteria;p__Bacillota_I;c__Bacilli_A;o__Acholeplasmatales;f__UBA5453;g__UBA5409;s__
+  G0380_i2_bin.1	copy: MISSING	run: d__Bacteria;p__Bacillota_I;c__Bacilli_A;o__Acholeplasmatales;f__UBA5453;g__UBA5409;s__
+  G0411_i1_bin.1	copy: MISSING	run: d__Bacteria;p__Bacillota_I;c__Bacilli_A;o__Acholeplasmatales;f__UBA5453;g__UBA5409;s__
+  G0411_i1_bin.2	copy: MISSING	run: d__Bacteria;p__Spirochaetota;c__Spirochaetia;o__Sphaerochaetales;f__Sphaerochaetaceae;g__Sphaerochaeta;s__Sphaerochaeta associata
+  Helper_aerob	copy: MISSING	run: d__Bacteria;p__Pseudomonadota;c__Gammaproteobacteria;o__Enterobacterales;f__Enterobacteriaceae;g__Escherichia;s__Escherichia coli
+  Helper_anaerob	copy: MISSING	run: d__Bacteria;p__Pseudomonadota;c__Gammaproteobacteria;o__Enterobacterales;f__Enterobacteriaceae;g__Escherichia;s__Escherichia coli
+  LL_i39_bin.1	copy: MISSING	run: Unclassified Bacteria
+  LL_i39_bin.2	copy: MISSING	run: d__Bacteria;p__Spirochaetota;c__Spirochaetia;o__Sphaerochaetales;f__Sphaerochaetaceae;g__Sphaerochaeta;s__
+  T002_E_coli	copy: MISSING	run: d__Bacteria;p__Pseudomonadota;c__Gammaproteobacteria;o__Enterobacterales;f__Enterobacteriaceae;g__Escherichia;s__Escherichia coli
+  T112_E_coli	copy: MISSING	run: d__Bacteria;p__Pseudomonadota;c__Gammaproteobacteria;o__Enterobacterales;f__Enterobacteriaceae;g__Escherichia;s__Escherichia coli
+  T150_E_coli	copy: MISSING	run: d__Bacteria;p__Bacillota;c__Bacilli;o__Lactobacillales;f__Enterococcaceae;g__Enterococcus_D;s__Enterococcus_D gallinarum
+== annotation: nothing annotated again (bakta/ against the state after step 4)
+annotation files CHANGED:
+
+bakta/annotation_plan.tsv
+
+bakta/missing_species.txt
+
+bakta/plan_resolver.out
+bakta/sample_meta.tsv
+
+  changed: 
+  changed: bakta/annotation_plan.tsv
+  changed: bakta/missing_species.txt
+  changed: bakta/plan_resolver.out
+  changed: bakta/sample_meta.tsv
+2026-12-05T11:06:48Z [WARN] s18_annotate GTDB-Tk's output in <test>/runC/gtdbtk/output has no row for 26 genomes of /ebio/abt3_scratch/jmarsh/soft
+2026-12-05T11:06:48Z [FAIL] s18_annotate stage exited with code 1
+2026-12-05T11:34:41Z [WARN] s18_annotate GTDB-Tk's output in <test>/runC/gtdbtk/output has no row for 26 genomes of /ebio/abt3_scratch/jmarsh/soft
+2026-12-05T11:34:42Z [FAIL] s18_annotate stage exited with code 1
+== s19 and the report
+G0075_i4 flye plasmids=0
+V356_i4 flye plasmids=0
+G0416_i3 flye plasmids=0
+G0391_i2 flye plasmids=0
+report.html bytes: 89459
+report TSV files: 14
+check_report rc=0
+333 of 333 checks passed
+area	check	expected	observed	result
+== fingerprint of the colleague's run
+FP rel_final files: 38414 sha256: efa6a274bf87ee0b
+FP rel_final jmarsh-owned in the run and software: 0

@@ -40,10 +40,12 @@ Stages (each emits one SGE script unless noted)
   s11_combine        autocycler combine per sample
   s11b_consensus_check  checks of each consensus (size, shared sequence, unitigs,
                      CheckM2) and, with autocycler_min_search (default), a lower
-                     --min_assemblies where Autocycler's consensus failed, or, when
-                     no minimum is acceptable (min_search_flye_fallback, default),
-                     a Flye assembly of all reads that passes the same rule
-                     (min_search.py; README "Consensus checks and the cluster minimum")
+                     --min_assemblies where Autocycler's consensus failed; when no
+                     minimum is acceptable, the fallback: every minimum at the
+                     cutoffs of min_search_cutoffs (default 0.1 0.15 0.25 0.3 0.4)
+                     and a Flye assembly of all reads (min_search_flye_fallback,
+                     default), the best acceptable one installed (min_search.py;
+                     README "Consensus checks and the cluster minimum")
   s12_collect        gather consensus_assembly.fasta -> consensus/<sample>.fasta
   s12b_polish        (polish_enabled) dorado polish --bacteria on each consensus,
                      before mapping and annotation (polish_tools.py; see README)
@@ -319,12 +321,28 @@ def resolve_number(value, key: str, default, lo=None, hi=None, integer: bool = F
     return int(value) if integer else float(value)
 
 
+def resolve_cutoffs(value, key: str, default) -> list:
+    """autocycler cluster cutoffs: a list of numbers above 0 and below 1; unset gives the default, [] none. Autocycler's
+    own cutoff (0.2, searched first) is left out, each value once, sorted."""
+    if value is None or value == "":
+        return list(default)
+    if not isinstance(value, list) or any(isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 < v < 1
+                                          for v in value):
+        raise SystemExit(f"{key}: must be a list of numbers above 0 and below 1, for example [0.1, 0.15, 0.25, 0.3, "
+                         f"0.4], or [] for none, got {value!r}")
+    return sorted({round(float(v), 6) for v in value} - {0.2})
+
+
 def resolve_consensus_checks(cfg: dict) -> None:
     """The keys of s04's read length check and of s11b_consensus_check (README "Consensus checks and the cluster
     minimum", "Read length check"), checked and filled with their defaults before anything is written."""
     cfg["autocycler_min_search"] = resolve_bool(cfg.get("autocycler_min_search"), "autocycler_min_search", True)
     cfg["min_search_flye_fallback"] = resolve_bool(cfg.get("min_search_flye_fallback"), "min_search_flye_fallback",
                                                    True)
+    cfg["min_search_flye_max_contamination"] = resolve_number(cfg.get("min_search_flye_max_contamination"),
+                                                              "min_search_flye_max_contamination", 2.0, 0, 100)
+    cfg["min_search_cutoffs"] = resolve_cutoffs(cfg.get("min_search_cutoffs"), "min_search_cutoffs",
+                                                [0.1, 0.15, 0.25, 0.3, 0.4])
     cfg["consensus_min_completeness"] = resolve_number(cfg.get("consensus_min_completeness"),
                                                        "consensus_min_completeness", 90.0, 0, 100)
     cfg["min_search_max_contamination"] = resolve_number(cfg.get("min_search_max_contamination"),
@@ -2087,14 +2105,18 @@ def stage_consensus_check(cfg: dict, layout: Layout, samples: List[Sample], hold
     under consensus_min_fraction of genome_length, or under consensus_min_completeness, gets every lower
     --min_assemblies built on a copy of its assembly graph (min_search/<sample>/m<n>/), CheckM2 assesses those
     candidates, and the best acceptable one replaces Autocycler's consensus before s12 collects it (Autocycler's
-    own result is kept in min_search/<sample>/default/). With min_search_flye_fallback (default true), a searched
-    sample for which no minimum is acceptable gets a Flye assembly of all its filtered reads (conda_env_flye_meta;
-    again with --genome-size and --asm-coverage when Flye stops with "No disjointigs were assembled"), CheckM2
-    assesses it, and it replaces Autocycler's consensus when it passes the rule of the candidates
-    (min_search/<sample>/flye/). Then the checks of every consensus are logged."""
+    own result is kept in min_search/<sample>/default/). A searched sample for which no minimum is acceptable gets
+    the fallback: with min_search_cutoffs (default [0.1, 0.15, 0.25, 0.3, 0.4]) every minimum from Autocycler's own
+    down to 2 at each of these autocycler cluster cutoffs (min_search/<sample>/c<cutoff>_m<n>/), and with
+    min_search_flye_fallback (default true) a Flye assembly of all its filtered reads (conda_env_flye_meta; again
+    with --genome-size and --asm-coverage when Flye stops with "No disjointigs were assembled";
+    min_search/<sample>/flye/). CheckM2 assesses them, and the best one that passes the rule of the candidates (a
+    Flye assembly with up to min_search_flye_max_contamination, default 2 %) replaces Autocycler's consensus
+    (min_search/<sample>/fallback_candidates.tsv). Then the checks of every consensus are logged."""
     name = "s11b_consensus_check"
     search = cfg["autocycler_min_search"]
     fallback = search and cfg["min_search_flye_fallback"]
+    tier = search and bool(cfg["min_search_cutoffs"])
     if not MIN_SEARCH_ENGINE.is_file():
         raise SystemExit(f"pipeline_config.yaml (s11b_consensus_check): {MIN_SEARCH_ENGINE} is missing "
                          "(it ships next to generate_pipeline.py)")
@@ -2118,7 +2140,9 @@ def stage_consensus_check(cfg: dict, layout: Layout, samples: List[Sample], hold
             f"--max-contamination {cfg['min_search_max_contamination']:g} "
             f"--min-gain {cfg['min_search_min_gain']:g} --tolerance {cfg['min_search_tolerance']:g} "
             f"--shared-warn-bp {cfg['consensus_shared_warn_bp']} --max-unitigs {cfg['consensus_max_unitigs']}"
-            + (f" --reads-dir {layout.fastq_filtered}" if fallback else ""))
+            + (f" --reads-dir {layout.fastq_filtered} --flye-max-contamination "
+               f"{cfg['min_search_flye_max_contamination']:g}" if fallback else "")
+            + (f" --cutoffs {','.join('%g' % c for c in cfg['min_search_cutoffs'])}" if tier else ""))
     body += textwrap.dedent(
         f"""
         MS={engine}
@@ -2184,32 +2208,45 @@ def stage_consensus_check(cfg: dict, layout: Layout, samples: List[Sample], hold
 
             """
         )
-        if fallback:
-            env_fl = cfg["conda_env_flye_meta"]
+        if fallback or tier:
+            fl = " --flye-fallback" if fallback else ""
+            if fallback:
+                env_fl = cfg["conda_env_flye_meta"]
+                body += textwrap.dedent(
+                    f"""
+                    # Flye in its env (conda_env_flye_meta) on all reads of the samples in $D/fallback_plan.tsv (the
+                    # samples for which no cluster minimum is acceptable); back to the autocycler env afterwards.
+                    run_flye() {{
+                        local rc
+                        OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 mamba activate {env_fl}
+                        ms_phase flye --search{fl}
+                        rc=$?
+                        OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 mamba activate {env_ac}
+                        return $rc
+                    }}
+                    """
+                )
+            steps = []
+            if tier:   # the candidates at the other cutoffs (min_search_cutoffs)
+                steps += [f"if ms_phase tier --search{fl}; then",
+                          '    run_checkm2 "$D/checkm2_tier/input" "$D/checkm2_tier/output" "candidates at other cutoffs"',
+                          "fi"]
+            if fallback:
+                steps += ["if run_flye; then",
+                          '    run_checkm2 "$D/checkm2_flye/input" "$D/checkm2_flye/output" "Flye assemblies"',
+                          "fi"]
+            steps_txt = "".join("\n" + " " * 28 + x for x in steps)   # inside the if of phase3 below
             body += textwrap.dedent(
                 f"""
-                # Flye in its env (conda_env_flye_meta) on all reads of the samples in $D/flye_plan.tsv (the samples for
-                # which no cluster minimum is acceptable); back to the autocycler env afterwards.
-                run_flye() {{
-                    local rc
-                    OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 mamba activate {env_fl}
-                    ms_phase flye --search --flye-fallback
-                    rc=$?
-                    OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 mamba activate {env_ac}
-                    return $rc
-                }}
-
-                if ms_phase phase1 --search --flye-fallback; then
+                if ms_phase phase1 --search{fl}; then
                     run_checkm2 "$D/checkm2_consensus/input" "$D/checkm2_consensus/output" "consensus genomes"
-                    if ms_phase phase2 --search --flye-fallback; then
+                    if ms_phase phase2 --search{fl}; then
                         run_checkm2 "$D/checkm2_candidates/input" "$D/checkm2_candidates/output" "candidates"
-                        # phase3 writes flye_plan.tsv when no minimum is acceptable for a sample; phase4 then decides on
-                        # the Flye assemblies and makes the checks (README "Consensus checks and the cluster minimum")
-                        if ms_phase phase3 --search --flye-fallback && [ -s "$D/flye_plan.tsv" ]; then
-                            if run_flye; then
-                                run_checkm2 "$D/checkm2_flye/input" "$D/checkm2_flye/output" "Flye assemblies"
-                            fi
-                            ms_phase phase4 --search --flye-fallback || true
+                        # phase3 writes fallback_plan.tsv when no minimum is acceptable for a sample: then the candidates
+                        # at other cutoffs and/or a Flye assembly of all reads, of which phase4 installs the best
+                        # acceptable one, and the checks (README "Consensus checks and the cluster minimum")
+                        if ms_phase phase3 --search{fl} && [ -s "$D/fallback_plan.tsv" ]; then{steps_txt}
+                            ms_phase phase4 --search{fl} || true
                         fi
                     else
                         ms_phase phase3 || true      # no search results to use: the checks only
@@ -2220,7 +2257,7 @@ def stage_consensus_check(cfg: dict, layout: Layout, samples: List[Sample], hold
         else:
             body += textwrap.dedent(
                 """
-                # min_search_flye_fallback: false, so Autocycler's minima only
+                # min_search_flye_fallback: false and min_search_cutoffs: [], so Autocycler's minima only
                 if ms_phase phase1 --search; then
                     run_checkm2 "$D/checkm2_consensus/input" "$D/checkm2_consensus/output" "consensus genomes"
                     if ms_phase phase2 --search; then
@@ -4284,6 +4321,19 @@ def stage_aggregate(cfg: dict, layout: Layout, samples: List[Sample], hold: str)
                         }}
             return d
 
+        def assembly_method(s):
+            \"\"\"'flye' when s11b_consensus_check installed a Flye assembly of all reads as the
+            sample's main assembly (autocycler/<sample>/consensus_assembly.yaml says
+            consensus_assembly_method: flye), else 'autocycler'.\"\"\"
+            y = ROOT / "autocycler" / s / "consensus_assembly.yaml"
+            try:
+                for line in y.read_text(errors="ignore").splitlines():
+                    if line.strip() == "consensus_assembly_method: flye":
+                        return "flye"
+            except OSError:
+                pass
+            return "autocycler"
+
         def load_plassembler_clusters():
             \"\"\"Per sample, the number of qc_pass clusters with at least one contig from
             a Plassembler assembly. The report splits a consensus into chromosome +
@@ -4374,9 +4424,12 @@ def stage_aggregate(cfg: dict, layout: Layout, samples: List[Sample], hold: str)
             # but ONLY treat non-largest contigs as plasmids if Plassembler
             # validated at least one plasmid cluster for this sample (counted
             # from the cluster GFAs). Otherwise the consensus is shown as a
-            # single main assembly even if it has multiple contigs.
+            # single main assembly even if it has multiple contigs. A Flye
+            # assembly installed by s11b_consensus_check is not split: the
+            # clusters are those of Autocycler's consensus it replaced.
             contigs_sorted = fasta_per_contig(cons)
-            has_plassembler_plasmid = plass_clust.get(s, 0) > 0
+            method = assembly_method(s)
+            has_plassembler_plasmid = plass_clust.get(s, 0) > 0 and method != "flye"
             if contigs_sorted:
                 chrom_name, chrom_len = contigs_sorted[0]
             else:
@@ -4455,6 +4508,7 @@ def stage_aggregate(cfg: dict, layout: Layout, samples: List[Sample], hold: str)
                 "tmRNA": feats.get("tmRNA", 0),
                 "ncRNA": feats.get("ncRNA", 0),
                 "CRISPR": feats.get("CRISPR", 0),
+                "assembly_method": method,
             }}
             rows.append(base)
 
@@ -4508,7 +4562,8 @@ def stage_aggregate(cfg: dict, layout: Layout, samples: List[Sample], hold: str)
                   "contamination","classification","domain","phylum","class",
                   "order","family","genus","species","expected_genus",
                   "expected_species","genus_match","species_match",
-                  "annotator","cds","tRNA","rRNA","tmRNA","ncRNA","CRISPR"]
+                  "annotator","cds","tRNA","rRNA","tmRNA","ncRNA","CRISPR",
+                  "assembly_method"]
         with OUT.open("w", newline="") as fh:
             w = csv.DictWriter(fh, fieldnames=fields, delimiter="\\t",
                                extrasaction="ignore", lineterminator="\\n")
@@ -5710,15 +5765,32 @@ def assembly_section(R, M, ms, markers, contigs, polish_html):
             flags.append((f"{int(unitigs)} unitigs", "warn"))
         if shared is not None and a.shared_warn_bp > 0 and shared > a.shared_warn_bp:
             flags.append((f"{fbp(shared)} in more than one contig", "warn"))
+        # a Flye assembly of all reads that s11b installed where no cluster minimum was acceptable
+        flye = x.get("decision") == "installed" and x.get("method") == "flye"
         if x.get("decision") == "keep":
-            flags.append(("no lower cluster minimum acceptable (s11b)", "warn"))
+            flags.append(("no lower cluster minimum acceptable (s11b)"
+                          + (f"; Flye: {x['flye_result']}" if x.get("flye_result") else ""), "warn"))
+        elif x.get("decision") == "not installed" and x.get("method") == "flye":
+            flags.append((f"acceptable Flye assembly {x.get('flye_result') or 'not installed'} (s11b; README "
+                          "\"A run made before the fallback\")", "warn"))
         default = x.get("explicit_min") or x.get("auto_min")
         how = "set" if x.get("explicit_min") else "automatic"
-        if x.get("decision") == "installed":
-            minimum = Cell(f"{x.get('chosen_min_assemblies')} (s11b)",
-                           title=f"chosen by s11b_consensus_check; the default {default} ({how}) gave "
+        if flye:
+            minimum = Cell("Flye (s11b)",
+                           title=f"no cluster minimum was acceptable, so s11b_consensus_check installed a Flye "
+                                 f"assembly of all filtered reads; the default minimum {default} ({how}) gave "
                                  f"{fbp(x.get('default_bases'))}, {fnum(x.get('default_completeness'))} % CheckM2")
-            min_txt = f"{x.get('chosen_min_assemblies')} chosen by s11b (default {default}, {how})"
+            min_txt = f"Flye assembly of all reads, installed by s11b (default minimum {default}, {how})"
+        elif x.get("decision") == "installed":
+            cut = x.get("chosen_cutoff") or ""   # a minimum at another autocycler cluster --cutoff (s11b's fallback)
+            at = f" at cutoff {cut}" if cut else ""
+            minimum = Cell(f"{x.get('chosen_min_assemblies')}{at} (s11b)",
+                           title=f"chosen by s11b_consensus_check"
+                                 + (f" with autocycler cluster --cutoff {cut}, as no minimum at the default cutoff was "
+                                    "acceptable" if cut else "")
+                                 + f"; the default {default} ({how}) gave "
+                                 f"{fbp(x.get('default_bases'))}, {fnum(x.get('default_completeness'))} % CheckM2")
+            min_txt = f"{x.get('chosen_min_assemblies')}{at} chosen by s11b (default {default}, {how})"
         elif default:
             minimum, min_txt = Cell(f"{default} ({'auto' if how == 'automatic' else 'set'})"), f"{default} {how}"
         elif ci.get("min_set"):
@@ -5740,7 +5812,9 @@ def assembly_section(R, M, ms, markers, contigs, polish_html):
         closed = complete and n_ctg is not None and n_circ is not None and n_circ == n_ctg
         status[s] = {"complete": complete, "closed": closed, "comp": comp, "cont": cont, "bases": bases,
                      "frac": frac, "n_ctg": n_ctg, "unitigs": unitigs, "decision": x.get("decision", ""),
-                     "chosen": x.get("chosen_min_assemblies", "")}
+                     "chosen": x.get("chosen_min_assemblies", "") + (f" at cutoff {x['chosen_cutoff']}"
+                                                                      if x.get("chosen_cutoff") else ""),
+                     "method": "flye" if flye else "autocycler"}
         pm = num(m.get("prop_mapped"))
         rows.append([s, minimum, asm, N(fbp(bases) if bases else None), N(fnum(100 * frac, 0) if frac else None),
                      N(None if n_ctg is None else f"{n_ctg} ({'?' if n_circ is None else n_circ})"),
@@ -5748,7 +5822,8 @@ def assembly_section(R, M, ms, markers, contigs, polish_html):
                      N(fnum(comp), "bad" if comp is not None and comp < a.min_completeness else ""),
                      N(fnum(cont, 2), "bad" if cont is not None and cont > a.max_contamination else ""),
                      N(fnum(100 * pm, 1) if pm is not None else None), flags_cell(flags)])
-        tsv_rows.append({"sample": s, "cluster_minimum": min_txt, "assemblies_done": mk["done"] if mk else "",
+        tsv_rows.append({"sample": s, "cluster_minimum": min_txt, "method": "flye" if flye else "autocycler",
+                         "assemblies_done": mk["done"] if mk else "",
                          "assemblies_total": mk["total"] if mk else "", "assemblies_failed": fails,
                          "bases": bases, "genome_length": gl,
                          "fraction_of_genome_length": "" if frac is None else round(frac, 4),
@@ -5763,14 +5838,20 @@ def assembly_section(R, M, ms, markers, contigs, polish_html):
                                             "contigs, CheckM2 and checks")
     n_c = sum(1 for v in status.values() if v["complete"])
     n_cl = sum(1 for v in status.values() if v["closed"])
-    inst = [s for s in R.samples if status[s]["decision"] == "installed"]
+    inst = [s for s in R.samples if status[s]["decision"] == "installed" and status[s]["method"] != "flye"]
+    fl = [s for s in R.samples if status[s]["method"] == "flye"]
     lead = (f"{n_c} of {len(R.samples)} main assemblies are complete (CheckM2 ≥ {a.min_completeness:g} %, "
             f"contamination ≤ {a.max_contamination:g} %); {n_cl} of them are closed (every contig circular). ")
     if inst:
         lead += f"s11b_consensus_check chose a lower cluster minimum for {escape(names(inst, 30))}. "
+    if fl:
+        lead += (f"No cluster minimum was acceptable for {escape(names(fl, 30))}, so s11b_consensus_check "
+                 "installed a Flye assembly of all their reads. ")
     body = table(["sample", "cluster minimum", "assemblies", "size", "% of genome_length", "contigs (circular)",
                   "contig sizes", "CheckM2 %", "contam. %", "reads mapped %", "checks"], rows)
-    body += note("Main assembly: the Autocycler consensus (s06–s12). Cluster minimum: Autocycler's --min_assemblies "
+    body += note("Main assembly: the Autocycler consensus (s06–s12), or a Flye assembly of all filtered reads where "
+                 "s11b_consensus_check found no acceptable cluster minimum (Flye in the cluster minimum column). "
+                 "Cluster minimum: Autocycler's --min_assemblies "
                  "(auto: a quarter of the assemblies; s11b: a lower minimum chosen by s11b_consensus_check, hover "
                  "for the default's result). Assemblies: finished of attempted (hover for the failed ones). "
                  "Contig sizes: the three largest, ○ circular. Reads mapped: share of the filtered reads that map "
@@ -6268,13 +6349,18 @@ def main():
         R.finding(f"Every main assembly is at least {a.min_completeness:g} % complete (CheckM2).", 10)
     if low:
         lo_inc = [s for s in low if s in inc]
-        lo_s11b = [s for s in low if s not in inc and status[s]["complete"] and status[s]["decision"] == "installed"]
-        lo_def = [s for s in low if s not in inc and status[s]["complete"] and s not in lo_s11b]
-        lo_other = [s for s in low if s not in inc + lo_s11b + lo_def]
+        lo_s11b = [s for s in low if s not in inc and status[s]["complete"] and status[s]["decision"] == "installed"
+                   and status[s]["method"] != "flye"]
+        lo_flye = [s for s in low if s not in inc and status[s]["complete"] and status[s]["method"] == "flye"]
+        lo_def = [s for s in low if s not in inc and status[s]["complete"] and s not in lo_s11b + lo_flye]
+        lo_other = [s for s in low if s not in inc + lo_s11b + lo_flye + lo_def]
         parts = [f"{len(lo_inc)} {'has' if len(lo_inc) == 1 else 'have'} an incomplete main assembly",
                  f"{len(lo_s11b)} {'is' if len(lo_s11b) == 1 else 'are'} complete with a lower cluster minimum "
-                 "chosen by s11b",
-                 f"{len(lo_def)} {'is' if len(lo_def) == 1 else 'are'} complete with the default minimum"]
+                 "chosen by s11b"]
+        if lo_flye:
+            parts.append(f"{len(lo_flye)} {'is' if len(lo_flye) == 1 else 'are'} complete with a Flye assembly of "
+                         "all reads installed by s11b")
+        parts.append(f"{len(lo_def)} {'is' if len(lo_def) == 1 else 'are'} complete with the default minimum")
         if lo_other:
             parts.append(f"{len(lo_other)} without a CheckM2 value or with more than {a.max_contamination:g} % "
                          "contamination")
@@ -6292,11 +6378,17 @@ def main():
     if frag:
         R.finding(f"Main assemblies in more than {a.max_unitigs} unitigs: " + ", ".join(
             f"{escape(s)} ({int(status[s]['unitigs'])})" for s in frag) + ".", 30)
-    inst = [s for s in samples if status[s]["decision"] == "installed"]
+    inst = [s for s in samples if status[s]["decision"] == "installed" and status[s]["method"] != "flye"]
     if inst:
         R.finding("s11b_consensus_check replaced Autocycler's consensus by one built with a lower cluster minimum in "
                   f"{plural(len(inst), 'sample')}: " + ", ".join(f"{escape(s)} ({status[s]['chosen']})" for s in inst)
                   + ".", 35)
+    fl = [s for s in samples if status[s]["method"] == "flye"]
+    if fl:
+        R.finding("No cluster minimum was acceptable, so s11b_consensus_check replaced Autocycler's consensus by a "
+                  f"Flye assembly of all reads in {plural(len(fl), 'sample')}: " + ", ".join(
+                      f"{escape(s)} ({'?' if status[s]['comp'] is None else format(status[s]['comp'], '.1f')} % "
+                      "CheckM2)" for s in fl) + ".", 36)
     fails = {}
     for s, mk in markers.items():
         for asm, k in mk["failed"].items():

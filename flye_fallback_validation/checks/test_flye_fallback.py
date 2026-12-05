@@ -144,7 +144,7 @@ def stage(root, qual, fallback=True, flye_bin=None):
     rc3, e = phase("phase3", root, fl)
     ev += e
     rcs = [rc3]
-    if fallback and rc3 == 0 and (root / "min_search" / "flye_plan.tsv").exists():
+    if fallback and rc3 == 0 and (root / "min_search" / "fallback_plan.tsv").exists():
         rc, e = phase("flye", root, fl, flye_bin)
         ev += e
         rcs.append(rc)
@@ -239,7 +239,7 @@ try:
     dec = {S: ms.read_decision(M / S) for S in "ABCDEFHKL"}
     calls = flye_calls(R)
     check("phases exit 0 (phase3, flye, phase4)", rcs == [0, 0, 0], rcs)
-    fplan = [p["sample"] for p in ms.read_tsv(M / "flye_plan.tsv")]
+    fplan = [p["sample"] for p in ms.read_tsv(M / "fallback_plan.tsv")]
     check("Flye plan: A B C D H K L (no acceptable minimum; K kept by an earlier run), not E F",
           fplan == list("ABCDHKL"), fplan)
     check("K not searched again (SKIP searched before: keep)",
@@ -282,7 +282,7 @@ try:
     check("C: two-contig Flye assembly measured for shared sequence (minimap2)%s" % ("" if MM else " - skipped, no minimap2"),
           (not MM) or (mC.get("shared_pairs") == 0 and mC.get("shared_bp") == 0), mC)
     check("C: Flye assembly rejected for contamination; autocycler/C unchanged",
-          dec["C"].get("decision") == "keep" and dec["C"].get("flye_result", "").startswith("not acceptable: contamination 5.00 > 1")
+          dec["C"].get("decision") == "keep" and dec["C"].get("flye_result", "").startswith("not acceptable: contamination 5.00 > 2")
           and sha_tree(R / "autocycler" / "C") == before["C"], dec["C"])
     check("D: nothing assembled (both runs); kept, autocycler/D unchanged",
           dec["D"].get("decision") == "keep" and dec["D"].get("flye_result", "").startswith("no assembly")
@@ -324,7 +324,7 @@ try:
           and any(lv == "SKIP" and m.startswith("H (Flye assembly made in an earlier run") for lv, m in ev2), ev2)
     check("rerun: autocycler folders unchanged", {S: sha_tree(R / "autocycler" / S) for S in "ABCDEFHKL"} == after1)
     check("rerun: H still not installed, nothing searched", ms.read_decision(M / "H").get("decision") == "not installed"
-          and ms.read_tsv(M / "plan.tsv") == [] and [p["sample"] for p in ms.read_tsv(M / "flye_plan.tsv")] == ["H"])
+          and ms.read_tsv(M / "plan.tsv") == [] and [p["sample"] for p in ms.read_tsv(M / "fallback_plan.tsv")] == ["H"])
     # H's consensus moved aside (README procedure): installed, without assembling again
     (R / "consensus" / "H.fasta").unlink()
     stage(R, QUAL)
@@ -332,7 +332,7 @@ try:
           ms.read_decision(M / "H").get("decision") == "installed" and len(flye_calls(R)) == n_calls
           and ">1 length=199000 circular=true topology=circular" in (R / "autocycler" / "H" / "consensus_assembly.fasta").read_text())
     rcs3, ev3 = stage(R, QUAL)
-    check("third run: no Flye plan, nothing changes", not (M / "flye_plan.tsv").exists() and len(flye_calls(R)) == n_calls
+    check("third run: no Flye plan, nothing changes", not (M / "fallback_plan.tsv").exists() and len(flye_calls(R)) == n_calls
           and all(sha_tree(R / "autocycler" / S) == after1[S] for S in "ABCDEFKL"), ev3)
 
     # the same run with min_search_flye_fallback: false: Autocycler's minima only
@@ -341,7 +341,7 @@ try:
     before2 = {S: sha_tree(R2 / "autocycler" / S) for S in "ABCDEFHKL"}
     rcs, evo = stage(R2, QUAL, fallback=False)
     d2 = {S: ms.read_decision(R2 / "min_search" / S) for S in "ABCDEFHKL"}
-    check("fallback off: no Flye call, no flye_plan.tsv", not flye_calls(R2) and not (R2 / "min_search" / "flye_plan.tsv").exists())
+    check("fallback off: no Flye call, no fallback_plan.tsv", not flye_calls(R2) and not (R2 / "min_search" / "fallback_plan.tsv").exists())
     check("fallback off: E installed (m3), A B C D H L kept, K skipped; only E's autocycler folder changed",
           d2["E"].get("decision") == "installed" and all(d2[S].get("decision") == "keep" for S in "ABCDLK")
           and all(sha_tree(R2 / "autocycler" / S) == before2[S] for S in "ABCDFHKL")
@@ -356,7 +356,7 @@ try:
     rcs, ev3 = stage(R3, QUAL, flye_bin=R3 / "no_such_flye")
     dA = ms.read_decision(R3 / "min_search" / "A")
     check("flye missing: A kept with flye_error, tried again next run", dA.get("decision") == "keep" and "flye_error" in dA
-          and "flye_result" not in dA and ms.wants_flye(R3 / "min_search" / "A"), dA)
+          and "flye_result" not in dA and ms.wants_fallback(R3 / "min_search" / "A"), dA)
     rcs, ev4 = stage(R3, QUAL)
     check("flye there on the next run: A installed", ms.read_decision(R3 / "min_search" / "A").get("decision") == "installed")
 

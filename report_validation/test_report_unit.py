@@ -19,6 +19,8 @@ s20_report runs them. Checks:
   8. A broken _report_phava.py: the report is still written and names the problem; the stages without a
      folder (s12b, s18b-s18d) are named as not enabled.
   9. Every TSV linked from report.html exists; no external resource is loaded.
+  10. The method of the main assembly (s11b's Flye fallback): the cluster minimum column, the checks, the
+      method column of report_assembly.tsv, the lead and the overview, from min_search/summary.tsv.
 
 Usage: python3 test_report_unit.py [path/to/generate_pipeline.py]   (exit 0 when all pass)
 """
@@ -336,6 +338,61 @@ def main():
           r.returncode == 0 and "_report_phava.py could not be loaded" in html2, r.stderr.strip()[-300:])
     check("stages without a folder named as not enabled (s12b, s18b-s18d)",
           not_enabled(html2) == ["s12b_polish", "s18b_sv", "s18c_snv", "s18d_minor"], f"{not_enabled(html2)}")
+
+    # 10. the method of the main assembly (s11b's Flye fallback): min_search/summary.tsv as min_search.py writes it
+    frun = tmp / "flyerun"
+    (frun / "reports").mkdir(parents=True)
+    (frun / "consensus").mkdir()
+    (frun / "min_search").mkdir()
+    (frun / "reports" / "metrics.tsv").write_text(
+        "sample\tassembly_type\tgenome_id\tcompleteness\tcontamination\n"
+        "F1\tisolate_consensus\tF1\t99.9\t0.2\nL1\tisolate_consensus\tL1\t99.5\t0.3\n"
+        "K1\tisolate_consensus\tK1\t14.0\t0.0\nN1\tisolate_consensus\tN1\t12.5\t0.0\n"
+        "T1\tisolate_consensus\tT1\t99.96\t0.71\n")
+    rnd = random.Random(11)
+    for smp, n in (("F1", 3000), ("L1", 3000), ("K1", 400), ("N1", 400), ("T1", 3000)):
+        write_seq(frun / "consensus" / f"{smp}.fasta", f"1 length={n}", "".join(rnd.choice("ACGT") for _ in range(n)))
+    cols = ["sample", "genome_length", "explicit_min", "auto_min", "searched", "default_bases", "default_completeness",
+            "decision", "chosen_min_assemblies", "installed", "method", "flye_result", "chosen_cutoff"]
+    srows = [["F1", "3000", "", "4", "yes", "400", "12.1", "installed", "", "yes", "flye", "installed", ""],
+             ["L1", "3000", "", "4", "yes", "500", "13.0", "installed", "3", "yes", "autocycler", "", ""],
+             ["K1", "3000", "", "4", "yes", "400", "14.0", "keep", "", "", "autocycler",
+              "not acceptable: contamination 1.22 > 1", ""],
+             ["N1", "3000", "", "4", "yes", "400", "12.5", "not installed", "", "", "flye",
+              "not installed: consensus/N1.fasta was already collected", ""],
+             ["T1", "3000", "", "4", "yes", "1700", "86.2", "installed", "3", "yes", "autocycler",
+              "not acceptable: contamination 30.58 > 2", "0.1"]]
+    (frun / "min_search" / "summary.tsv").write_text(
+        "\t".join(cols) + "\n" + "".join("\t".join(x) + "\n" for x in srows))
+    r = subprocess.run([sys.executable, str(sub / "_report.py"), "--metrics", str(frun / "reports" / "metrics.tsv"),
+                        "--out", str(frun / "reports" / "report.html")], capture_output=True, text=True)
+    fhtml = (frun / "reports" / "report.html").read_text() if (frun / "reports" / "report.html").is_file() else ""
+    at = {}
+    for t in page_tables(fhtml):
+        if t["section"] == "assembly" and t["head"] and "cluster minimum" in t["head"][-1]:
+            at = {x[0]: dict(zip(t["head"][-1], x)) for x in t["body"]}
+    check("Flye fallback: report written", r.returncode == 0 and bool(at), r.stderr.strip()[-300:])
+    check("Flye fallback: cluster minimum column (Flye, lower minimum, default, minimum at another cutoff)",
+          [at.get(s_, {}).get("cluster minimum") for s_ in ("F1", "L1", "K1", "N1", "T1")]
+          == ["Flye (s11b)", "3 (s11b)", "4 (auto)", "4 (auto)", "3 at cutoff 0.1 (s11b)"],
+          f"{[at.get(s_, {}).get('cluster minimum') for s_ in ('F1', 'L1', 'K1', 'N1', 'T1')]}")
+    check("Flye fallback: checks name Flye's result where no minimum was acceptable",
+          "Flye: not acceptable: contamination 1.22 > 1" in at.get("K1", {}).get("checks", "")
+          and "acceptable Flye assembly not installed: consensus/N1.fasta was already collected"
+          in at.get("N1", {}).get("checks", ""), f"{at.get('K1', {}).get('checks')} | {at.get('N1', {}).get('checks')}")
+    ra = {}
+    if (frun / "reports" / "report_assembly.tsv").is_file():
+        with open(frun / "reports" / "report_assembly.tsv", newline="") as fh:
+            ra = {x["sample"]: x for x in csv.DictReader(fh, delimiter="\t")}
+    check("Flye fallback: method column of report_assembly.tsv",
+          [ra.get(s_, {}).get("method") for s_ in ("F1", "L1", "K1", "N1")] == ["flye", "autocycler", "autocycler",
+                                                                            "autocycler"],
+          f"{[ra.get(s_, {}).get('method') for s_ in ('F1', 'L1', 'K1', 'N1')]}")
+    check("Flye fallback: lead and overview name the Flye sample apart from the lower minimum",
+          "chose a lower cluster minimum for L1 and T1." in fhtml
+          and "No cluster minimum was acceptable for F1, so s11b_consensus_check installed a Flye assembly" in fhtml
+          and "by a Flye assembly of all reads in 1 sample: F1 (99.9 % CheckM2)." in fhtml
+          and "lower cluster minimum in 2 samples: L1 (3), T1 (3 at cutoff 0.1)." in fhtml)
 
     # 9. links and external resources
     links = re.findall(r'href="([^"#]+)"', html)

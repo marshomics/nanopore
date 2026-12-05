@@ -8,8 +8,10 @@ and compared with the report's tables and TSV files:
   reads        read_stats.tsv against Autocycler's subsample.yaml (reads, bases, N50: counted by s05 from
                the same FASTQ) and, with --long-counts, against an awk count of bases in reads >= L
   assembly     size and contigs against consensus/<sample>.fasta; CheckM2 against quality_report.tsv;
-               complete and closed counts; the samples s11b changed (min_search/summary.tsv); assemblies
-               finished and attempted (autocycler/assemblies markers)
+               complete and closed counts; the samples s11b changed (min_search/summary.tsv), with a lower
+               cluster minimum or a Flye assembly; the method of every main assembly in report_assembly.tsv
+               and metrics.tsv against autocycler/<sample>/consensus_assembly.yaml, and no plasmid split of a
+               Flye assembly; assemblies finished and attempted (autocycler/assemblies markers)
   taxonomy     samples whose GTDB-Tk genus differs from the samplesheet
   bins         bins per sample (metrics.tsv)
   variation    SV mixtures, SNV self calls (and their median), minority sites outside groups that change a
@@ -243,9 +245,28 @@ def main():
     check("assembly", "closed (complete, every contig circular)", n_closed, int(lead.group(3)) if lead else None)
     ms = rows(run / "min_search" / "summary.tsv")
     if ms:
-        inst = sorted(r["sample"] for r in ms if r.get("decision") == "installed")
+        inst = sorted(r["sample"] for r in ms if r.get("decision") == "installed" and r.get("method") != "flye")
         check("assembly", "samples whose cluster minimum s11b chose", inst,
-              sorted(s for s, r in by.items() if r.get("cluster minimum", "").endswith("(s11b)")))
+              sorted(s for s, r in by.items() if r.get("cluster minimum", "").endswith("(s11b)")
+                     and not r.get("cluster minimum", "").startswith("Flye")))
+        flye = sorted(r["sample"] for r in ms if r.get("decision") == "installed" and r.get("method") == "flye")
+        check("assembly", "samples with a Flye assembly installed by s11b", flye,
+              sorted(s for s, r in by.items() if r.get("cluster minimum", "") == "Flye (s11b)"))
+    # the method of every main assembly: the yaml s11b wrote next to the consensus it installed
+    ra = {r["sample"]: r for r in rows(rep / "report_assembly.tsv")}
+    meta = {r["sample"]: r for r in rows(run / "reports" / "metrics.tsv")
+            if r.get("assembly_type") == "isolate_consensus"}
+    for s in samples:
+        y = run / "autocycler" / s / "consensus_assembly.yaml"
+        m = ("flye" if y.is_file() and "consensus_assembly_method: flye" in y.read_text(errors="replace").split("\n")
+             else "autocycler")
+        check("assembly", f"{s}: method in report_assembly.tsv = consensus_assembly.yaml", m, ra.get(s, {}).get("method"))
+        if "assembly_method" in meta.get(s, {}):
+            check("assembly", f"{s}: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml", m,
+                  meta[s]["assembly_method"])
+            if m == "flye":
+                check("assembly", f"{s}: Flye assembly not split into chromosome and plasmids (s19)", "0",
+                      meta[s].get("plasmid_count"))
     ad = run / "autocycler" / "assemblies"
     if ad.is_dir():
         names = [p.name for p in ad.iterdir()]

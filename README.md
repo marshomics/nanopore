@@ -390,9 +390,9 @@ What each stage looks at to decide whether to skip:
 | `s13_map_reads`   | `mapping/<sample>/flagstat.txt` + `unmapped.fastq` exist                        |
 | `s14_meta_assemble` | `meta_flye/<sample>/assembly.fasta` OR `.skipped_low_reads` sentinel, which holds the reason that the `SKIP` event repeats: too few unmapped reads, less than 200,000 bp of them (MetaBAT2's smallest bin), Flye assembled nothing, or Flye failed (remove the sentinel to try again) |
 | `s15_bin`         | `bins/<sample>/.binning_done` sentinel (also written without running MetaBAT2 when the meta-assembly has less than 200,000 bp in contigs of at least `metabat_min_contig`) |
-| `s16_classify`    | any `gtdbtk/output/gtdbtk.*.summary.tsv` exists (consensuses + bins)            |
+| `s16_classify`    | every genome of `gtdbtk/batchfile.tsv` (consensuses + bins) has a row in a `gtdbtk/output/gtdbtk.*.summary.tsv`; otherwise the output is moved to `gtdbtk/output_incomplete_<date>` and all are classified again (GTDB-Tk writes the archaeal summary before it places the bacteria, so a summary alone does not show that it finished) |
 | `s17_checkm2`     | `checkm2/output/quality_report.tsv` exists                                      |
-| `s18_annotate`    | `bakta/<id>/<id>.gff3` (Bakta) or `.gff` (Prokka), per genome                   |
+| `s18_annotate`    | `bakta/<id>/<id>.gff3` (Bakta) or `.gff` (Prokka), per genome; stops without annotating when a genome of `gtdbtk/batchfile.tsv` has no row in a GTDB-Tk summary or there is none (s16 did not finish), as the plan would otherwise send such genomes, archaea too, to Bakta |
 | `s19_aggregate`   | `reports/metrics.tsv` always regenerated (cheap; no skip guard)                 |
 | `s20_report`      | `reports/report.html` regenerated each run                                      |
 | `s02b_demux_bam`  | any `bams/*.bam` exists                                                         |
@@ -439,10 +439,11 @@ rm -rf <output-dir>/autocycler/Mmobile/input_assemblies.gfa \
 bash <output-dir>/submit_all.sh
 ```
 
-`s16_classify` and `s17_checkm2` skip once their output for the whole run exists, and the
-optional `s18b`-`s18e` and `s21` keep their per-sample folders: to have them assess the new
-genome, move `gtdbtk/`, `checkm2/`, `sv/`, `snv/` and the sample's `minor/`, `phava/` and
-`mijamp/` folders aside as well ("Consensus smaller than the genome").
+`s16_classify` skips while every genome has a row in its output (a re-assembled sample keeps its
+row), `s17_checkm2` once its output for the whole run exists, and the optional `s18b`-`s18e` and
+`s21` keep their per-sample folders: to have them assess the new genome, move `gtdbtk/`,
+`checkm2/`, `sv/`, `snv/` and the sample's `minor/`, `phava/` and `mijamp/` folders aside as well
+("Consensus smaller than the genome").
 
 The `qsub` calls for stages whose samples are all already done will run
 through quickly and just log `SKIP` events.

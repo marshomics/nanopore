@@ -2620,6 +2620,22 @@ def stage_polish(cfg: dict, layout: Layout, samples: List[Sample], hold: str) ->
 
 # ---- s18 annotate (Bakta for Bacteria, Prokka for Archaea) --------------
 
+# Shell function of s16_classify and s18_annotate: the number of genomes of a GTDB-Tk batchfile ($1) without a row in
+# a summary under GTDB-Tk's output folder ($2). GTDB-Tk 2 writes gtdbtk.ar53.summary.tsv once the archaea are placed
+# and gtdbtk.bac120.summary.tsv after the bacteria, with each genome it cannot classify (gene calling failed, no
+# markers, filtered from the alignment) as Unclassified; a finished run has a row for every genome, a run killed while
+# placing the bacteria the archaeal summary only.
+GTDBTK_MISSING_FN = r"""
+gtdbtk_missing() {
+    local f
+    for f in "$2"/gtdbtk.*.summary.tsv "$2"/identify/gtdbtk.failed_genomes.tsv; do
+        if [ -f "$f" ]; then cut -f1 "$f"; fi
+    done | awk -F'\t' -v bf="$1" 'BEGIN {while ((getline l < bf) > 0) {split(l, a, "\t"); if (a[2] != "") want[a[2]] = 1}}
+        {seen[$1] = 1} END {n = 0; for (g in want) if (!(g in seen)) n++; print n}'
+}
+"""
+
+
 def stage_annotate(cfg: dict, layout: Layout, samples: List[Sample], hold: str) -> str:
     """Annotate every assembly, choosing BOTH the annotator and the --proteins
     reference from GTDB-Tk's classification.
@@ -2704,9 +2720,26 @@ def stage_annotate(cfg: dict, layout: Layout, samples: List[Sample], hold: str) 
     search_paths += [str(p) for p in cfg.get("type_strain_db_search_paths", []) or []]
     ts_search = os.pathsep.join(search_paths)
 
+    body += GTDBTK_MISSING_FN
     body += textwrap.dedent(
         f"""
         mkdir -p {layout.annotate}
+
+        # Without GTDB-Tk's classification of every genome the plan would send the genomes without one to Bakta,
+        # archaea too, and annotate again with Bakta those that Prokka annotated before: stop instead when there is no
+        # summary or a genome of the batchfile is in none (s16_classify did not finish; README "Resume")
+        if compgen -G "{layout.consensus}/*.fasta" > /dev/null; then
+            n_unclassified=$(gtdbtk_missing {layout.gtdbtk}/batchfile.tsv {layout.gtdbtk}/output)
+            if ! compgen -G "{layout.gtdbtk}/output/gtdbtk.*.summary.tsv" > /dev/null; then
+                log_event WARN "no GTDB-Tk classification in {layout.gtdbtk}/output (s16_classify did not finish), so no genome is annotated: without it every genome, archaea too, would go to Bakta. Run s16_classify again, then this stage"
+                STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+                exit 1
+            elif [ "$n_unclassified" -gt 0 ]; then
+                log_event WARN "GTDB-Tk's output in {layout.gtdbtk}/output has no row for $n_unclassified genomes of {layout.gtdbtk}/batchfile.tsv (s16_classify did not finish), so no genome is annotated: those genomes, archaea too, would go to Bakta. Run s16_classify again, then this stage"
+                STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+                exit 1
+            fi
+        fi
 
         log_event OK "resolving annotation plan from GTDB-Tk classifications"
         set +e
@@ -3296,6 +3329,7 @@ def stage_classify(cfg: dict, layout: Layout, samples: List[Sample], hold: str) 
     body += f"mkdir -p {layout.gtdbtk}\n"
     if data_path:
         body += f'export GTDBTK_DATA_PATH="{data_path}"\n'
+    body += GTDBTK_MISSING_FN
     body += textwrap.dedent(
         f"""
 
@@ -3342,11 +3376,19 @@ def stage_classify(cfg: dict, layout: Layout, samples: List[Sample], hold: str) 
             exit 0
         fi
 
-        # Resume check: GTDB-Tk writes gtdbtk.bac120.summary.tsv and/or
-        # gtdbtk.ar53.summary.tsv at the very end. If either exists, skip.
-        if compgen -G "{out_dir}/gtdbtk.*.summary.tsv" > /dev/null; then
+        # Resume check: skip when every genome of the batchfile has a row in a GTDB-Tk summary (a re-assembled
+        # sample keeps its row). A summary alone does not show that GTDB-Tk finished: it writes
+        # gtdbtk.ar53.summary.tsv once the archaea are placed, before the bacteria (gtdbtk_missing above). An output
+        # without a row for a genome (unfinished, or genomes added since) is moved aside and all classified again.
+        n_missing=$(gtdbtk_missing {batchfile} {out_dir})
+        if compgen -G "{out_dir}/gtdbtk.*.summary.tsv" > /dev/null && [ "$n_missing" -eq 0 ]; then
             log_event SKIP "GTDB-Tk summary already present in {out_dir}"
         else
+            if [ -e {out_dir} ]; then
+                aside={out_dir}_incomplete_$(date +%Y%m%d%H%M%S)
+                mv {out_dir} "$aside"
+                log_event WARN "GTDB-Tk output in {out_dir} has no row for $n_missing of the $n_entries genomes of {batchfile} (s16_classify did not finish, or genomes were added): moved to $aside, classifying all again"
+            fi
             mkdir -p {out_dir}
             set +e
             gtdbtk classify_wf \\
@@ -3361,8 +3403,14 @@ def stage_classify(cfg: dict, layout: Layout, samples: List[Sample], hold: str) 
                 log_event WARN "gtdbtk classify_wf rc=$rc"
                 STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
             else
-                summary_files=$(ls {out_dir}/gtdbtk.*.summary.tsv 2>/dev/null)
-                log_event OK "GTDB-Tk classification complete (summaries: $summary_files)"
+                summary_files=$(ls {out_dir}/gtdbtk.*.summary.tsv 2>/dev/null | tr '\\n' ' ')
+                n_missing=$(gtdbtk_missing {batchfile} {out_dir})
+                if [ "$n_missing" -gt 0 ]; then
+                    log_event WARN "GTDB-Tk finished, but $n_missing of the $n_entries genomes of {batchfile} have no row in a summary ($summary_files)"
+                    STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+                else
+                    log_event OK "GTDB-Tk classification complete (summaries: $summary_files)"
+                fi
             fi
         fi
 

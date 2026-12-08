@@ -1,0 +1,7 @@
+s12b_polish.sh that ran (functional.sh): 0471d88c6f78729e
+s12b_polish.sh of the tree under test: 0471d88c6f78729e
+identical: yes
+generate_pipeline.py of the tree under test: 353405c886e4720d
+[DONE] s19_aggregate stage finished successfully
+[DONE] s20_report stage finished successfully
+check_report: 248 of 248 checks passed

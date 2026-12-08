@@ -47,8 +47,10 @@ Stages (each emits one SGE script unless noted)
                      default), the best acceptable one installed (min_search.py;
                      README "Consensus checks and the cluster minimum")
   s12_collect        gather consensus_assembly.fasta -> consensus/<sample>.fasta
-  s12b_polish        (polish_enabled) dorado polish --bacteria on each consensus,
-                     before mapping and annotation (polish_tools.py; see README)
+  s12b_polish        dorado polish --bacteria before mapping and annotation: each
+                     consensus genome that s11b took from Flye, in polish_flye_rounds
+                     passes (polish_flye, default: 2 passes), and with polish_enabled
+                     every consensus genome (polish_tools.py; see README)
   s13_annotate       Bakta per sample using samplesheet metadata
   s14_classify       GTDB-Tk classify_wf across all Bakta .fna outputs
   s02b_demux_bam     parallel demux that emits sorted BAMs (retains MM/ML
@@ -264,6 +266,18 @@ def load_config(path: Path) -> dict:
     if isinstance(keep, bool) or not isinstance(keep, int) or keep < 0:
         raise SystemExit("plassembler_keep_longer_than must be a whole number of bp, 0 or more "
                          f"(0 keeps every Plassembler contig), got {keep!r}")
+    # s12b_polish polishes each consensus genome that s11b took from Flye, in polish_flye_rounds passes,
+    # also with polish_enabled: false (README "Consensus polishing (s12b_polish)"). Not in
+    # pipeline_config.yaml: add them there to change them.
+    if cfg.get("polish_flye") is None:
+        cfg["polish_flye"] = True
+    if not isinstance(cfg["polish_flye"], bool):
+        raise SystemExit(f"polish_flye must be true or false, got {cfg['polish_flye']!r}")
+    if cfg.get("polish_flye_rounds") is None:
+        cfg["polish_flye_rounds"] = POLISH_FLYE_DEFAULT_ROUNDS
+    rounds = cfg["polish_flye_rounds"]
+    if isinstance(rounds, bool) or not isinstance(rounds, int) or not 1 <= rounds <= 5:
+        raise SystemExit(f"polish_flye_rounds must be a whole number from 1 to 5, got {rounds!r}")
     return cfg
 
 
@@ -2375,6 +2389,8 @@ CONSENSUS_SIZE_FN = r"""check_consensus_size() {  # sample consensus.fasta genom
 
 # Defaults chosen by the validation rules (README "Small variants: validation").
 POLISH_DEFAULT_DEPTH = 100
+# Passes for each consensus genome that s11b took from Flye (polish_flye_rounds).
+POLISH_FLYE_DEFAULT_ROUNDS = 2
 SNV_DEFAULT_CALLER = "INT"
 SNV_DEFAULT_DEPTH = 25
 
@@ -2420,24 +2436,30 @@ def polish_model_fn(model_name: str, stage: str, unit: str, consequence: str, lo
 
 
 def stage_polish(cfg: dict, layout: Layout, samples: List[Sample], hold: str) -> str | None:
-    """Polish each Autocycler consensus with `dorado polish --bacteria` (s12b).
+    """Polish consensus genomes with `dorado polish --bacteria` (s12b).
 
-    Written only with polish_enabled: true; otherwise there is no s12b script and
-    s13 holds on s12_collect as before. Reads: a deterministic read-name-hash
-    subsample of fastq_filtered/<sample>.fastq at polish_depth-fold coverage,
-    mapped with minimap2 -x lr:hq keeping each read's RG tag (dorado picks its
-    polishing model from the basecall model in the @RG header). The change table
-    comes from dorado's VCF and must turn the draft into dorado's consensus
-    exactly; only then is consensus/<sample>.fasta replaced (same contig names
-    and FASTA headers, length= updated). A consensus that downstream stages have
-    already used (s13 mapping or annotation present) is never replaced unless
-    polish_replace_existing is true. With polish_install: false (review mode)
-    the polished genome and change table are written but the consensus is left
-    unchanged.
-    Outputs: polish/<sample>/{draft.fasta, polished.fasta, changes.tsv,
-    variants.vcf, info.json, logs}.
+    Which genomes: each consensus genome that s11b_consensus_check took from Flye (its
+    autocycler/<sample>/consensus_assembly.yaml says consensus_assembly_method: flye, the rule of
+    s19's assembly_method), in polish_flye_rounds passes (polish_flye: true; the defaults polish them
+    in 2 passes), and with polish_enabled: true every other consensus genome in one pass. With both
+    off there is no s12b script and s13 holds on s12_collect as before. Reads: a deterministic
+    read-name-hash subsample of fastq_filtered/<sample>.fastq at polish_depth-fold coverage of the
+    draft, the same reads for every pass, mapped with minimap2 -x lr:hq keeping each read's RG tag
+    (dorado picks its polishing model from the basecall model in the @RG header). Pass N maps them to
+    the genome of pass N-1 (pass 1: the draft) and polishes it. Each pass's change table comes from
+    dorado's VCF and must turn that pass's input into dorado's consensus exactly; the length limit
+    holds for each pass and for all passes together; only then is consensus/<sample>.fasta replaced
+    (same contig names and FASTA headers, length= updated). A consensus that downstream stages have
+    already used (s13 mapping or annotation present) is never replaced unless polish_replace_existing
+    is true. With polish_install: false (review mode) the polished genome and change table are written
+    but the consensus is left unchanged.
+    Outputs: polish/<sample>/{draft.fasta, polished.fasta, changes.tsv, info.json, round<N>/, logs};
+    polish/summary.tsv, what the stage did with each sample.
     """
-    if not bool(cfg.get("polish_enabled", False)):
+    polish_all = bool(cfg.get("polish_enabled", False))
+    polish_flye = bool(cfg.get("polish_flye", True))
+    flye_rounds = int(cfg.get("polish_flye_rounds", POLISH_FLYE_DEFAULT_ROUNDS))
+    if not (polish_all or polish_flye):
         return None
     name = "s12b_polish"
     threads = int(cfg.get("polish_threads", 16))
@@ -2461,6 +2483,8 @@ def stage_polish(cfg: dict, layout: Layout, samples: List[Sample], hold: str) ->
         problems.append("polish_max_length_change must be in (0, 0.1)")
     if threads < 1:
         problems.append("polish_threads must be >= 1")
+    if not 1 <= flye_rounds <= 5:
+        problems.append("polish_flye_rounds must be from 1 to 5")
     if problems:
         raise SystemExit("pipeline_config.yaml (s12b_polish): " + "; ".join(problems))
     engine = layout.submit_dir / "_polish_tools.py"
@@ -2477,6 +2501,10 @@ def stage_polish(cfg: dict, layout: Layout, samples: List[Sample], hold: str) ->
         body += cuda_block(cfg) + "\n\n"
     body += log_setup(name, layout) + "\n\n"
     pol = layout.root / "polish"
+    which = (f"consensus genomes from Flye in {flye_rounds} pass{'es' if flye_rounds > 1 else ''}"
+             if polish_flye else "")
+    if polish_all:
+        which = (which + ", every other consensus genome in 1 pass") if which else "every consensus genome in 1 pass"
     body += textwrap.dedent(
         f"""
         export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
@@ -2505,12 +2533,20 @@ def stage_polish(cfg: dict, layout: Layout, samples: List[Sample], hold: str) ->
             exit 0
         fi
         DORADO_VERSION=$("$DORADO" --version 2>&1 | tail -1)
-        log_event OK "dorado $DORADO_VERSION; polishing at {depth}x on {device} with {threads} threads{'' if install else '; review mode (polish_install: false): consensus genomes are not replaced'}"
+        log_event OK "dorado $DORADO_VERSION; polishing {which}, at {depth}x on {device} with {threads} threads{'' if install else '; review mode (polish_install: false): consensus genomes are not replaced'}"
 
-        # One sample: everything happens in polish/<sample>.tmp, which replaces
-        # polish/<sample> only when every step has succeeded.
+        # What happened to each sample, for the report: polish/summary.tsv, written when the stage ends.
+        SUMMARY_TMP="$POLISH_DIR/summary.tsv.tmp"
+        printf 'sample\\tassembly_method\\tpasses\\tresult\\tdetail\\n' > "$SUMMARY_TMP"
+        polish_record() {{ printf '%s\\t%s\\t%s\\t%s\\t%s\\n' "$1" "$2" "$3" "$4" "$5" >> "$SUMMARY_TMP"; }}
+        passes_text() {{ [ "$1" = 1 ] && echo "1 pass" || echo "$1 passes"; }}
+
+        # One sample: everything happens in polish/<sample>.tmp, which replaces polish/<sample> only when
+        # every pass has succeeded. All passes use the same read subsample; pass N (round<N>/) maps it to
+        # the genome of pass N-1 (pass 1: the draft) and polishes that genome.
         polish_sample() {{
-            local S="$1" CONS="$2" READS="$3" W="$POLISH_DIR/$1.tmp" mode
+            local S="$1" CONS="$2" READS="$3" PASSES="$4" METHOD="$5" W="$POLISH_DIR/$1.tmp" mode r RD IN vcf
+            local dirs=()
             rm -rf "$W" && mkdir -p "$W" || return 1
             cp "$CONS" "$W/draft.fasta" || return 1
             python3 "$PT" stats --fastq "$READS" --out "$W/stats.json" >> "$W/polish.log" 2>&1 || return 1
@@ -2520,31 +2556,44 @@ def stage_polish(cfg: dict, layout: Layout, samples: List[Sample], hold: str) ->
             if [ "$mode" = tags ]; then
                 python3 "$PT" rgheader --stats "$W/stats.json" --sample "$S" --basecall-model "{model_name}" \\
                     --out "$W/rg.txt" >> "$W/polish.log" 2>&1 || return 1
-                minimap2 -ax lr:hq -y -t {threads} "$W/draft.fasta" "$W/sub.d{depth}.fastq" 2>> "$W/minimap2.log" \\
-                    | samtools view -b -o "$W/aln.u.bam" - || return 1
-                {{ samtools view -H "$W/aln.u.bam" | awk '!/^@RG/'; cat "$W/rg.txt"; }} > "$W/aln.hdr" || return 1
-                samtools reheader "$W/aln.hdr" "$W/aln.u.bam" | samtools sort -@ 4 -m 1G -o "$W/aln.bam" - || return 1
-                rm -f "$W/aln.u.bam" "$W/aln.hdr"
-            elif [ "$mode" = none ]; then
-                minimap2 -ax lr:hq -R "@RG\\tID:$S\\tPL:ONT\\tDS:basecall_model={model_name}\\tSM:$S" -t {threads} \\
-                    "$W/draft.fasta" "$W/sub.d{depth}.fastq" 2>> "$W/minimap2.log" \\
-                    | samtools sort -@ 4 -m 1G -o "$W/aln.bam" - || return 1
-            else
+            elif [ "$mode" != none ]; then
                 echo "some reads carry RG tags and some do not; cannot give dorado one basecall model per read" >> "$W/polish.log"
                 return 1
             fi
-            samtools index "$W/aln.bam" || return 1
-            "$DORADO" polish "$W/aln.bam" "$W/draft.fasta" --bacteria --models-directory "$MODELS" -x {device} \\
-                -t {threads} -o "$W/dorado" --vcf --any-bam > "$W/dorado_polish.log" 2>&1 || return 1
-            vcf="$W/dorado/variants.vcf"; [ -s "$vcf" ] || vcf="$W/dorado/variants.vcf.gz"  # compressed from dorado 2.2 on
-            python3 "$PT" changes --draft "$W/draft.fasta" --polished "$W/dorado/consensus.fasta" --bam "$W/aln.bam" \\
-                --vcf "$vcf" --out "$W/changes.tsv" >> "$W/polish.log" 2>&1 || return 1
-            python3 "$PT" finalize --sample "$S" --draft "$W/draft.fasta" --polished "$W/dorado/consensus.fasta" \\
-                --changes "$W/changes.tsv" --stats "$W/stats.json" --subsample "$W/sub.subsample.json" \\
-                --depth {depth} --max-length-change {max_change} --out-polished "$W/polished.fasta" \\
-                --out-info "$W/info.json" --dorado-version "$DORADO_VERSION" >> "$W/polish.log" 2>&1 || return 1
-            case "$vcf" in *.gz) gzip -dc "$vcf" > "$W/variants.vcf" ;; *) cp "$vcf" "$W/variants.vcf" ;; esac || return 1
-            rm -rf "$W/dorado" "$W/sub.d{depth}.fastq" "$W/aln.bam" "$W/aln.bam.bai"
+            IN="$W/draft.fasta"
+            for r in $(seq 1 "$PASSES"); do
+                RD="$W/round$r"
+                mkdir -p "$RD" && cp "$IN" "$RD/draft.fasta" || return 1
+                if [ "$mode" = tags ]; then
+                    minimap2 -ax lr:hq -y -t {threads} "$RD/draft.fasta" "$W/sub.d{depth}.fastq" 2>> "$RD/minimap2.log" \\
+                        | samtools view -b -o "$RD/aln.u.bam" - || return 1
+                    {{ samtools view -H "$RD/aln.u.bam" | awk '!/^@RG/'; cat "$W/rg.txt"; }} > "$RD/aln.hdr" || return 1
+                    samtools reheader "$RD/aln.hdr" "$RD/aln.u.bam" | samtools sort -@ 4 -m 1G -o "$RD/aln.bam" - || return 1
+                    rm -f "$RD/aln.u.bam" "$RD/aln.hdr"
+                else
+                    minimap2 -ax lr:hq -R "@RG\\tID:$S\\tPL:ONT\\tDS:basecall_model={model_name}\\tSM:$S" -t {threads} \\
+                        "$RD/draft.fasta" "$W/sub.d{depth}.fastq" 2>> "$RD/minimap2.log" \\
+                        | samtools sort -@ 4 -m 1G -o "$RD/aln.bam" - || return 1
+                fi
+                samtools index "$RD/aln.bam" || return 1
+                "$DORADO" polish "$RD/aln.bam" "$RD/draft.fasta" --bacteria --models-directory "$MODELS" -x {device} \\
+                    -t {threads} -o "$RD/dorado" --vcf --any-bam > "$RD/dorado_polish.log" 2>&1 || return 1
+                vcf="$RD/dorado/variants.vcf"; [ -s "$vcf" ] || vcf="$RD/dorado/variants.vcf.gz"  # compressed from dorado 2.2 on
+                python3 "$PT" changes --draft "$RD/draft.fasta" --polished "$RD/dorado/consensus.fasta" --bam "$RD/aln.bam" \\
+                    --vcf "$vcf" --out "$RD/changes.tsv" >> "$W/polish.log" 2>&1 || return 1
+                python3 "$PT" finalize --sample "$S" --draft "$RD/draft.fasta" --polished "$RD/dorado/consensus.fasta" \\
+                    --changes "$RD/changes.tsv" --stats "$W/stats.json" --subsample "$W/sub.subsample.json" \\
+                    --depth {depth} --max-length-change {max_change} --out-polished "$RD/polished.fasta" \\
+                    --out-info "$RD/info.json" --dorado-version "$DORADO_VERSION" >> "$W/polish.log" 2>&1 || return 1
+                case "$vcf" in *.gz) gzip -dc "$vcf" > "$RD/variants.vcf" ;; *) cp "$vcf" "$RD/variants.vcf" ;; esac || return 1
+                rm -rf "$RD/dorado" "$RD/aln.bam" "$RD/aln.bam.bai"
+                echo "pass $r: $(python3 "$PT" describe --info "$RD/info.json")" >> "$W/polish.log"
+                dirs+=("$RD"); IN="$RD/polished.fasta"
+            done
+            python3 "$PT" combine --sample "$S" --draft "$W/draft.fasta" --rounds "${{dirs[@]}}" --method "$METHOD" \\
+                --max-length-change {max_change} --out-polished "$W/polished.fasta" --out-changes "$W/changes.tsv" \\
+                --out-info "$W/info.json" >> "$W/polish.log" 2>&1 || return 1
+            rm -f "$W/sub.d{depth}.fastq"
             rm -rf "$POLISH_DIR/$S" && mv "$W" "$POLISH_DIR/$S"
         }}
         """
@@ -2554,26 +2603,50 @@ def stage_polish(cfg: dict, layout: Layout, samples: List[Sample], hold: str) ->
     for s in samples:
         cons = f"{layout.consensus}/{s.sample}.fasta"
         reads = f"{layout.fastq_filtered}/{s.sample}.fastq"
+        yaml_path = f"{layout.autocycler}/{s.sample}/consensus_assembly.yaml"
+        # the assembly method and the number of passes, decided when the stage runs: s11b may have
+        # installed a Flye assembly after these scripts were written
+        choose = textwrap.dedent(
+            f"""
+            # ---- {s.sample} ----
+            method=autocycler
+            grep -Eq '^[[:space:]]*consensus_assembly_method: flye[[:space:]]*$' {yaml_path} 2>/dev/null && method=flye
+            if [ "$method" = flye ] && [ {str(polish_flye).lower()} = true ]; then passes={flye_rounds}
+            elif [ {str(polish_all).lower()} = true ]; then passes=1
+            else passes=0
+            fi
+            what=$([ "$method" = flye ] && echo "Flye assembly" || echo "Autocycler consensus")
+            """
+        )
+        skip = ('log_event SKIP "' + s.sample + ' (Autocycler consensus; with polish_enabled: false only consensus '
+                'genomes from Flye are polished)"; polish_record "' + s.sample
+                + '" "$method" 0 skipped "Autocycler consensus; polish_enabled is false"')
         if not install:
-            body += textwrap.dedent(
+            body += choose + textwrap.dedent(
                 f"""
-                # ---- {s.sample} (review mode) ----
-                if [ ! -s {cons} ]; then
+                if [ "$passes" = 0 ]; then
+                    {skip}
+                elif [ ! -s {cons} ]; then
                     log_event WARN "{s.sample}: consensus missing; not polished"
                     STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+                    polish_record "{s.sample}" "$method" "$passes" failed "consensus missing"
                 elif python3 "$PT" is-installed --as-draft --info "$POLISH_DIR/{s.sample}/info.json" --consensus {cons}; then
                     log_event SKIP "{s.sample} (polishing results for this consensus already in $POLISH_DIR/{s.sample})"
+                    polish_record "{s.sample}" "$method" "$passes" review "polished before (review mode)"
                 elif [ ! -s {reads} ]; then
                     log_event WARN "{s.sample}: filtered reads missing; not polished"
                     STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+                    polish_record "{s.sample}" "$method" "$passes" failed "filtered reads missing"
                 else
                     ensure_polish_model
                     t_s=$(date +%s)
-                    if polish_sample "{s.sample}" {cons} {reads}; then
-                        log_event OK "{s.sample} polished at {depth}x for review (consensus unchanged): $(python3 "$PT" describe --info "$POLISH_DIR/{s.sample}/info.json") in $(( $(date +%s) - t_s )) s"
+                    if polish_sample "{s.sample}" {cons} {reads} "$passes" "$method"; then
+                        log_event OK "{s.sample} polished at {depth}x in $(passes_text $passes) for review ($what; consensus unchanged): $(python3 "$PT" describe --info "$POLISH_DIR/{s.sample}/info.json") in $(( $(date +%s) - t_s )) s"
+                        polish_record "{s.sample}" "$method" "$passes" review "$(python3 "$PT" describe --info "$POLISH_DIR/{s.sample}/info.json")"
                     else
-                        log_event WARN "{s.sample}: polishing failed; logs in $POLISH_DIR/{s.sample}.tmp: $(tail -n 3 "$POLISH_DIR/{s.sample}.tmp/polish.log" "$POLISH_DIR/{s.sample}.tmp/dorado_polish.log" 2>/dev/null | tr '\\n' ' ' | cut -c1-400)"
+                        log_event WARN "{s.sample}: polishing failed; logs in $POLISH_DIR/{s.sample}.tmp: $(tail -n 3 "$POLISH_DIR/{s.sample}.tmp/polish.log" 2>/dev/null | tr '\\n' ' ' | cut -c1-400)"
                         STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+                        polish_record "{s.sample}" "$method" "$passes" failed "see pipeline.log"
                     fi
                 fi
                 """
@@ -2581,39 +2654,47 @@ def stage_polish(cfg: dict, layout: Layout, samples: List[Sample], hold: str) ->
             continue
         used = (f'[ -e {layout.mapping}/{s.sample}/.mapping_done ] || [ -e {layout.mapping}/{s.sample}/mapped.bam ] '
                 f'|| [ -n "$(ls -A {layout.annotate}/{s.sample} 2>/dev/null)" ]')
-        body += textwrap.dedent(
+        body += choose + textwrap.dedent(
             f"""
-            # ---- {s.sample} ----
-            if [ ! -s {cons} ]; then
+            if [ "$passes" = 0 ]; then
+                {skip}
+            elif [ ! -s {cons} ]; then
                 log_event WARN "{s.sample}: consensus missing; not polished"
                 STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+                polish_record "{s.sample}" "$method" "$passes" failed "consensus missing"
             elif python3 "$PT" is-installed --info "$POLISH_DIR/{s.sample}/info.json" --consensus {cons}; then
                 log_event SKIP "{s.sample} (consensus is already the polished genome; delete $POLISH_DIR/{s.sample} and restore the draft to re-run)"
+                polish_record "{s.sample}" "$method" "$passes" polished "polished before"
             elif [ "{str(replace).lower()}" != true ] && {{ {used}; }}; then
                 log_event WARN "{s.sample}: consensus already used downstream (s13 mapping or annotation exist), so it was not replaced. To polish it, move {layout.mapping}/{s.sample} and {layout.annotate}/{s.sample} aside (or set polish_replace_existing: true) and re-run from s12b"
                 STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+                polish_record "{s.sample}" "$method" "$passes" not_replaced "consensus already used downstream"
             elif [ ! -s {reads} ]; then
                 log_event WARN "{s.sample}: filtered reads missing; not polished"
                 STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+                polish_record "{s.sample}" "$method" "$passes" failed "filtered reads missing"
             else
                 ensure_polish_model
                 t_s=$(date +%s)
-                if ! polish_sample "{s.sample}" {cons} {reads}; then
-                    log_event WARN "{s.sample}: polishing failed, consensus left unpolished; logs in $POLISH_DIR/{s.sample}.tmp: $(tail -n 3 "$POLISH_DIR/{s.sample}.tmp/polish.log" "$POLISH_DIR/{s.sample}.tmp/dorado_polish.log" 2>/dev/null | tr '\\n' ' ' | cut -c1-400)"
+                if ! polish_sample "{s.sample}" {cons} {reads} "$passes" "$method"; then
+                    log_event WARN "{s.sample}: polishing failed, consensus left unpolished; logs in $POLISH_DIR/{s.sample}.tmp: $(tail -n 3 "$POLISH_DIR/{s.sample}.tmp/polish.log" 2>/dev/null | tr '\\n' ' ' | cut -c1-400)"
                     STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+                    polish_record "{s.sample}" "$method" "$passes" failed "see pipeline.log"
                 elif ! python3 "$PT" install --info "$POLISH_DIR/{s.sample}/info.json" \\
                         --polished "$POLISH_DIR/{s.sample}/polished.fasta" --consensus {cons} >> "$POLISH_DIR/{s.sample}/polish.log" 2>&1; then
                     log_event WARN "{s.sample}: polished genome could not be installed as {cons}: $(tail -n 2 "$POLISH_DIR/{s.sample}/polish.log" | tr '\\n' ' ' | cut -c1-300)"
                     STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+                    polish_record "{s.sample}" "$method" "$passes" failed "not installed"
                 else
-                    log_event OK "{s.sample} polished at {depth}x: $(python3 "$PT" describe --info "$POLISH_DIR/{s.sample}/info.json") in $(( $(date +%s) - t_s )) s; draft kept as $POLISH_DIR/{s.sample}/draft.fasta"
+                    log_event OK "{s.sample} polished at {depth}x in $(passes_text $passes) ($what): $(python3 "$PT" describe --info "$POLISH_DIR/{s.sample}/info.json") in $(( $(date +%s) - t_s )) s; draft kept as $POLISH_DIR/{s.sample}/draft.fasta"
+                    polish_record "{s.sample}" "$method" "$passes" polished "$(python3 "$PT" describe --info "$POLISH_DIR/{s.sample}/info.json")"
                 fi
             fi
             """
         )
     # pipefail is on for the steps above; the final scan's grep finds nothing on a clean
     # run and must not turn that into the script's exit status.
-    body += '\nset +o pipefail\nlog_warn_errors_from "$STAGE_LOG"\n'
+    body += '\nmv "$SUMMARY_TMP" "$POLISH_DIR/summary.tsv"\nset +o pipefail\nlog_warn_errors_from "$STAGE_LOG"\n'
     write_script(layout.submit_dir / f"{name}.sh", body)
     return name
 
@@ -5780,6 +5861,23 @@ def reads_section(R, M, rs):
     return section("reads", "Reads", "s03–s05", lead, body), low
 
 
+def polished_from(R, s, draft_bases):
+    """True when consensus/<s>.fasta is the genome that s12b_polish installed (polish/<s>/info.json, by sha256)
+    from a draft of draft_bases bp."""
+    import hashlib
+    import json
+    d = getattr(R.args, "polish_dir", "") or ""
+    if not d or draft_bases is None:
+        return False
+    try:
+        i = json.loads((Path(d) / s / "info.json").read_text())
+        cons = (R.run / "consensus" / f"{s}.fasta").read_bytes()
+        return (int(i["draft_length"]) == int(draft_bases)
+                and i.get("installed_sha256") == hashlib.sha256(cons).hexdigest())
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
 def assembly_section(R, M, ms, markers, contigs, polish_html):
     a = R.args
     rows, tsv_rows, status = [], [], {}
@@ -5794,8 +5892,11 @@ def assembly_section(R, M, ms, markers, contigs, polish_html):
             bases, n_ctg = sum(c[1] for c in cs), len(cs)
             if any(c[2] is not None for c in cs):
                 n_circ = sum(1 for c in cs if c[2])
-            elif num(x.get("circular")) is not None and num(x.get("bases")) == bases:
-                n_circ = int(num(x["circular"]))  # s11b's count, for headers without topology
+            elif num(x.get("circular")) is not None and (num(x.get("bases")) == bases
+                                                         or polished_from(R, s, num(x.get("bases")))):
+                # s11b's count, for headers without topology; it also holds for the genome s12b_polish made from
+                # s11b's (polishing keeps the contigs), whose length differs by the polishing changes
+                n_circ = int(num(x["circular"]))
             longest = max(cs, key=lambda c: c[1])
         R.size[s] = bases
         comp, cont = num(m.get("completeness")), num(m.get("contamination"))
@@ -6602,17 +6703,22 @@ def polish_state(R, i):
 
 
 def polish_section(R, d):
-    """s12b_polish: one row per polished sample; every change to report_polish_changes.tsv."""
+    """s12b_polish: one row per polished sample with its passes; every change to report_polish_changes.tsv.
+    polish/summary.tsv (what the stage did with each sample) says why a sample was not polished, and when
+    no sample was, why not: by default only consensus genomes from Flye are polished."""
     d = Path(d)
-    rows, changes, n_ch, outdated = [], [], 0, []
+    rows, changes, n_ch, outdated, multi = [], [], 0, [], 0
     for info in sorted(d.glob("*/info.json")):
         i = json.loads(info.read_text())
         n_ch += int(R.num(i.get("changes")) or 0)
         state = polish_state(R, i)
         if getattr(state, "text", state) == "outdated":
             outdated.append(i["sample"])
+        n = int(i.get("rounds") or 1)
+        multi += n > 1
+        passes = f"{n} ({' + '.join(str(x) for x in i.get('round_changes', []))})" if n > 1 else "1"
         rows.append([i["sample"], R.N(f"{i['depth_target']}× / {i['depth_realised']}×"),
-                     R.N(R.fint(i["reads_used"])), R.N(R.fint(i["changes"])),
+                     R.N(R.fint(i["reads_used"])), R.N(R.fint(i["changes"])), R.N(passes),
                      ", ".join(f"{k} {v}" for k, v in sorted(i["change_kinds"].items())) or "none",
                      ", ".join(f"{k} {v}" for k, v in sorted(i.get("change_filters", {}).items())) or "—",
                      R.N(f"{R.fint(i['draft_length'])} → {R.fint(i['polished_length'])}"), state])
@@ -6621,24 +6727,36 @@ def polish_section(R, d):
         if not c.empty:
             c.insert(0, "sample", i["sample"])
             changes.append(c)
+    summ = R.read_tsv(d / "summary.tsv")
+    done = summ.to_dict("records") if not summ.empty and "result" in summ.columns else []
+    skipped = sum(1 for r in done if r["result"] == "skipped")
+    unpolished = [f"{r['sample']} ({r['detail']})" for r in done if r["result"] in ("failed", "not_replaced")]
+    tail = ((f" {R.plural(skipped, 'sample')} with an Autocycler consensus not polished (polish_enabled is false)."
+             if skipped else "")
+            + (f" Not polished: {R.esc('; '.join(unpolished))} (see pipeline.log)." if unpolished else ""))
+    head = '<h3>Consensus polishing <span class="stage">s12b_polish</span></h3>'
     if not rows:
+        if done:
+            why = (": none came from Flye, and polish_enabled is false" if skipped == len(done) else "")
+            return f'{head}<p class="lead">No consensus genome was polished{why}.{tail}</p>', ""
         return "", f"Polishing: s12b_polish wrote no info.json in {R.esc(str(d))} (see pipeline.log)."
     link = ""
     if changes:
         link = R.tsv("report_polish_changes.tsv", pd.concat(changes, ignore_index=True),
-                     "s12b_polish: every change made by polishing, with the reads for each version")
-    html = (f'<h3>Consensus polishing <span class="stage">s12b_polish</span></h3><p class="lead">'
-            f"{R.plural(len(rows), 'sample')} polished with dorado polish --bacteria; "
-            f"{R.plural(n_ch, 'change')} in total."
+                     "s12b_polish: every change made by polishing (round: the pass), with the reads for each version")
+    html = (f'{head}<p class="lead">'
+            f"{R.plural(len(rows), 'sample')} polished with dorado polish --bacteria"
+            + (f", {multi} of them in more than one pass" if multi else "")
+            + f"; {R.plural(n_ch, 'change')} in total."
             + (f" Made from an earlier consensus than the current one (outdated): {R.esc(R.names(outdated))}."
-               if outdated else "") + "</p>"
-            + R.table(["sample", "depth (target / used)", "reads used", "changes", "by kind", "dorado filter",
-                       "length draft → polished (bp)", "installed"], rows)
-            + R.note("Drafts: polish/&lt;sample&gt;/draft.fasta (README \"Consensus polishing (s12b_polish)\"). "
+               if outdated else "") + tail + "</p>"
+            + R.table(["sample", "depth (target / used)", "reads used", "changes", "passes", "by kind",
+                       "dorado filter", "length draft → polished (bp)", "installed"], rows)
+            + R.note("Drafts: polish/&lt;sample&gt;/draft.fasta, each pass in polish/&lt;sample&gt;/round&lt;N&gt;/ "
+                     "(README \"Consensus polishing (s12b_polish)\"). "
                      + (f"Every change with the reads supporting each version: {link}." if link else
                         "Polishing changed no base.")))
     return html, ""
-
 
 def snv_section(R, d):
     """s18c_snv: self calls per sample in the variation table; the comparisons between samples and with
@@ -7305,7 +7423,7 @@ def needs_polish_model(cfg: dict) -> bool:
     """True when s12b_polish or s18c_snv will run dorado polish."""
     snv_dorado = (bool(cfg.get("snv_enabled", False))
                   and str(cfg.get("snv_caller", SNV_DEFAULT_CALLER)) in ("DP", "INT", "UNI"))
-    return bool(cfg.get("polish_enabled", False)) or snv_dorado
+    return bool(cfg.get("polish_enabled", False)) or bool(cfg.get("polish_flye", True)) or snv_dorado
 
 
 def write_polish_model_check(cfg: dict, layout: Layout) -> Optional[Path]:

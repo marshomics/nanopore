@@ -21,6 +21,11 @@ s20_report runs them. Checks:
   9. Every TSV linked from report.html exists; no external resource is loaded.
   10. The method of the main assembly (s11b's Flye fallback): the cluster minimum column, the checks, the
       method column of report_assembly.tsv, the lead and the overview, from min_search/summary.tsv.
+  11. s12b_polish in two passes (a Flye assembly, as polish_flye polishes it): finalize for each pass on the
+      previous pass's genome, combine, install; the passes column, the round column of
+      report_polish_changes.tsv, the lead with polish/summary.tsv (a skipped Autocycler consensus), and
+      combine refusing passes that do not chain. 12. s12b_polish that polished nothing (polish/summary.tsv
+      only): the report says why instead of naming a missing info.json.
 
 Usage: python3 test_report_unit.py [path/to/generate_pipeline.py]   (exit 0 when all pass)
 """
@@ -328,6 +333,119 @@ def main():
     check("s12b_polish enabled: the overview names s18b-s18e as not enabled, not s12b",
           not_enabled(phtml) == ["s18b_sv", "s18c_snv", "s18d_minor", "s18e_phava"], f"{not_enabled(phtml)}")
 
+    # 11. s12b_polish in two passes, as polish_flye polishes a Flye assembly: finalize per pass, then combine
+    qrun = tmp / "polpassrun"
+    (qrun / "reports").mkdir(parents=True)
+    (qrun / "consensus").mkdir()
+    (qrun / "reports" / "metrics.tsv").write_text(
+        "sample\tassembly_type\tgenome_id\tcompleteness\tcontamination\n"
+        "F1\tisolate_consensus\tF1\t99\t0.5\nA1\tisolate_consensus\tA1\t99\t0.2\n")
+    rnd = random.Random(11)
+    fdraft = "".join(rnd.choice("ACGT") for _ in range(4000))
+    p1 = [(300, fdraft[300], other[fdraft[300]], "PASS"), (1500, fdraft[1500], fdraft[1500] + "T", "PASS"),
+          (3000, fdraft[3000:3002], fdraft[3000], "LowVQ")]
+    g1 = ptm.apply_changes(fdraft, [(q, r_, a_) for q, r_, a_, _ in p1])
+    p2 = [(700, g1[700], other[g1[700]], "PASS")]
+    g2 = ptm.apply_changes(g1, [(q, r_, a_) for q, r_, a_, _ in p2])
+    fd = qrun / "polish" / "F1"
+    hdr = ["contig", "pos", "ref", "alt", "kind", "hp_len", "depth", "ref_reads", "alt_reads", "qual", "filter"]
+    fd.mkdir(parents=True)
+    write_seq(fd / "draft.fasta", "1 length=4000", fdraft)
+    write_seq(qrun / "consensus" / "F1.fasta", "1 length=4000", fdraft)
+    (fd / "stats.json").write_text(json.dumps({"reads": 500, "bases": 480000, "read_groups": {"": 500}}))
+    (fd / "sub.subsample.json").write_text(json.dumps(
+        {"genome_size": 4000, "total_depth": 120.0, "seed": "polish1",
+         "subsamples": {"100": {"fraction": 0.83, "reads": 415, "bases": 398400, "depth": 99.6, "fastq": "x"}}}))
+    ok_run, want_frows, prev = True, [], fd / "draft.fasta"
+    for rn, (chs, gen) in enumerate(((p1, g1), (p2, g2)), 1):
+        rd = fd / f"round{rn}"
+        (rd / "dorado").mkdir(parents=True)
+        (rd / "draft.fasta").write_text(prev.read_text())
+        write_seq(rd / "dorado" / "consensus.fasta", "1", gen)
+        rows_ = [["1", str(q + 1), r_, a_, ptm.kind_of(r_, a_), "1", "100", "9", "90", "20.0", f]
+                 for q, r_, a_, f in chs]
+        (rd / "changes.tsv").write_text("\t".join(hdr) + "\n" + "".join("\t".join(x) + "\n" for x in rows_))
+        want_frows += [dict(zip(["round"] + hdr, [str(rn)] + x)) for x in rows_]
+        r = subprocess.run([sys.executable, str(pt), "finalize", "--sample", "F1", "--draft", str(rd / "draft.fasta"),
+                            "--polished", str(rd / "dorado" / "consensus.fasta"), "--changes", str(rd / "changes.tsv"),
+                            "--stats", str(fd / "stats.json"), "--subsample", str(fd / "sub.subsample.json"),
+                            "--depth", "100", "--out-polished", str(rd / "polished.fasta"),
+                            "--out-info", str(rd / "info.json"), "--dorado-version", "2.2.0"], capture_output=True, text=True)
+        ok_run &= r.returncode == 0
+        prev = rd / "polished.fasta"
+    r = subprocess.run([sys.executable, str(pt), "combine", "--sample", "F1", "--draft", str(fd / "draft.fasta"),
+                        "--rounds", str(fd / "round1"), str(fd / "round2"), "--method", "flye",
+                        "--out-polished", str(fd / "polished.fasta"), "--out-changes", str(fd / "changes.tsv"),
+                        "--out-info", str(fd / "info.json")], capture_output=True, text=True)
+    ok_run &= r.returncode == 0
+    r2 = subprocess.run([sys.executable, str(pt), "install", "--info", str(fd / "info.json"), "--polished",
+                         str(fd / "polished.fasta"), "--consensus", str(qrun / "consensus" / "F1.fasta")],
+                        capture_output=True, text=True)
+    ok_run &= r2.returncode == 0
+    check("s12b_polish in 2 passes: finalize per pass, combine and install ran", ok_run,
+          (r.stderr + r2.stderr).strip()[-300:])
+    finfo = json.loads((fd / "info.json").read_text()) if (fd / "info.json").is_file() else {}
+    check("s12b_polish in 2 passes: info.json spans draft to final genome",
+          (finfo.get("rounds"), finfo.get("round_changes"), finfo.get("changes"), finfo.get("draft_length"),
+           finfo.get("polished_length"), finfo.get("assembly_method"))
+          == (2, [3, 1], 4, 4000, len(g2), "flye"), f"{finfo}")
+    desc = subprocess.run([sys.executable, str(pt), "describe", "--info", str(fd / "info.json")],
+                          capture_output=True, text=True).stdout
+    check("s12b_polish in 2 passes: describe names the passes", "4 changes" in desc and "in 2 passes (3 + 1)" in desc,
+          desc.strip())
+    (qrun / "polish" / "summary.tsv").write_text(
+        "sample\tassembly_method\tpasses\tresult\tdetail\n"
+        "F1\tflye\t2\tpolished\t4 changes\n"
+        "A1\tautocycler\t0\tskipped\tAutocycler consensus; polish_enabled is false\n")
+    r = subprocess.run([sys.executable, str(sub / "_report.py"), "--metrics", str(qrun / "reports" / "metrics.tsv"),
+                        "--out", str(qrun / "reports" / "report.html"), "--polish-dir", str(qrun / "polish")],
+                       capture_output=True, text=True)
+    fhtml = (qrun / "reports" / "report.html").read_text() if (qrun / "reports" / "report.html").is_file() else ""
+    frow = {}
+    for tb in page_tables(fhtml):
+        if tb["section"] == "assembly" and tb["head"] and "passes" in tb["head"][-1]:
+            frow = {x[0]: dict(zip(tb["head"][-1], x)) for x in tb["body"]}.get("F1", {})
+    want = {"changes": "4", "passes": "2 (3 + 1)", "installed": "yes", "length draft → polished (bp)":
+            f"4,000 → {len(g2):,}", "by kind": "DEL 1, INS 1, SNP 2", "dorado filter": "LowVQ 1, PASS 3"}
+    got = {k: frow.get(k) for k in want}
+    check("s12b_polish in 2 passes: polishing table row (passes, changes, kinds, length, installed)", got == want,
+          f"{got} vs {want}")
+    fch = []
+    if (qrun / "reports" / "report_polish_changes.tsv").is_file():
+        with open(qrun / "reports" / "report_polish_changes.tsv", newline="") as fh:
+            fch = list(csv.DictReader(fh, delimiter="\t"))
+    check("s12b_polish in 2 passes: report_polish_changes.tsv has every change with its pass",
+          fch == [dict(sample="F1", **x) for x in want_frows], f"{len(fch)} rows")
+    check("s12b_polish in 2 passes: lead counts passes and the skipped Autocycler consensus",
+          "1 sample polished with dorado polish --bacteria, 1 of them in more than one pass; 4 changes in total." in fhtml
+          and "1 sample with an Autocycler consensus not polished (polish_enabled is false)." in fhtml)
+    # combine refuses passes that do not chain: pass 2 given first
+    bad = subprocess.run([sys.executable, str(pt), "combine", "--sample", "F1", "--draft", str(fd / "draft.fasta"),
+                          "--rounds", str(fd / "round2"), str(fd / "round1"), "--out-polished", str(tmp / "x.fasta"),
+                          "--out-changes", str(tmp / "x.tsv"), "--out-info", str(tmp / "x.json")],
+                         capture_output=True, text=True)
+    check("s12b_polish: combine refuses passes that do not chain", bad.returncode != 0
+          and "pass 1: its input is not the draft" in bad.stderr and not (tmp / "x.fasta").exists(), bad.stderr[-200:])
+
+    # 12. s12b_polish ran and polished nothing (no consensus genome from Flye, polish_enabled false)
+    nrun = tmp / "nopolrun"
+    (nrun / "reports").mkdir(parents=True)
+    (nrun / "polish").mkdir()
+    (nrun / "reports" / "metrics.tsv").write_text(
+        "sample\tassembly_type\tgenome_id\tcompleteness\tcontamination\nA1\tisolate_consensus\tA1\t99\t0.2\n"
+        "A2\tisolate_consensus\tA2\t98\t0.3\n")
+    (nrun / "polish" / "summary.tsv").write_text(
+        "sample\tassembly_method\tpasses\tresult\tdetail\n"
+        "A1\tautocycler\t0\tskipped\tAutocycler consensus; polish_enabled is false\n"
+        "A2\tautocycler\t0\tskipped\tAutocycler consensus; polish_enabled is false\n")
+    r = subprocess.run([sys.executable, str(sub / "_report.py"), "--metrics", str(nrun / "reports" / "metrics.tsv"),
+                        "--out", str(nrun / "reports" / "report.html"), "--polish-dir", str(nrun / "polish")],
+                       capture_output=True, text=True)
+    nhtml = (nrun / "reports" / "report.html").read_text() if (nrun / "reports" / "report.html").is_file() else ""
+    check("s12b_polish polished nothing: the report says why, not that info.json is missing",
+          "No consensus genome was polished: none came from Flye, and polish_enabled is false." in nhtml
+          and "wrote no info.json" not in nhtml and "polishing table" not in nhtml.lower()[:0], r.stderr[-200:])
+
     # 8. a broken section module
     (sub / "_report_phava.py").write_text("raise RuntimeError('broken on purpose')\n")
     r = subprocess.run([sys.executable, str(sub / "_report.py"), "--metrics", str(bare / "reports" / "metrics.tsv"),
@@ -338,6 +456,75 @@ def main():
           r.returncode == 0 and "_report_phava.py could not be loaded" in html2, r.stderr.strip()[-300:])
     check("stages without a folder named as not enabled (s12b, s18b-s18d)",
           not_enabled(html2) == ["s12b_polish", "s18b_sv", "s18c_snv", "s18d_minor"], f"{not_enabled(html2)}")
+
+    # 13. the circular count of a polished Flye genome. Its headers carry no topology, so the report takes s11b's
+    # count from min_search/summary.tsv; that count still holds after polishing changed the length (F2), while a
+    # consensus that changed in another way keeps an unknown count (F3)
+    crun = tmp / "polcircrun"
+    for d_ in ("reports", "consensus", "min_search", "polish/F2"):
+        (crun / d_).mkdir(parents=True)
+    (crun / "reports" / "metrics.tsv").write_text(
+        "sample\tassembly_type\tgenome_id\tcompleteness\tcontamination\n"
+        "F2\tisolate_consensus\tF2\t99.9\t0.2\nF3\tisolate_consensus\tF3\t99.8\t0.3\n")
+    rnd = random.Random(13)
+    c2d = "".join(rnd.choice("ACGT") for _ in range(3000))
+    c2p = c2d[:1000] + "T" + c2d[1000:]   # pass 1 inserts one base, pass 2 changes nothing
+    fd2 = crun / "polish" / "F2"
+    write_seq(fd2 / "draft.fasta", "1 length=3000", c2d)
+    write_seq(crun / "consensus" / "F2.fasta", "1 length=3000", c2d)
+    write_seq(crun / "consensus" / "F3.fasta", "1 length=2995", "".join(rnd.choice("ACGT") for _ in range(2995)))
+    (fd2 / "stats.json").write_text(json.dumps({"reads": 400, "bases": 360000, "read_groups": {"": 400}}))
+    (fd2 / "sub.subsample.json").write_text(json.dumps(
+        {"genome_size": 3000, "total_depth": 120.0, "seed": "polish1",
+         "subsamples": {"100": {"fraction": 0.83, "reads": 330, "bases": 300000, "depth": 100.0, "fastq": "x"}}}))
+    ok13, prev, errs = True, fd2 / "draft.fasta", ""
+    for rn, (chs, gen) in enumerate((([(999, c2d[999], c2d[999] + "T")], c2p), ([], c2p)), 1):
+        rd = fd2 / f"round{rn}"
+        (rd / "dorado").mkdir(parents=True)
+        (rd / "draft.fasta").write_text(prev.read_text())
+        write_seq(rd / "dorado" / "consensus.fasta", "1", gen)
+        (rd / "changes.tsv").write_text("\t".join(hdr) + "\n" + "".join(
+            "\t".join(["1", str(q + 1), r_, a_, ptm.kind_of(r_, a_), "1", "100", "9", "90", "20.0", "PASS"]) + "\n"
+            for q, r_, a_ in chs))
+        r = subprocess.run([sys.executable, str(pt), "finalize", "--sample", "F2", "--draft", str(rd / "draft.fasta"),
+                            "--polished", str(rd / "dorado" / "consensus.fasta"), "--changes", str(rd / "changes.tsv"),
+                            "--stats", str(fd2 / "stats.json"), "--subsample", str(fd2 / "sub.subsample.json"),
+                            "--depth", "100", "--out-polished", str(rd / "polished.fasta"),
+                            "--out-info", str(rd / "info.json"), "--dorado-version", "2.2.0"], capture_output=True, text=True)
+        ok13 &= r.returncode == 0; errs += r.stderr
+        prev = rd / "polished.fasta"
+    r = subprocess.run([sys.executable, str(pt), "combine", "--sample", "F2", "--draft", str(fd2 / "draft.fasta"),
+                        "--rounds", str(fd2 / "round1"), str(fd2 / "round2"), "--method", "flye",
+                        "--out-polished", str(fd2 / "polished.fasta"), "--out-changes", str(fd2 / "changes.tsv"),
+                        "--out-info", str(fd2 / "info.json")], capture_output=True, text=True)
+    ok13 &= r.returncode == 0; errs += r.stderr
+    r = subprocess.run([sys.executable, str(pt), "install", "--info", str(fd2 / "info.json"), "--polished",
+                        str(fd2 / "polished.fasta"), "--consensus", str(crun / "consensus" / "F2.fasta")],
+                       capture_output=True, text=True)
+    ok13 &= r.returncode == 0; errs += r.stderr
+    (crun / "polish" / "summary.tsv").write_text(
+        "sample\tassembly_method\tpasses\tresult\tdetail\n"
+        "F2\tflye\t2\tpolished\t1 changes\nF3\tflye\t2\tfailed\tsee pipeline.log\n")
+    cols = ["sample", "genome_length", "explicit_min", "auto_min", "searched", "default_bases", "default_completeness",
+            "decision", "chosen_min_assemblies", "installed", "bases", "contigs", "circular", "method", "flye_result",
+            "chosen_cutoff"]
+    (crun / "min_search" / "summary.tsv").write_text("\t".join(cols) + "\n" + "".join(
+        "\t".join([smp, "3000", "", "4", "yes", "400", "12.1", "installed", "", "yes", "3000", "1", "0", "flye",
+                   "installed", ""]) + "\n" for smp in ("F2", "F3")))
+    r = subprocess.run([sys.executable, str(sub / "_report.py"), "--metrics", str(crun / "reports" / "metrics.tsv"),
+                        "--out", str(crun / "reports" / "report.html"), "--polish-dir", str(crun / "polish")],
+                       capture_output=True, text=True)
+    chtml = (crun / "reports" / "report.html").read_text() if (crun / "reports" / "report.html").is_file() else ""
+    ct = {}
+    for tb in page_tables(chtml):
+        if tb["section"] == "assembly" and tb["head"] and "contigs (circular)" in tb["head"][-1]:
+            ct = {x[0]: dict(zip(tb["head"][-1], x)) for x in tb["body"]}
+    check("polished Flye genome: polished in 2 passes, length changed, installed", ok13 and r.returncode == 0
+          and (crun / "consensus" / "F2.fasta").read_text().startswith(">1 length=3001\n"), (errs + r.stderr).strip()[-300:])
+    check("polished Flye genome: circular count from s11b although polishing changed the length (F2: 1 (0))",
+          ct.get("F2", {}).get("contigs (circular)") == "1 (0)", f"{ct.get('F2', {}).get('contigs (circular)')}")
+    check("a consensus that changed without polishing keeps an unknown circular count (F3: 1 (?))",
+          ct.get("F3", {}).get("contigs (circular)") == "1 (?)", f"{ct.get('F3', {}).get('contigs (circular)')}")
 
     # 10. the method of the main assembly (s11b's Flye fallback): min_search/summary.tsv as min_search.py writes it
     frun = tmp / "flyerun"

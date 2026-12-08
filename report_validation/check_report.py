@@ -20,7 +20,7 @@ and compared with the report's tables and TSV files:
   warnings     WARN/FAIL/SCAN events of the latest attempt of each stage, counted from the log backwards
   stages       the optional stages named as not enabled in the overview against the --<stage>-dir arguments
                of submit_scripts/s20_report.sh (s12b, s18b-s18e)
-  polish       with --polish-dir: per sample, the polishing table against polish/<sample>/info.json and
+  polish       with --polish-dir: per sample, the polishing table (passes included) against polish/<sample>/info.json and
                changes.tsv (changes, kinds and dorado filters counted from changes.tsv; installed from the
                sha256 of consensus/<sample>.fasta); report_polish_changes.tsv row by row against changes.tsv
 
@@ -384,6 +384,10 @@ def main():
     infos = sorted(polish_dir.glob("*/info.json")) if polish_dir else []
     pt = find_col(P.tables, "assembly", "depth (target / used)")
     check("polish", "polishing table present when s12b_polish is enabled and has results", bool(infos), pt is not None)
+    summ = rows(polish_dir / "summary.tsv") if polish_dir and (polish_dir / "summary.tsv").is_file() else []
+    if summ and not infos:
+        check("polish", "s12b_polish polished no genome: the report says so (polish/summary.tsv)", True,
+              "No consensus genome was polished" in html)
     if infos and pt is not None:
         import json
         T = {r["sample"]: r for r in pt}
@@ -404,6 +408,9 @@ def main():
             check("polish", f"{s}: dorado filter (counted from changes.tsv)",
                   count_text(x["filter"] for x in ch) if ch and "filter" in ch[0] else "—", r.get("dorado filter"))
             check("polish", f"{s}: reads used", int(d["reads_used"]), as_int(r.get("reads used")))
+            nr = int(d.get("rounds") or 1)
+            check("polish", f"{s}: passes (info.json rounds and round_changes)",
+                  f"{nr} ({' + '.join(str(x) for x in d.get('round_changes', []))})" if nr > 1 else "1", r.get("passes"))
             check("polish", f"{s}: depth target / used", f"{d['depth_target']}× / {d['depth_realised']}×",
                   r.get("depth (target / used)"))
             lens = re.findall(r"[\d,]+", r.get("length draft → polished (bp)", ""))

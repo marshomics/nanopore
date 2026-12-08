@@ -32,6 +32,8 @@ the draft that was polished (installed: no); Helper_aerob's consensus has change
 | `check_report.py`, no_sample_id run | 59 of 59 pass (`results/check_nosid.tsv`) |
 | `check_report.py`, runRp (with s12b_polish) | 323 of 323 pass (`results/check_runRp.tsv`) |
 | `test_report_unit.py` | 29 of 29 pass (`results/unit_tests.log`) |
+| `check_report.py`, a copy of 20250430_1510 after s12b_polish polished its 4 Flye genomes in 2 passes (2026-12-08) | 248 of 248 pass (`../flye_polish_validation/results/check_report_copy.tsv`) |
+| `test_report_unit.py` with s12b_polish in passes (2026-12-08) | 45 of 45 pass (`../flye_polish_validation/results/tests_release.log`) |
 | baseline: 34de4bb's report on the copy | the same text and tables as run 20250430_1510's own report.html once the run path is replaced (16 tables, 7,186 rows); only the PNG bytes differ (another matplotlib) |
 
 `check_report.py` compares, per sample: reads, bases and N50 with s05's `subsample.yaml` (counted by

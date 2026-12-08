@@ -13,10 +13,13 @@ Subcommands
   rgmode     whether a FASTQ's reads carry RG tags: tags, none or mixed
   finalize   check a dorado polish result against its draft and change table, write the
              polished genome with the draft's FASTA headers (length= updated) and info.json
+  combine    join the passes of one sample (round<N>/ folders, each finalized against its own
+             input): check that each pass polished the previous pass's genome, write the
+             sample's polished genome, changes.tsv (with the pass in a round column) and info.json
   install    replace consensus/<sample>.fasta with the polished genome (atomic) and record
              its checksum in info.json
   is-installed  exit 0 if the consensus file is the installed polished genome
-  describe   one-line summary of a polished sample (for pipeline.log)
+  describe   one-line summary of a polished sample, with its passes (for pipeline.log)
   model      the polishing model `dorado polish --bacteria` picks for reads of a basecall model,
              and whether it is in a models folder; dorado resolves it on a header-only BAM
              with a read-only empty models folder of its own, so nothing is downloaded
@@ -41,7 +44,7 @@ import sys
 import tempfile
 import zlib
 
-VERSION = '1.1'
+VERSION = '1.2'
 COMP = str.maketrans('ACGTNacgtn', 'TGCANtgcan')
 
 
@@ -680,6 +683,70 @@ def cmd_finalize(a):
     print(json.dumps({k: info[k] for k in ('changes', 'change_kinds', 'reads_used', 'depth_realised')}))
 
 
+def read_table(path):
+    with open(path) as fh:
+        hdr = fh.readline().rstrip('\n').split('\t')
+        return hdr, [l.rstrip('\n').split('\t') for l in fh if l.strip()]
+
+
+def cmd_combine(a):
+    """Join the passes of one sample. Pass N polished pass N-1's genome (pass 1 the draft): checked by
+    checksum, as is each pass's polished.fasta against its info.json. The sample's polished genome is the
+    last pass's; changes.tsv lists every pass's changes with the pass in a round column (positions on that
+    pass's input); info.json spans draft to final genome (changes and kinds summed over passes, the length
+    limit applied to the whole), with rounds, round_changes and round_lengths added."""
+    prev = draft_sha = sha256_file(a.draft)
+    infos, hdr, rows = [], None, []
+    for r, d in enumerate(a.rounds, 1):
+        i = json.load(open(os.path.join(d, 'info.json')))
+        if i.get('draft_sha256') != prev:
+            raise SystemExit(f'pass {r}: its input is not ' + ('the draft' if r == 1 else f"pass {r - 1}'s genome"))
+        if sha256_file(os.path.join(d, 'polished.fasta')) != i.get('polished_sha256'):
+            raise SystemExit(f'pass {r}: polished.fasta does not match its info.json')
+        h, rr = read_table(os.path.join(d, 'changes.tsv'))
+        if len(rr) != int(i['changes']):
+            raise SystemExit(f'pass {r}: changes.tsv has {len(rr)} rows, info.json {i["changes"]}')
+        if hdr is None:
+            hdr = h
+        elif h != hdr:
+            raise SystemExit(f'pass {r}: changes.tsv columns differ from pass 1')
+        rows += [[str(r)] + x for x in rr]
+        infos.append(i)
+        prev = i['polished_sha256']
+    if not infos:
+        raise SystemExit('no pass to combine')
+    dlen, plen = int(infos[0]['draft_length']), int(infos[-1]['polished_length'])
+    rel = abs(plen - dlen) / max(1, dlen)
+    if rel > a.max_length_change:
+        raise SystemExit(f'after {len(infos)} passes the genome length {plen} differs from the draft ({dlen}) by '
+                         f'{rel:.5f} (> polish_max_length_change {a.max_length_change})')
+    tmp = a.out_polished + '.tmp'
+    shutil.copyfile(os.path.join(a.rounds[-1], 'polished.fasta'), tmp)
+    os.replace(tmp, a.out_polished)
+    with open(a.out_changes + '.tmp', 'w') as fh:
+        fh.write('\t'.join(['round'] + hdr) + '\n')
+        for x in rows:
+            fh.write('\t'.join(x) + '\n')
+    os.replace(a.out_changes + '.tmp', a.out_changes)
+    kinds, filt = {}, {}
+    for i in infos:
+        for k, v in i.get('change_kinds', {}).items():
+            kinds[k] = kinds.get(k, 0) + v
+        for k, v in i.get('change_filters', {}).items():
+            filt[k] = filt.get(k, 0) + v
+    info = dict(infos[0])   # reads, depth and seed: the same subsample serves every pass
+    info.update({'draft_length': dlen, 'polished_length': plen, 'changes': len(rows),
+                 'change_kinds': kinds, 'change_filters': filt, 'draft_sha256': draft_sha,
+                 'polished_sha256': sha256_file(a.out_polished), 'rounds': len(infos),
+                 'round_changes': [int(i['changes']) for i in infos],
+                 'round_lengths': [int(i['polished_length']) for i in infos],
+                 'assembly_method': a.method, 'polish_tools': VERSION})
+    with open(a.out_info + '.tmp', 'w') as fh:
+        json.dump(info, fh, indent=1)
+    os.replace(a.out_info + '.tmp', a.out_info)
+    print(json.dumps({k: info[k] for k in ('rounds', 'round_changes', 'changes', 'draft_length', 'polished_length')}))
+
+
 def cmd_install(a):
     info = json.load(open(a.info))
     if sha256_file(a.polished) != info['polished_sha256']:
@@ -700,8 +767,10 @@ def cmd_describe(a):
     d = json.load(open(a.info))
     kinds = ', '.join(f'{k} {v}' for k, v in sorted(d['change_kinds'].items())) or 'none'
     filt = ', '.join(f'{k} {v}' for k, v in sorted(d.get('change_filters', {}).items()))
-    print(f"{d['changes']} changes ({kinds}{'; dorado ' + filt if filt else ''}) from {d['reads_used']:,} reads "
-          f"({d['depth_realised']}x); length {d['draft_length']:,} -> {d['polished_length']:,} bp")
+    n = int(d.get('rounds', 1))
+    passes = (f" in {n} passes ({' + '.join(str(x) for x in d['round_changes'])})" if n > 1 else "")
+    print(f"{d['changes']} changes ({kinds}{'; dorado ' + filt if filt else ''}){passes} from {d['reads_used']:,} "
+          f"reads ({d['depth_realised']}x); length {d['draft_length']:,} -> {d['polished_length']:,} bp")
 
 
 def cmd_is_installed(a):
@@ -827,6 +896,13 @@ def main():
     p.add_argument('--max-length-change', type=float, default=0.001)
     p.add_argument('--out-polished', required=True); p.add_argument('--out-info', required=True)
     p.add_argument('--dorado-version', default='')
+    p = sp.add_parser('combine')
+    p.add_argument('--sample', required=True); p.add_argument('--draft', required=True)
+    p.add_argument('--rounds', nargs='+', required=True, help='the pass folders, in order')
+    p.add_argument('--method', default='', help='assembly method of the draft (flye or autocycler)')
+    p.add_argument('--max-length-change', type=float, default=0.001)
+    p.add_argument('--out-polished', required=True); p.add_argument('--out-changes', required=True)
+    p.add_argument('--out-info', required=True)
     p = sp.add_parser('install')
     p.add_argument('--info', required=True); p.add_argument('--polished', required=True)
     p.add_argument('--consensus', required=True)
@@ -840,7 +916,7 @@ def main():
     a = ap.parse_args()
     {'stats': cmd_stats, 'subsample': cmd_subsample, 'rgheader': cmd_rgheader, 'changes': cmd_changes,
      'diff': cmd_diff, 'inject': cmd_inject, 'assess': cmd_assess, 'rgmode': cmd_rgmode,
-     'finalize': cmd_finalize, 'install': cmd_install, 'is-installed': cmd_is_installed,
+     'finalize': cmd_finalize, 'combine': cmd_combine, 'install': cmd_install, 'is-installed': cmd_is_installed,
      'describe': cmd_describe, 'model': cmd_model}[a.cmd](a)
 
 

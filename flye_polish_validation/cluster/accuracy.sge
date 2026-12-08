@@ -1,0 +1,72 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -N polacc
+#$ -pe parallel 16
+#$ -l h_vmem=6G,h_rt=24:0:0
+#$ -t 1-4
+#$ -o /dev/null
+# Accuracy of s12b_polish's passes on one polished sample per task (the copy's Flye genomes): Clair3 PASS calls
+# from hold-out reads (disjoint from the polishing subsample: same seed and draft as s12b, reads from the other
+# end of the hash range) against the draft, pass 1 and pass 2 (H, as rule R1 of README "Consensus polishing"
+# uses it), and how much a third pass would still change.
+set -u
+REL=/ebio/abt3_scratch/jmarsh/software/science/recluster/release
+C=$REL/runC; E=$REL/evidence_polish; T=${T:-$REL/tree_polish}
+SNV=/tmp/global2/jmarsh/code/conda_envs/snv; export PATH=$SNV/bin:$PATH
+CL3=/tmp/global2/jmarsh/code/conda_envs/clair3; MODEL=/tmp/global2/jmarsh/code/conda_envs/clair3_models/r1041_e82_400bps_sup_v520
+DOR=/ebio/abt3_scratch/jkisker/software/dorado-2.2.0-linux-x64/bin/dorado; MD=/ebio/abt3_projects2/Gut_nanopore/data/models
+BM=dna_r10.4.1_e8.2_400bps_sup@v5.2.0
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+PT=$T/polish_tools.py; NT=${NSLOTS:-16}
+samples=($(awk '$2 == "flye" {print $1}' $E/consensus_before.tsv))
+S=${samples[$((SGE_TASK_ID-1))]}
+P=$C/polish/$S; W=$E/acc/$S; rm -rf $W; mkdir -p $W; cd $W
+# each task logs to its own file (array tasks sharing one -o file overwrite each other's lines)
+exec >> $W/task.log 2>&1
+log(){ echo "[$(date -u +%FT%TZ)] $S $*"; }
+log "node $(hostname) slots $NT"
+tot=$(python3 -c "import json; s=json.load(open('$P/sub.subsample.json')); print(int(s['total_depth']))")
+ho=$(( tot - 101 )); [ $ho -gt 100 ] && ho=100
+log "total depth ${tot}x; polishing subsample 100x; hold-out ${ho}x"
+python3 $PT subsample --fastq $C/fastq_filtered/$S.fastq --stats $P/stats.json --draft $P/draft.fasta \
+  --depths 100 --holdout-depth $ho --seed polish1 --prefix sub > subsample.log 2>&1 || { log "subsample failed"; exit 1; }
+same=$(python3 -c "import json; a=json.load(open('sub.subsample.json'))['subsamples']['100']; b=json.load(open('$P/sub.subsample.json'))['subsamples']['100']; print(a['reads'] == b['reads'] and a['bases'] == b['bases'])")
+log "polishing subsample identical to s12b's: $same; hold-out reads $(python3 -c "import json; print(json.load(open('sub.subsample.json')).get('holdout', {}).get('reads'))")"
+mode=$(python3 $PT rgmode --stats $P/stats.json)
+[ "$mode" = tags ] && python3 $PT rgheader --stats $P/stats.json --sample $S --basecall-model $BM --out rg.txt
+align(){ # reads ref out.bam
+  if [ "$mode" = tags ]; then
+    minimap2 -ax lr:hq -y -t $NT "$2" "$1" 2> "$3.mm2.log" | samtools view -b -o "$3.u.bam" -
+    { samtools view -H "$3.u.bam" | awk '!/^@RG/'; cat rg.txt; } > "$3.hdr"
+    samtools reheader "$3.hdr" "$3.u.bam" | samtools sort -@ 4 -m 1G -o "$3" -; rm -f "$3.u.bam" "$3.hdr"
+  else
+    minimap2 -ax lr:hq -R "@RG\tID:$S\tPL:ONT\tDS:basecall_model=$BM\tSM:$S" -t $NT "$2" "$1" 2> "$3.mm2.log" | samtools sort -@ 4 -m 1G -o "$3" -
+  fi
+  samtools index "$3"
+}
+clair3(){ # bam ref outprefix
+  [ -s "$2.fai" ] || samtools faidx "$2"
+  env PATH=$CL3/bin:$PATH CONDA_PREFIX=$CL3 run_clair3.sh -b "$1" -f "$2" -m $MODEL -t $NT -p ont -o "$3.d" \
+      --include_all_ctgs --haploid_precise --no_phasing_for_fa > "$3.log" 2>&1 || { tail -5 "$3.log"; return 1; }
+  zcat "$3.d/merge_output.vcf.gz" > "$3.vcf"; rm -rf "$3.d"
+}
+cp $P/draft.fasta draft.fasta; cp $P/round1/polished.fasta pass1.fasta; cp $P/polished.fasta pass2.fasta
+for x in draft pass1 pass2; do
+  align sub.holdout.fastq $x.fasta ho_$x.bam
+  clair3 ho_$x.bam $x.fasta c3_$x || { log "clair3 failed on $x"; continue; }
+  n=$(awk '!/^#/ && $7 == "PASS"' c3_$x.vcf | wc -l); ns=$(awk '!/^#/ && $7 == "PASS" && length($4) == 1 && length($5) == 1' c3_$x.vcf | wc -l)
+  printf '%s\t%s\t%s\t%s\t%s\n' $S $x $n $ns $(( n - ns )) >> holdout_calls.tsv
+  log "state $x: hold-out Clair3 PASS calls $n (SNP $ns, indel $(( n - ns )))"
+  rm -f ho_$x.bam ho_$x.bam.bai
+done
+# a third pass on pass 2's genome, outside the pipeline: how much would it still change?
+align sub.d100.fastq pass2.fasta p3.bam
+"$DOR" polish p3.bam pass2.fasta --bacteria --models-directory $MD -x cpu -t $NT -o p3 --vcf --any-bam > p3.log 2>&1 || { log "pass 3 failed"; tail -5 p3.log; }
+vcf=p3/variants.vcf; [ -s $vcf ] || vcf=p3/variants.vcf.gz
+python3 $PT changes --draft pass2.fasta --polished p3/consensus.fasta --bam p3.bam --vcf $vcf --out p3_changes.tsv > p3_changes.log 2>&1
+log "pass 3 would change $(( $(wc -l < p3_changes.tsv) - 1 )) bases or short runs"
+printf '%s\tpass3_changes\t%s\n' $S $(( $(wc -l < p3_changes.tsv) - 1 )) >> holdout_calls.tsv
+rm -f p3.bam p3.bam.bai sub.d100.fastq sub.holdout.fastq
+log DONE

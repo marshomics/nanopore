@@ -8,9 +8,10 @@ more versions of a genome in one sample) → small variants between samples and
 against reference genomes → minority variants within samples, and produces an
 HTML report: a run overview and one short summary per step, with the long
 tables as TSV files beside it (see "Report").
-Optional consensus polishing (dorado polish) sits between assembly and mapping;
-it is off by default because it did not improve this pipeline's consensus
-genomes in validation.
+Consensus polishing (dorado polish) sits between assembly and mapping: by
+default it polishes, in two passes, the Flye assemblies that the consensus checks
+install where Autocycler's consensus is not acceptable; Autocycler consensus
+genomes are left as they are, because polishing did not improve them in validation.
 
 ## Files
 
@@ -22,8 +23,8 @@ genomes in validation.
 - `sv_genotype.py` — structural-heterogeneity engine run by `s18b_sv` (copied
   into each run's `submit_scripts/`; also usable on its own, see
   "Structural heterogeneity")
-- `polish_tools.py` — read subsampling, read groups, change tables and install
-  steps for `s12b_polish` (see "Consensus polishing")
+- `polish_tools.py` — read subsampling, read groups, change tables, passes and
+  install steps for `s12b_polish` (see "Consensus polishing")
 - `snv_tools.py` — comparison planning, calling, annotation and run tables for
   `s18c_snv` (see "Small variants between samples and references")
 - `minor_variants.py` — minority-variant engine run by `s18d_minor` (see
@@ -154,6 +155,7 @@ chmod +x "$SOFTWARE_DIR/mijamp/scripts/preprocess"
 mamba create -n sv $CHANNELS --yes python=3.12 sniffles mappy pysam samtools
 
 # === 9. snv — polishing, small variants and minority variants (s12b, s18c, s18d) ===
+# (needed by default: s12b_polish polishes Flye assemblies; see "Consensus polishing")
 mamba create -n snv $CHANNELS --yes python=3.12 pysam numpy scipy pandas mappy \
     minimap2 samtools bcftools htslib vcfdist
 
@@ -315,8 +317,9 @@ python3 generate_pipeline.py \
 #    autocycler env (submit_scripts/check_autocycler_env.sh, result in autocycler_env_check.txt)
 #    and the annotation envs, bakta in conda_env_bakta and prokka in conda_env_prokka
 #    (submit_scripts/check_annotation_env.sh, result in annotation_env_check.txt), and, when
-#    s12b_polish or s18c_snv will run dorado polish, that dorado's polishing model is in
-#    polish_models_dir (submit_scripts/check_polish_model.sh, result in polish_model_check.txt);
+#    s12b_polish or s18c_snv will run dorado polish (s12b_polish does by default), that dorado's
+#    polishing model is in polish_models_dir (submit_scripts/check_polish_model.sh, result in
+#    polish_model_check.txt);
 #    it submits nothing if a check finds something missing; SKIP_ENV_CHECK=1 skips the checks.
 bash <output-dir>/submit_all.sh
 
@@ -387,6 +390,7 @@ What each stage looks at to decide whether to skip:
 | `s11_combine`     | `autocycler/<sample>/consensus_assembly.fasta` exists                           |
 | `s11b_consensus_check` | checks every consensus each run; searches a sample once: `min_search/<sample>/decision.tsv` records `installed` or `keep` (CheckM2 values are kept by the FASTA's sha256 in `min_search/checkm2_values.tsv`) |
 | `s12_collect`     | `consensus/<sample>.fasta` exists                                               |
+| `s12b_polish`     | `polish/<sample>/info.json` shows that `consensus/<sample>.fasta` is already its polished genome (review mode: its draft); an Autocycler consensus is skipped unless `polish_enabled` |
 | `s13_map_reads`   | `mapping/<sample>/flagstat.txt` + `unmapped.fastq` exist                        |
 | `s14_meta_assemble` | `meta_flye/<sample>/assembly.fasta` OR `.skipped_low_reads` sentinel, which holds the reason that the `SKIP` event repeats: too few unmapped reads, less than 200,000 bp of them (MetaBAT2's smallest bin), Flye assembled nothing, or Flye failed (remove the sentinel to try again) |
 | `s15_bin`         | `bins/<sample>/.binning_done` sentinel (also written without running MetaBAT2 when the meta-assembly has less than 200,000 bp in contigs of at least `metabat_min_contig`) |
@@ -719,7 +723,8 @@ None of these Flye runs stopped with "No disjointigs were assembled", so none ne
 assemblies vary a little between runs (G0391_i2: 2,076,411 bp in 14 contigs here, 2,085,166 bp in 11 contigs in an
 earlier run, the same CheckM2 values). On two complete isolates Flye agrees with Autocycler's consensus:
 T002_E_coli base for base (4,757,693 bp, 2 circular contigs), G0349_i1 with 2 indels in 2,047,735 bp, but as one
-linear contig where Autocycler's is circular.
+linear contig where Autocycler's is circular. `s12b_polish` then polishes an installed Flye assembly in two
+passes ("Consensus polishing").
 
 The files of the fallback: `min_search/<sample>/c<cutoff>_m<n>/` for each candidate of another cutoff (its
 consensus files and `metrics.json`; the clustering only of a chosen one not yet installed), `min_search/<sample>/flye/`
@@ -872,7 +877,9 @@ and at most 5.7 GB of memory. For the six isolates of that run the stage took 94
 - A Flye assembly comes from one assembler, not from the agreement of several. On the complete isolates
   T002_E_coli and G0349_i1 it differs from Autocycler's consensus by nothing and by 2 indels; on G0174_i2, V356_i4 and
   G0391_i2 it differs from the acceptable Autocycler builds of the option sweep by 3.15 to 10.87 per 100 kb, and
-  which of the two is right there is not known. `polish_enabled` (s12b) polishes it like any consensus.
+  which of the two is right there is not known. `s12b_polish` polishes it in two passes by default; in the two
+  Flye assemblies that could be tested with 100× of reads not used for polishing, that left 6 of 82
+  disagreements with those reads ("Consensus polishing").
 - A Flye assembly may have up to 2 % contamination where Autocycler's candidates have 1 %. G0391_i2's assembly
   (99.96 % complete, 1.22 %) passes only because of that; where its 1.22 % comes from is not known. A Flye assembly
   of a culture of two organisms holds both (G0393_i1: 1.46 Mb of the second organism, 30.58 % contamination) and is
@@ -991,7 +998,8 @@ samples.
 │   └── <sample>/                  # searched samples: candidates.tsv, decision.tsv, m<n>/ (each candidate's
 │                                  #   consensus), default/ (Autocycler's own result, when a candidate replaced it)
 ├── consensus/<sample>.fasta       # s12_collect (replaced by the polished genome if s12b installs it)
-├── polish/<sample>/               # s12b_polish — draft.fasta, polished.fasta, changes.tsv, variants.vcf, info.json
+├── polish/<sample>/               # s12b_polish — draft.fasta, polished.fasta, changes.tsv, info.json, round<N>/ (each pass)
+├── polish/summary.tsv             # s12b_polish — what it did with each sample (polished, skipped, ...)
 ├── mapping/<sample>/              # s13_map_reads — mapped.bam, flagstat.txt, unmapped.fastq
 ├── meta_flye/<sample>/            # s14_meta_assemble — Flye --meta assembly.fasta
 ├── bins/<sample>/                 # s15_bin — <sample>_bin.N.fa MetaBAT2 outputs
@@ -1068,7 +1076,9 @@ its first 60):
   groups of sites carried by the same reads (a second version of a region: a collapsed repeat or
   paralog, an inversion, a related strain); groups are counted and the three largest named.
 - s18e_phava: every called inverton.
-- s12b_polish (when enabled): one row per polished sample, under the main assembly. `installed` is yes
+- s12b_polish: one row per polished sample, under the main assembly, with its passes (`2 (96 + 44)`: two
+  passes and the changes of each); the lead counts the Autocycler consensus genomes it skipped, or says why
+  it polished nothing (`polish/summary.tsv`). `installed` is yes
   when `consensus/<sample>.fasta` is the polished genome, no when it is still the draft (review mode,
   `polish_install: false`, or installing failed) and outdated when it has changed since polishing (the
   row is then of an earlier consensus; the section's lead names these samples).
@@ -1127,7 +1137,7 @@ s01_basecall (GPU; basecall_split_jobs > 1: an array, one GPU job per chunk of p
                                   └─ s10_trim_resolve
                                       └─ s11_combine → s11b_consensus_check (checks; a lower cluster minimum where needed, else other cutoffs or Flye)
                                           └─ s12_collect
-                                              └─ [s12b_polish]  (optional, polish_enabled; s13 then waits on it)
+                                              └─ [s12b_polish]  (Flye assemblies by default, polish_flye; every consensus with polish_enabled; s13 then waits on it)
                                               └─ s13_map_reads (minimap2 → consensus)
                                           # (s02b_demux_bam runs in parallel off s01 or s01b, feeds s21_mijamp)
                                               └─ s14_meta_assemble (Flye --meta on unmapped)
@@ -1682,61 +1692,119 @@ The 400× and 1,000× mixtures are subsamples of the same simulated read pools, 
 
 ## Consensus polishing (s12b_polish)
 
-`s12b_polish` runs `dorado polish --bacteria` on each Autocycler consensus after `s12_collect`,
-before any read mapping or annotation uses it. **It is off by default** (`polish_enabled: false`).
-In the validation below (rule R1, fixed before any result was seen), polishing this run's drafts at
-the depth the rule selects (100×) left the differences to the independent references unchanged or
-one higher (131 → 132 summed over 4 genomes), raised the residual errors seen by hold-out reads from
-0 to 2 (8 at 50×) and the disagreement between replicate genomes from 7 to 8 sites. The polisher
-itself works: it repaired all injected errors (300/300 SNPs and 300/300 homopolymer indels in every
-sample at every depth). Autocycler consensus genomes from deep sup reads had nothing left for it to
-fix. Turn it on (and re-validate with the scripts in `snv_validation/`) for drafts from shallower
-data or a single assembler, or run it in review mode to see where dorado disagrees with a consensus.
+`s12b_polish` runs `dorado polish --bacteria` on consensus genomes after `s12_collect`, before any read
+mapping or annotation uses them. Which genomes it polishes depends on how s11b obtained each one
+(`consensus_assembly_method` in `autocycler/<sample>/consensus_assembly.yaml`, as s19's `assembly_method`):
+
+- **Flye assemblies are polished by default, in two passes** (`polish_flye: true`, `polish_flye_rounds: 2`).
+  s11b installs one where Autocycler's consensus is not acceptable and Flye's assembly is the best acceptable
+  replacement ("The fallback: other cutoffs and Flye"). It comes from one assembler, not from the agreement
+  of several. In the two Flye genomes of a copy of run 20250430_1510 with 100× of reads left over for testing,
+  those reads disagreed with the drafts at 82 sites, after one pass at 14 and after two at 6 (Validation).
+- **Autocycler consensus genomes are polished only with `polish_enabled: true`** (default false), in one
+  pass. In the validation of that setting (rule R1, fixed before any result was seen), polishing this
+  pipeline's Autocycler consensus genomes at the depth the rule selects (100×) left the differences to the
+  independent references unchanged or one higher (131 → 132 summed over 4 genomes), raised the residual
+  errors seen by hold-out reads from 0 to 2 (8 at 50×) and the disagreement between replicate genomes from
+  7 to 8 sites. The polisher itself works: it repaired all injected errors (300/300 SNPs and 300/300
+  homopolymer indels in every sample at every depth). Autocycler consensus genomes from deep sup reads had
+  nothing left for it to fix. Turn it on (and re-validate with the scripts in `snv_validation/`) for drafts
+  from shallower data, or run it in review mode to see where dorado disagrees with a consensus.
+
+With the defaults the stage is part of every run and s13 waits for it. In a run without Flye assemblies it
+polishes nothing, and `polish/summary.tsv` and the report say so. It needs the `snv` env (install step 9)
+and dorado's polishing model in `polish_models_dir`, which `submit_all.sh` checks before it submits
+anything (`check_polish_model.sh`); the shipped configuration already needs both for `s18c_snv`
+(`snv_caller: INT`). `polish_flye: false` leaves Flye assemblies as they are.
 
 ### Method
 
-1. **Reads.** A deterministic subsample of `fastq_filtered/<sample>.fastq` at `polish_depth`-fold
-   coverage of the draft: a read is kept when a keyed hash of its name falls below the target
-   fraction, so the choice does not depend on file order.
-2. **Mapping.** `minimap2 -ax lr:hq -y` keeps each read's `RG` tag, and the BAM header gets one `@RG`
-   line per read group with `DS:basecall_model=...`; dorado picks its polishing model from it (here
-   the bacterial methylation-aware model for sup v5 reads). Reads without `RG` tags are given one
-   read group built from `basecall_model`.
-3. **Polishing.** `dorado polish --bacteria --any-bam --vcf` on `polish_device` (CPU by default:
-   2–5 minutes per 3-Mb genome at 100× with 16 threads on this cluster, most of it one pass over
-   the sample's reads). Before the first sample it polishes, the stage checks that the model dorado
-   picks is in `polish_models_dir` (as `check_polish_model.sh` does at submission). A missing model is
-   downloaded once into that folder, as dorado would; if that fails (no internet) the stage logs one
-   `WARN` with the `dorado download` command and leaves the consensus genomes unpolished.
-4. **Change table.** Every record of dorado's VCF (PASS and LowQual: dorado applies both; dorado 2.2
-   writes it as `variants.vcf.gz`, earlier versions as `variants.vcf`, and both are read) is listed
-   in `changes.tsv`, and applying the table to the draft must reproduce dorado's consensus exactly;
+1. **Genomes and passes.** When the stage runs (s11b may install a Flye assembly after the scripts were
+   written), each sample's `consensus_assembly_method` decides: `flye` gets `polish_flye_rounds` passes,
+   any other consensus one pass with `polish_enabled: true` and none otherwise.
+2. **Reads.** A deterministic subsample of `fastq_filtered/<sample>.fastq` at `polish_depth`-fold coverage of
+   the draft: a read is kept when a keyed hash of its name falls below the target fraction, so the choice
+   does not depend on file order. Every pass uses the same reads.
+3. **Mapping.** Pass N maps the reads to the genome of pass N−1 (pass 1: the draft) with
+   `minimap2 -ax lr:hq -y`, which keeps each read's `RG` tag, and the BAM header gets one `@RG` line per read
+   group with `DS:basecall_model=...`; dorado picks its polishing model from it (here the bacterial
+   methylation-aware model for sup v5 reads). Reads without `RG` tags are given one read group built from
+   `basecall_model`.
+4. **Polishing.** `dorado polish --bacteria --any-bam --vcf` on `polish_device` (CPU by default: 276–288 s
+   for both passes of a 1.8–2.1 Mb genome at 100× with 16 threads in the test below). Before the first
+   sample it polishes, the stage checks that the model dorado picks is in `polish_models_dir` (as
+   `check_polish_model.sh` does at submission). A missing model is downloaded once into that folder, as
+   dorado would; if that fails (no internet) the stage logs one `WARN` with the `dorado download` command
+   and leaves the consensus genomes unpolished.
+5. **Change table.** Every record of dorado's VCF (PASS and LowQual: dorado applies both; dorado 2.2 writes
+   it as `variants.vcf.gz`, earlier versions as `variants.vcf`, and both are read) is listed in the pass's
+   `changes.tsv`, and applying the table to the pass's input must reproduce dorado's consensus exactly;
    otherwise nothing is installed. For each change, the table gives the reads whose sequence over the
-   change ±5 bp (widened to whole homopolymer runs) matches the draft (`ref_reads`) or the polished
-   version (`alt_reads`).
-5. **Install.** The polished genome replaces `consensus/<sample>.fasta` with the same contig names and
-   FASTA headers (`length=` updated), unless its length differs from the draft by more than
-   `polish_max_length_change`. A consensus that s13 mapping or annotation has already used is never
-   replaced unless `polish_replace_existing: true`; move those outputs aside and re-run from s12b
-   instead. With `polish_install: false` (review mode) everything is written but the consensus is
-   kept. A re-run skips samples whose consensus is already the installed polished genome.
+   change ±5 bp (widened to whole homopolymer runs) matches the input (`ref_reads`) or the polished version
+   (`alt_reads`). The sample's `changes.tsv` lists the changes of every pass, with the pass in a `round`
+   column and positions on that pass's input.
+6. **Install.** The genome of the last pass replaces `consensus/<sample>.fasta` with the same contig names
+   and FASTA headers (`length=` updated) once the checksums show that each pass polished the genome of the
+   pass before, unless its length differs from the draft by more than `polish_max_length_change` (in any
+   pass or over all passes). A consensus that s13 mapping or annotation has already used is never replaced
+   unless `polish_replace_existing: true`; move those outputs aside and re-run from s12b instead. With
+   `polish_install: false` (review mode) everything is written but the consensus is kept. A re-run skips
+   samples whose consensus is already the installed polished genome.
 
 ### Outputs
 
-`polish/<sample>/`: `draft.fasta` (the Autocycler consensus), `polished.fasta`, `changes.tsv`,
-`variants.vcf` (dorado), `info.json` (depth, reads used, change counts, checksums), `stats.json`,
-`sub.subsample.json`, `polish.log`, `dorado_polish.log`, `minimap2.log`.
+`polish/<sample>/`: `draft.fasta` (the consensus before polishing), `polished.fasta` (after the last pass),
+`changes.tsv` (the changes of every pass, column `round`), `info.json` (depth, reads used, passes, changes
+per pass in `round_changes`, checksums of the draft and the final genome), `round<N>/` for each pass (its
+input `draft.fasta`, `polished.fasta`, `changes.tsv`, dorado's `variants.vcf`, `info.json`,
+`minimap2.log`, `dorado_polish.log`), `stats.json`, `sub.subsample.json`, `polish.log`.
+`polish/summary.tsv`: one row per sample with its assembly method, the passes and the result (`polished`,
+`skipped`, `review`, `not_replaced` or `failed`) with a detail. In `pipeline.log` (test below; `<run>` is
+the run folder; one `SKIP` line for each of the 20 Autocycler consensus genomes):
+
+```
+[OK] s12b_polish dorado 2.2.0+645d4e4; polishing consensus genomes from Flye in 2 passes, at 100x on cpu with 16 threads
+[SKIP] s12b_polish G0174_i2 (Autocycler consensus; with polish_enabled: false only consensus genomes from Flye are polished)
+[OK] s12b_polish G0416_i3 polished at 100x in 2 passes (Flye assembly): 140 changes (COMPLEX 9, DEL 19, INS 13, MNP 15, SNP 84; dorado LowVQ 14, PASS 126) in 2 passes (96 + 44) from 150,545 reads (99.91x); length 2,025,600 -> 2,025,587 bp in 288 s; draft kept as <run>/polish/G0416_i3/draft.fasta
+[DONE] s12b_polish stage finished successfully
+```
 
 ### Validation
 
-All four samples of run `20261012_cm_conjugation` (C. minuta DSM 22607 replicates Cminuta01/02 and
-M. smithii T002 conjugation tubes Tube14/15; 2,491–5,074× filtered sup reads) were polished at 50,
-100, 200 and 400×. For the drafts and each depth: **Dref**, SNPs + indels ≤ 50 bp to an independent
-reference (NCBI NZ_CP029256; the user's T002_i2); **Drep**, the same between the two replicates;
-**H**, Clair3 PASS calls from 100× hold-out reads (disjoint from every polishing subsample) mapped to
-the genome; **E**, repair of 300 injected SNPs and 300 homopolymer ±1 indels. Rule R1 picks the
-smallest depth within 1 of the minimum ΣDref and within 2 of the minimum ΣH, and enables polishing
-only if, at that depth, ΣDref, ΣDrep and ΣH are all no worse than for the drafts.
+**Flye assemblies (`polish_flye`).** On a copy of run 20250430_1510 whose consensus genomes of G0075_i4,
+V356_i4, G0416_i3 and G0391_i2 are Flye assemblies (s11b's fallback), the generated `s12b_polish` with the
+default settings polished those four in two passes each, installed the final genomes, kept the drafts and
+left the other 20 consensus genomes unchanged (`flye_polish_validation/`). For each of the four, hold-out
+reads (filtered reads outside the polishing subsample, the other end of the same keyed hash; up to 100×)
+were mapped to the draft and to the genomes of pass 1 and pass 2, and **H**, the Clair3 PASS calls
+(`--haploid_precise`), counts the sites where they disagree with the genome, as in rule R1 below. A third
+pass on the same reads, outside the pipeline, shows how much the passes still change.
+
+| sample | hold-out reads | changes, pass 1 + pass 2 | H draft | H pass 1 | H pass 2 | a third pass would change |
+|---|---|---|---|---|---|---|
+| G0075_i4 | 15× | 1 + 0 | 0 | 0 | 0 | 0 |
+| G0391_i2 | 4× | 141 + 30 | 111 | 53 | 50 | 11 |
+| G0416_i3 | 100× | 96 + 44 | 38 | 9 | 0 | 3 |
+| V356_i4 | 100× | 52 + 11 | 44 | 5 | 6 | 13 |
+| sum | | 290 + 85 | 193 | 67 | 56 | 27 |
+
+G0416_i3 and V356_i4 have 321× and 254× of filtered reads, so 100× were left for hold-out: their 82
+disagreements with the drafts fell to 14 after one pass and 6 after two. The second pass removed the last 9
+of G0416_i3 and moved V356_i4 from 1 SNP and 4 indels to 5 SNPs and 1 indel. The other two have few reads
+beyond the 100× that polishing uses: G0391_i2 105× in all, so 4× for hold-out, which still disagreed with
+its draft at 111 sites, with pass 1 at 53 and pass 2 at 50 (44 of them SNPs; its assembly has 1.22 % CheckM2
+contamination, and where these calls come from was not examined); G0075_i4 116×, so 15×, at which Clair3
+called nothing in any version, and dorado changed one base. Over all four, two passes left 56 of the drafts'
+193 disagreements and one pass 67. A second run of the test gave the same numbers.
+
+**Autocycler consensus genomes (`polish_enabled`).** All four samples of run `20261012_cm_conjugation` (C.
+minuta DSM 22607 replicates Cminuta01/02 and M. smithii T002 conjugation tubes Tube14/15; 2,491–5,074×
+filtered sup reads) were polished at 50, 100, 200 and 400×. For the drafts and each depth: **Dref**, SNPs +
+indels ≤ 50 bp to an independent reference (NCBI NZ_CP029256; the user's T002_i2); **Drep**, the same
+between the two replicates; **H**, Clair3 PASS calls from 100× hold-out reads (disjoint from every
+polishing subsample) mapped to the genome; **E**, repair of 300 injected SNPs and 300 homopolymer ±1
+indels. Rule R1 picks the smallest depth within 1 of the minimum ΣDref and within 2 of the minimum ΣH, and
+enables polishing only if, at that depth, ΣDref, ΣDrep and ΣH are all no worse than for the drafts.
 
 | consensus | ΣDref | ΣDrep | ΣH | injected errors repaired | new differences after repair |
 |---|---|---|---|---|---|
@@ -1756,14 +1824,19 @@ the pre-specified rules (`snv_validation/RULES.md`) and the result tables are in
 
 ### Settings
 
+`polish_flye` and `polish_flye_rounds` are not in the shipped `pipeline_config.yaml`; add them there to
+change their defaults.
+
 | key | default | meaning |
 |---|---|---|
-| `polish_enabled` | `false` | run s12b_polish (default false: see Validation) |
+| `polish_flye` | `true` | polish the consensus genomes that s11b took from Flye; with this and `polish_enabled` false there is no s12b |
+| `polish_flye_rounds` | `2` | dorado polish passes for a Flye assembly (1 to 5) |
+| `polish_enabled` | `false` | also polish every Autocycler consensus genome, in one pass (default false: see Validation) |
 | `polish_depth` | `100` | fold coverage of the read subsample used for polishing (rule R1: 100) |
 | `polish_device` | `cpu` | `cpu`, or `cuda:all` on a GPU node (the job then requests a GPU) |
 | `polish_threads` | `16` | threads for minimap2 and dorado polish (SGE slots) |
 | `polish_models_dir` | `""` | folder with the dorado polishing models; empty = the folder holding `basecall_model`; must hold the model your dorado picks (`check_polish_model.sh`) |
-| `polish_max_length_change` | `0.001` | refuse a polished genome whose length differs from the draft by more than this fraction |
+| `polish_max_length_change` | `0.001` | refuse a polished genome whose length differs from the draft by more than this fraction (in any pass or over all passes) |
 | `polish_install` | `true` | `false` = review mode: write polished genome and change table, keep the consensus |
 | `polish_replace_existing` | `false` | allow replacing a consensus that s13 mapping or annotation already used |
 | `sge_h_vmem_polish` | `6G` | memory per slot |
@@ -1771,11 +1844,18 @@ the pre-specified rules (`snv_validation/RULES.md`) and the result tables are in
 
 ### Limits
 
-- One run of two species with very deep reads and Autocycler consensus genomes; drafts from
-  shallower data or one assembler may carry errors that polishing fixes. Re-validate before enabling.
+- Flye: four genomes of one run, all of them archaea (Methanocatella intestini, V356_i4 M. smithii, by GTDB-Tk),
+  polished with dorado's bacterial model; no independent reference exists for these isolates, so H counts
+  disagreement with reads that polishing did not use, not errors against a known genome. The default of two
+  passes rests on these four; the second pass did not help every one (V356_i4: 5 → 6).
+- The passes do not converge: a third pass would still change 27 sites in the four genomes (V356_i4 13).
+- Hold-out reads were 100× for two genomes only: G0391_i2 had 4× and G0075_i4 15×, too few to count small
+  differences; a sample with little more than `polish_depth` of reads cannot be tested this way.
+- Autocycler: one run of two species with very deep reads; drafts from shallower data may carry errors that
+  polishing fixes. Re-validate before enabling.
 - NZ_CP029256 differs from both C. minuta consensus genomes at 59 sites whatever the polishing, and
   whether T002_i2 was assembled independently of this run is not known; Dref measures change, not
-  absolute accuracy. H and Drep alone already rule out polishing at the selected depth.
+  absolute accuracy. H and Drep alone already rule out polishing Autocycler genomes at the selected depth.
 - Polishing ignores circularity: reads crossing the start of a circular contig are split, so a few
   hundred bases at contig ends get slightly lower depth.
 

@@ -1,0 +1,46 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -N polrel_tests
+#$ -o /ebio/abt3_scratch/jmarsh/software/science/recluster/release/logs/tests_polish.log
+#$ -pe parallel 2
+#$ -l h_vmem=4G,h_rt=4:0:0
+# The release's regression run (README "Consensus polishing", Validation): the suites of earlier releases on the
+# tree under test, the two polishing test files, and generation with copies of the colleague's config and with the
+# test config, each reporting whether s12b_polish was written and what s13 holds on.
+set -u
+REL=/ebio/abt3_scratch/jmarsh/software/science/recluster/release
+T=${T:-$REL/tree_polish}
+PY=/tmp/global2/jmarsh/code/conda_envs/nanopore/bin/python
+RPY=/tmp/global2/jmarsh/code/conda_envs/mmseqs/bin/python
+MM=/tmp/global2/jmarsh/code/conda_envs/nanopore/bin/minimap2
+[ -x $MM ] || MM=$(ls /tmp/global2/jmarsh/code/conda_envs/*/bin/minimap2 | head -1)
+export PYTHONDONTWRITEBYTECODE=1
+mkdir -p $REL/logs
+echo "START $(date -u +%FT%TZ) $(hostname) minimap2=$MM python=$($PY --version 2>&1) report_python=$($RPY --version 2>&1)"
+CODE="generate_pipeline.py polish_tools.py min_search.py report_validation/check_report.py report_validation/test_report_unit.py flye_polish_validation/checks/test_polish_passes.py flye_polish_validation/checks/test_polish_generation.py"
+for x in $CODE; do echo "tree: $x $(sha256sum $T/$x | cut -c1-16)"; done
+rm -rf $REL/old_tree && mkdir -p $REL/old_tree && git -C /ebio/abt3_scratch/jmarsh/software/nanopore/nanopore archive 34de4bb | tar -x -C $REL/old_tree
+echo "old tree: $(git -C /ebio/abt3_scratch/jmarsh/software/nanopore/nanopore rev-parse --short 34de4bb)"
+cd $T/cutoff_tier_validation/checks && $PY test_cutoff_tier.py $MM > $REL/logs/t_tier_pol.log 2>&1; echo "cutoff tier rc=$? $(tail -1 $REL/logs/t_tier_pol.log)"
+cd $T/flye_fallback_validation/checks && $PY test_flye_fallback.py $MM > $REL/logs/t_flye_pol.log 2>&1; echo "flye fallback rc=$? $(tail -1 $REL/logs/t_flye_pol.log)"
+cd $T/min_search_validation/checks && $PY test_min_search.py $MM > $REL/logs/t_ms_pol.log 2>&1; echo "min_search rc=$? $(tail -1 $REL/logs/t_ms_pol.log)"
+cd $T/report_validation && $RPY test_report_unit.py ../generate_pipeline.py > $REL/logs/t_report_pol.log 2>&1; echo "report unit rc=$? $(tail -1 $REL/logs/t_report_pol.log)"
+cd $T/flye_polish_validation/checks && $PY test_polish_passes.py > $REL/logs/t_ppass_pol.log 2>&1; echo "polish passes rc=$? $(tail -2 $REL/logs/t_ppass_pol.log | head -1)"
+cd $T/flye_polish_validation/checks && $PY test_polish_generation.py > $REL/logs/t_pgen_pol.log 2>&1; echo "polish generation rc=$? $(tail -2 $REL/logs/t_pgen_pol.log | head -1)"
+cd $REL && rm -rf s07t_pol && mkdir s07t_pol && $PY $T/plassembler_filter_validation/s07_test.py --new $T/generate_pipeline.py --old $REL/old_tree/generate_pipeline.py \
+   --python $PY --config /ebio/abt3_scratch/jmarsh/software/science/recluster/cfg/cfg_ms.yaml --samplesheet /ebio/abt3_scratch/jmarsh/software/science/recluster/ss/ss_dec.tsv --pod5 /ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/pod5_stub --workdir $REL/s07t_pol/work \
+   --autocycler /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env/bin/autocycler --out $REL/s07t_pol/s07_checks.tsv > $REL/logs/t_s07_pol.log 2>&1
+echo "s07 fixtures rc=$? PASS=$(grep -c $'\tPASS\t' $REL/s07t_pol/s07_checks.tsv) FAIL=$(grep -c $'\tFAIL\t' $REL/s07t_pol/s07_checks.tsv)"
+# generation with copies of the colleague's config and samplesheet, and with the test config
+for cfg in jkgen/cfg/pipeline_config.yaml cfg_runC.yaml; do
+  O=$REL/gen_pol_$(basename $cfg .yaml); rm -rf $O
+  $PY $T/generate_pipeline.py --pod5-dir /ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/pod5_stub --samplesheet $REL/ss_jk.tsv --output-dir $O/run --config $REL/$cfg > $O.gen.log 2>&1; g=$?
+  n=0; f=0; for x in $O/run/submit_scripts/*.sh; do n=$((n+1)); bash -n "$x" || f=$((f+1)); done
+  S=$O/run/submit_scripts
+  echo "generation $cfg: rc=$g, $n scripts, $f fail bash -n; s11b: $(grep -E '^#\$ -(pe|l h_vmem)' $S/s11b_consensus_check.sh | tr '\n' ' ')$(grep -o -- '--cutoffs [^ ]*' $S/s11b_consensus_check.sh | head -1); gtdbtk_missing in s16/s18: $(grep -c '^gtdbtk_missing()' $S/s16_classify.sh)/$(grep -c '^gtdbtk_missing()' $S/s18_annotate.sh)"
+  echo "  s12b_polish.sh: $([ -f $S/s12b_polish.sh ] && echo written || echo absent); $(grep -o 'polishing consensus genomes from Flye in [0-9] passes' $S/s12b_polish.sh | head -1); s13 holds on: $(grep -E '^#\$ -hold_jid' $S/s13_map_reads.sh | head -1 | cut -d' ' -f3); check_polish_model.sh: $([ -f $S/check_polish_model.sh ] && echo written || echo absent)"
+done
+T=$T bash $REL/gtdbtk_resume.sh > $REL/logs/gtdbtk_resume_pol.log 2>&1; echo "gtdbtk_resume rc=$? $(grep -c '^== ' $REL/logs/gtdbtk_resume_pol.log) cases"
+echo "END $(date -u +%FT%TZ)"

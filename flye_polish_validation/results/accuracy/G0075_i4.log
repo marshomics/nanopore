@@ -1,0 +1,13 @@
+[2026-12-08T09:16:14Z] G0075_i4 node node523 slots 16
+[2026-12-08T09:16:14Z] G0075_i4 total depth 116x; polishing subsample 100x; hold-out 15x
+[2026-12-08T09:16:16Z] G0075_i4 polishing subsample identical to s12b's: True; hold-out reads 24704
+1 read group(s)
+[bam_sort_core] merging from 0 files and 4 in-memory blocks...
+[2026-12-08T09:18:01Z] G0075_i4 state draft: hold-out Clair3 PASS calls 0 (SNP 0, indel 0)
+[bam_sort_core] merging from 0 files and 4 in-memory blocks...
+[2026-12-08T09:19:44Z] G0075_i4 state pass1: hold-out Clair3 PASS calls 0 (SNP 0, indel 0)
+[bam_sort_core] merging from 0 files and 4 in-memory blocks...
+[2026-12-08T09:21:33Z] G0075_i4 state pass2: hold-out Clair3 PASS calls 0 (SNP 0, indel 0)
+[bam_sort_core] merging from 0 files and 4 in-memory blocks...
+[2026-12-08T09:25:13Z] G0075_i4 pass 3 would change 0 bases or short runs
+[2026-12-08T09:25:13Z] G0075_i4 DONE

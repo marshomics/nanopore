@@ -1,0 +1,13 @@
+[2026-12-08T09:16:14Z] V356_i4 node node523 slots 16
+[2026-12-08T09:16:14Z] V356_i4 total depth 254x; polishing subsample 100x; hold-out 100x
+[2026-12-08T09:16:18Z] V356_i4 polishing subsample identical to s12b's: True; hold-out reads 142799
+1 read group(s)
+[bam_sort_core] merging from 0 files and 4 in-memory blocks...
+[2026-12-08T09:16:52Z] V356_i4 state draft: hold-out Clair3 PASS calls 44 (SNP 28, indel 16)
+[bam_sort_core] merging from 0 files and 4 in-memory blocks...
+[2026-12-08T09:17:25Z] V356_i4 state pass1: hold-out Clair3 PASS calls 5 (SNP 1, indel 4)
+[bam_sort_core] merging from 0 files and 4 in-memory blocks...
+[2026-12-08T09:17:58Z] V356_i4 state pass2: hold-out Clair3 PASS calls 6 (SNP 5, indel 1)
+[bam_sort_core] merging from 0 files and 4 in-memory blocks...
+[2026-12-08T09:21:38Z] V356_i4 pass 3 would change 13 bases or short runs
+[2026-12-08T09:21:38Z] V356_i4 DONE

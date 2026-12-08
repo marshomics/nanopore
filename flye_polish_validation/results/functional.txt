@@ -1,0 +1,70 @@
+== s12b events
+[START] s12b_polish 
+[OK] s12b_polish dorado 2.2.0+645d4e4; polishing consensus genomes from Flye in 2 passes, at 100x on cpu with 16 threads
+[OK] s12b_polish dorado polishing model dna_r10.4.1_e8.2_400bps_polish_bacterial_methylation@v2.0 /ebio/abt3_projects2/Gut_nanopore/data/models/dna_r10.4.1_e8.2_400bps_polish_bacterial_methylation@v2.0
+[OK] s12b_polish G0075_i4 polished at 100x in 2 passes (Flye assembly): 1 changes (INS 1; dorado PASS 1) in 2 passes (1 + 0) from 165,085 reads (100.2x); length 2,035,161 -> 2,035,162 bp in 278 s; draft kept as <run>/polish/G0075_i4/draft.fasta
+[SKIP] s12b_polish G0174_i2 (Autocycler consensus; with polish_enabled: false only consensus genomes from Flye are polished)
+[OK] s12b_polish V356_i4 polished at 100x in 2 passes (Flye assembly): 63 changes (COMPLEX 9, DEL 13, INS 13, MNP 4, SNP 24; dorado LowVQ 6, PASS 57) in 2 passes (52 + 11) from 142,187 reads (99.94x); length 1,812,038 -> 1,812,023 bp in 276 s; draft kept as <run>/polish/V356_i4/draft.fasta
+[OK] s12b_polish G0416_i3 polished at 100x in 2 passes (Flye assembly): 140 changes (COMPLEX 9, DEL 19, INS 13, MNP 15, SNP 84; dorado LowVQ 14, PASS 126) in 2 passes (96 + 44) from 150,545 reads (99.91x); length 2,025,600 -> 2,025,587 bp in 288 s; draft kept as <run>/polish/G0416_i3/draft.fasta
+[SKIP] s12b_polish G0349_i1 (Autocycler consensus; with polish_enabled: false only consensus genomes from Flye are polished)
+[SKIP] s12b_polish G0354_i4 (Autocycler consensus; with polish_enabled: false only consensus genomes from Flye are polished)
+[SKIP] s12b_polish G0380_i2 (Autocycler consensus; with polish_enabled: false only consensus genomes from Flye are polished)
+[OK] s12b_polish G0391_i2 polished at 100x in 2 passes (Flye assembly): 171 changes (COMPLEX 1, DEL 16, INS 9, MNP 20, SNP 125; dorado LowVQ 3, PASS 168) in 2 passes (141 + 30) from 162,734 reads (100.02x); length 2,076,418 -> 2,076,400 bp in 278 s; draft kept as <run>/polish/G0391_i2/draft.fasta
+[SKIP] s12b_polish LL_i39 (Autocycler consensus; with polish_enabled: false only consensus genomes from Flye are polished)
+[SKIP] s12b_polish G0032_i2 (Autocycler consensus; with polish_enabled: false only consensus genomes from Flye are polished)
+[SKIP] s12b_polish G0065_i2 (Autocycler consensus; with polish_enabled: false only consensus genomes from Flye are polished)
+[SKIP] s12b_polish G0393_i1 (Autocycler consensus; with polish_enabled: false only consensus genomes from Flye are polished)
+[SKIP] s12b_polish G0333_i1 (Autocycler consensus; with polish_enabled: false only consensus genomes from Flye are polished)
+[SKIP] s12b_polish G0361_i1 (Autocycler consensus; with polish_enabled: false only consensus genomes from Flye are polished)
+[SKIP] s12b_polish G0363_i4 (Autocycler consensus; with polish_enabled: false only consensus genomes from Flye are polished)
+[SKIP] s12b_polish G0317_i1 (Autocycler consensus; with polish_enabled: false only consensus genomes from Flye are polished)
+[SKIP] s12b_polish G0411_i1 (Autocycler consensus; with polish_enabled: false only consensus genomes from Flye are polished)
+[SKIP] s12b_polish Helper_anaerob (Autocycler consensus; with polish_enabled: false only consensus genomes from Flye are polished)
+[SKIP] s12b_polish Helper_aerob (Autocycler consensus; with polish_enabled: false only consensus genomes from Flye are polished)
+[SKIP] s12b_polish T002_E_coli (Autocycler consensus; with polish_enabled: false only consensus genomes from Flye are polished)
+[SKIP] s12b_polish T112_E_coli (Autocycler consensus; with polish_enabled: false only consensus genomes from Flye are polished)
+[SKIP] s12b_polish T150_E_coli (Autocycler consensus; with polish_enabled: false only consensus genomes from Flye are polished)
+[SKIP] s12b_polish Copy_Cutter_Epi400 (Autocycler consensus; with polish_enabled: false only consensus genomes from Flye are polished)
+[SKIP] s12b_polish ElectroMAX_St614 (Autocycler consensus; with polish_enabled: false only consensus genomes from Flye are polished)
+[DONE] s12b_polish stage finished successfully
+== polish/summary.tsv
+sample	assembly_method	passes	result	detail
+G0075_i4	flye	2	polished	1 changes (INS 1; dorado PASS 1) in 2 passes (1 + 0) from 165,085 reads (100.2x); length 2,035,161 -> 2,035,162 bp
+G0174_i2	autocycler	0	skipped	Autocycler consensus; polish_enabled is false
+V356_i4	flye	2	polished	63 changes (COMPLEX 9, DEL 13, INS 13, MNP 4, SNP 24; dorado LowVQ 6, PASS 57) in 2 passes (52 + 11) from 142,187 reads (99.94x); length 1,812,038 -> 1,812,023 bp
+G0416_i3	flye	2	polished	140 changes (COMPLEX 9, DEL 19, INS 13, MNP 15, SNP 84; dorado LowVQ 14, PASS 126) in 2 passes (96 + 44) from 150,545 reads (99.91x); length 2,025,600 -> 2,025,587 bp
+G0349_i1	autocycler	0	skipped	Autocycler consensus; polish_enabled is false
+G0354_i4	autocycler	0	skipped	Autocycler consensus; polish_enabled is false
+G0380_i2	autocycler	0	skipped	Autocycler consensus; polish_enabled is false
+G0391_i2	flye	2	polished	171 changes (COMPLEX 1, DEL 16, INS 9, MNP 20, SNP 125; dorado LowVQ 3, PASS 168) in 2 passes (141 + 30) from 162,734 reads (100.02x); length 2,076,418 -> 2,076,400 bp
+LL_i39	autocycler	0	skipped	Autocycler consensus; polish_enabled is false
+G0032_i2	autocycler	0	skipped	Autocycler consensus; polish_enabled is false
+G0065_i2	autocycler	0	skipped	Autocycler consensus; polish_enabled is false
+G0393_i1	autocycler	0	skipped	Autocycler consensus; polish_enabled is false
+G0333_i1	autocycler	0	skipped	Autocycler consensus; polish_enabled is false
+G0361_i1	autocycler	0	skipped	Autocycler consensus; polish_enabled is false
+G0363_i4	autocycler	0	skipped	Autocycler consensus; polish_enabled is false
+G0317_i1	autocycler	0	skipped	Autocycler consensus; polish_enabled is false
+G0411_i1	autocycler	0	skipped	Autocycler consensus; polish_enabled is false
+Helper_anaerob	autocycler	0	skipped	Autocycler consensus; polish_enabled is false
+Helper_aerob	autocycler	0	skipped	Autocycler consensus; polish_enabled is false
+T002_E_coli	autocycler	0	skipped	Autocycler consensus; polish_enabled is false
+T112_E_coli	autocycler	0	skipped	Autocycler consensus; polish_enabled is false
+T150_E_coli	autocycler	0	skipped	Autocycler consensus; polish_enabled is false
+Copy_Cutter_Epi400	autocycler	0	skipped	Autocycler consensus; polish_enabled is false
+ElectroMAX_St614	autocycler	0	skipped	Autocycler consensus; polish_enabled is false
+== polished samples
+G0075_i4	flye	rounds=2	round_changes=[1, 0]	changes=1	kinds={'INS': 1}	length=2035161->2035162	folders=round1,round2	draft=before:True	installed:True	reads=165085 depth=100.2
+   round1: 1 changes, 2035161 -> 2035162 bp, files changes.tsv,dorado_polish.log,draft.fasta,draft.fasta.fai,info.json,minimap2.log,polished.fasta,variants.vcf
+   round2: 0 changes, 2035162 -> 2035162 bp, files changes.tsv,dorado_polish.log,draft.fasta,draft.fasta.fai,info.json,minimap2.log,polished.fasta,variants.vcf
+G0391_i2	flye	rounds=2	round_changes=[141, 30]	changes=171	kinds={'SNP': 125, 'MNP': 20, 'DEL': 16, 'INS': 9, 'COMPLEX': 1}	length=2076418->2076400	folders=round1,round2	draft=before:True	installed:True	reads=162734 depth=100.02
+   round1: 141 changes, 2076418 -> 2076398 bp, files changes.tsv,dorado_polish.log,draft.fasta,draft.fasta.fai,info.json,minimap2.log,polished.fasta,variants.vcf
+   round2: 30 changes, 2076398 -> 2076400 bp, files changes.tsv,dorado_polish.log,draft.fasta,draft.fasta.fai,info.json,minimap2.log,polished.fasta,variants.vcf
+G0416_i3	flye	rounds=2	round_changes=[96, 44]	changes=140	kinds={'DEL': 19, 'SNP': 84, 'INS': 13, 'MNP': 15, 'COMPLEX': 9}	length=2025600->2025587	folders=round1,round2	draft=before:True	installed:True	reads=150545 depth=99.91
+   round1: 96 changes, 2025600 -> 2025592 bp, files changes.tsv,dorado_polish.log,draft.fasta,draft.fasta.fai,info.json,minimap2.log,polished.fasta,variants.vcf
+   round2: 44 changes, 2025592 -> 2025587 bp, files changes.tsv,dorado_polish.log,draft.fasta,draft.fasta.fai,info.json,minimap2.log,polished.fasta,variants.vcf
+V356_i4	flye	rounds=2	round_changes=[52, 11]	changes=63	kinds={'SNP': 24, 'INS': 13, 'DEL': 13, 'COMPLEX': 9, 'MNP': 4}	length=1812038->1812023	folders=round1,round2	draft=before:True	installed:True	reads=142187 depth=99.94
+   round1: 52 changes, 1812038 -> 1812032 bp, files changes.tsv,dorado_polish.log,draft.fasta,draft.fasta.fai,info.json,minimap2.log,polished.fasta,variants.vcf
+   round2: 11 changes, 1812032 -> 1812023 bp, files changes.tsv,dorado_polish.log,draft.fasta,draft.fasta.fai,info.json,minimap2.log,polished.fasta,variants.vcf
+not polished and unchanged: 20 of 20: Copy_Cutter_Epi400 ElectroMAX_St614 G0032_i2 G0065_i2 G0174_i2 G0317_i1 G0333_i1 G0349_i1 G0354_i4 G0361_i1 G0363_i4 G0380_i2 G0393_i1 G0411_i1 Helper_aerob Helper_anaerob LL_i39 T002_E_coli T112_E_coli T150_E_coli
+polished: G0075_i4 G0391_i2 G0416_i3 V356_i4; all from Flye: True

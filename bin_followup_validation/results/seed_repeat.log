@@ -1,0 +1,24 @@
+/ebio/abt3/jmarsh/.bash_profile: line 12: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+/ebio/abt3/jmarsh/.bash_profile: line 13: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+START 2026-12-16T16:17:07Z node601 metabat2 version 2.12.1
+bcrel_e2e: assembly 9a070b99c4130b2c, 49 contigs; depth table 239e6a2bf9f3f7c1
+bcrel_e2e seed1_1 (seed 1, 20 threads): rc 0, 2 bins
+bcrel_e2e seed1_2 (seed 1, 20 threads): rc 0, 2 bins
+bcrel_e2e seed1_3 (seed 1, 20 threads): rc 0, 2 bins
+bcrel_e2e seed0_1 (seed 0, 20 threads): rc 0, 2 bins
+bcrel_e2e seed0_2 (seed 0, 20 threads): rc 0, 2 bins
+bcrel_e2e seed0_3 (seed 0, 20 threads): rc 0, 2 bins
+bcrel_e2e seed0_4 (seed 0, 20 threads): rc 0, 2 bins
+bcrel_e2e seed0_5 (seed 0, 20 threads): rc 0, 2 bins
+bcrel_e2e seed1_t4 (seed 1, 4 threads): rc 0, 2 bins
+ncrel_r3: assembly 24fca3c35074c28c, 49 contigs; depth table 2fa479bafb0483d6
+ncrel_r3 seed1_1 (seed 1, 20 threads): rc 0, 4 bins
+ncrel_r3 seed1_2 (seed 1, 20 threads): rc 0, 4 bins
+ncrel_r3 seed1_3 (seed 1, 20 threads): rc 0, 4 bins
+ncrel_r3 seed0_1 (seed 0, 20 threads): rc 0, 2 bins
+ncrel_r3 seed0_2 (seed 0, 20 threads): rc 0, 2 bins
+ncrel_r3 seed0_3 (seed 0, 20 threads): rc 0, 2 bins
+ncrel_r3 seed0_4 (seed 0, 20 threads): rc 0, 2 bins
+ncrel_r3 seed0_5 (seed 0, 20 threads): rc 0, 2 bins
+ncrel_r3 seed1_t4 (seed 1, 4 threads): rc 0, 4 bins
+END 2026-12-16T16:17:17Z

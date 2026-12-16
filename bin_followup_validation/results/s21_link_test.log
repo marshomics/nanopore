@@ -1,0 +1,6 @@
+START 2026-12-16T16:31:05Z tree generate_pipeline.py 633e53005759f92c
+regenerated the copy's scripts: 223 files
+bams/ of the copy: 23 links to BAM files, 2 regular BAM files
+MIJAMP output folders: 22; G0385_i1's moved to /ebio/abt3_scratch/jmarsh/software/science/recluster/bcrel/e2e/mijamp_before_followup
+s21_mijamp: job 6650042
+compare: job 6650043

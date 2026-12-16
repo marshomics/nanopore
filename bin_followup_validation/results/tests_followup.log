@@ -1,0 +1,19 @@
+/ebio/abt3/jmarsh/.bash_profile: line 12: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+/ebio/abt3/jmarsh/.bash_profile: line 13: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+START 2026-12-16T16:42:06Z node607 minimap2=/tmp/global2/jmarsh/code/conda_envs/nanopore/bin/minimap2 python=Python 3.10.14 report_python=Python 3.13.1 bash=5.2.37(1)-release find=find (GNU findutils) 4.10.0
+tree: generate_pipeline.py 633e53005759f92c
+tree: README.md aa897f1fe07a3128
+tree: bin_followup_validation/checks/test_followup.py d0aefe25d056e4a8
+earlier tree: generate_pipeline.py 21c2a909348d8763 README.md ed5db2e4f3fb7a1b
+follow-up tests rc=0 39 of 39 checks passed
+bin consensus tests rc=0 46 of 46 checks passed
+no consensus stub tests rc=0 21 of 21 checks passed
+cutoff tier rc=0 PASS 34 checks
+flye fallback rc=0 PASS 35 checks
+min_search rc=0 PASS 29 checks
+report unit rc=0 45 of 45 checks passed
+polish passes rc=0 13 of 13 checks passed
+polish generation rc=0 17 of 17 checks passed
+s07 fixtures rc=0 PASS=31 FAIL=0
+gtdbtk_resume rc=0 6 cases
+END 2026-12-16T16:45:12Z

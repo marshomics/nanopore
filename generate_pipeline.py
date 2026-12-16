@@ -373,6 +373,8 @@ def resolve_consensus_checks(cfg: dict) -> None:
                                                   100, 0, integer=True)
     cfg["read_min_long_depth"] = resolve_number(cfg.get("read_min_long_depth"), "read_min_long_depth", 10.0, 0)
     cfg["read_long_length"] = resolve_number(cfg.get("read_long_length"), "read_long_length", 10000, 1, integer=True)
+    # s15_bin: MetaBAT2's --seed (README "Consensus checks and the cluster minimum"); 0 is MetaBAT2's own random seed
+    cfg["metabat_seed"] = resolve_number(cfg.get("metabat_seed"), "metabat_seed", 1, 0, integer=True)
     # s17b_bin_consensus: a bin as the consensus of a sample without one (README "A bin as the consensus (s17b_bin_consensus)")
     cfg["bin_consensus"] = resolve_bool(cfg.get("bin_consensus"), "bin_consensus", True)
     cfg["bin_consensus_polish_rounds"] = resolve_number(cfg.get("bin_consensus_polish_rounds"),
@@ -3323,6 +3325,7 @@ def stage_bin(cfg: dict, layout: Layout, samples: List[Sample], hold: str) -> st
     body += log_setup(name, layout) + "\n\n"
     threads = int(cfg.get("minimap2_threads", 20))
     min_contig = int(cfg.get("metabat_min_contig", 1500))
+    seed = int(cfg.get("metabat_seed", 1))  # a fixed seed: the same meta-assembly gives the same bins in every run
     body += textwrap.dedent(
         f"""
         if ! check_samtools "{cfg['conda_env_metabat']}"; then
@@ -3382,6 +3385,7 @@ def stage_bin(cfg: dict, layout: Layout, samples: List[Sample], hold: str) -> st
                     -a {depth_txt} \\
                     -o {bin_dir}/{s.sample}_bin \\
                     -m {min_contig} \\
+                    --seed {seed} \\
                     -t {threads}
                 rc=$?
                 {ERREXIT_RESTORE}
@@ -7788,7 +7792,9 @@ def stage_mijamp(cfg: dict, layout: Layout, samples: List[Sample], hold: str) ->
                 # Accept both NB13 and barcode13 naming conventions. Don't
                 # cap recursion depth — older runs may have MinKNOW-style
                 # nested layout from before s02b's flatten step existed.
-                bam_file=$(find {layout.bams} -type f \\( {bam_name_clauses} \\) 2>/dev/null | head -1)
+                # -L: a BAM may be a link to the file, as in a copy of a run
+                # that links to the original's BAMs; a broken link is not taken.
+                bam_file=$(find -L {layout.bams} -type f \\( {bam_name_clauses} \\) 2>/dev/null | head -1)
 
                 # MIJAMP needs the GENOME SEQUENCE, not the annotation, so the
                 # annotator's .fna is a convenience rather than a requirement.

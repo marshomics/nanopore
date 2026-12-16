@@ -1,0 +1,18 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -j y
+#$ -pe parallel 2
+#$ -l h_vmem=8G,h_rt=4:0:0
+# Second half of s21_link_test.sh (held on s21_mijamp): the copy's s21 events for G0385_i1 since the test started,
+# the stage's DONE line, and mijamp_compare.py on the moved-aside and the new MIJAMP output.
+set -u
+E=${E:?}; T=${T:?}; SINCE=${SINCE:?}
+ST=/tmp/global2/jmarsh/code/conda_envs/nanopore/bin/samtools
+PY=/tmp/global2/jmarsh/code/conda_envs/nanopore/bin/python
+echo "START $(date -u +%FT%TZ) $(hostname)"
+echo "== s21 lines of the copy's pipeline.log since $SINCE"
+awk -v t="$SINCE" '$1 >= t && / s21_mijamp /' $E/run/pipeline.log | cut -c1-300
+echo "no demux BAM warnings since $SINCE: $(awk -v t="$SINCE" '$1 >= t && / s21_mijamp / && /no demux BAM/' $E/run/pipeline.log | wc -l)"
+$PY $T/bin_followup_validation/cluster/mijamp_compare.py --before $E/mijamp_before_followup/G0385_i1 --after $E/run/mijamp/G0385_i1 --samtools $ST
+echo "compare rc=$?"
+echo "END $(date -u +%FT%TZ)"

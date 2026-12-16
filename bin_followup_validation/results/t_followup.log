@@ -1,0 +1,43 @@
+tree under test: /ebio/abt3_scratch/jmarsh/software/science/recluster/fxrel/tree; generate_pipeline.py 633e53005759f92c; README.md aa897f1fe07a3128
+earlier tree: /ebio/abt3_scratch/jmarsh/software/science/recluster/fxrel/old_tree; generate_pipeline.py 21c2a909348d8763; README.md ed5db2e4f3fb7a1b
+PASS  config 1 (/ebio/abt3_scratch/jmarsh/software/science/recluster/release/jkgen/cfg/pipeline_config.yaml): the earlier tree generates (rc 0)
+PASS  config 1 (/ebio/abt3_scratch/jmarsh/software/science/recluster/release/jkgen/cfg/pipeline_config.yaml): the tree under test generates (rc 0)
+PASS  config 1: both trees write the same 243 files
+PASS  config 1: the files that differ are ['submit_scripts/s15_bin.sh', 'submit_scripts/s21_mijamp.sh']
+PASS  config 1: s15_bin.sh: 24 metabat2 calls, each with one added line '--seed 1 \'; 0 lines removed, 24 added
+PASS  config 1: s21_mijamp.sh: 24 BAM lookups now find -L, each with two comment lines; 24 lines removed, 72 added
+PASS  config 1: bash -n passes on all 226 shell scripts of the tree under test
+PASS  config 2 (/ebio/abt3_scratch/jmarsh/software/science/recluster/release/cfg_runC.yaml): the earlier tree generates (rc 0)
+PASS  config 2 (/ebio/abt3_scratch/jmarsh/software/science/recluster/release/cfg_runC.yaml): the tree under test generates (rc 0)
+PASS  config 2: both trees write the same 243 files
+PASS  config 2: the files that differ are ['submit_scripts/s15_bin.sh', 'submit_scripts/s21_mijamp.sh']
+PASS  config 2: s15_bin.sh: 24 metabat2 calls, each with one added line '--seed 1 \'; 0 lines removed, 24 added
+PASS  config 2: s21_mijamp.sh: 24 BAM lookups now find -L, each with two comment lines; 24 lines removed, 72 added
+PASS  config 2: bash -n passes on all 226 shell scripts of the tree under test
+PASS  metabat_seed: 0 gives --seed 0 in every metabat2 call (24 calls: ['0'])
+PASS  metabat_seed: 7 gives --seed 7 in every metabat2 call (24 calls: ['7'])
+PASS  metabat_seed: -1 stops the generator (rc 1): metabat_seed: must be at least 0, got -1
+PASS  metabat_seed: 1.5 stops the generator (rc 1): metabat_seed: must be a whole number, got 1.5
+PASS  metabat_seed: 'x' stops the generator (rc 1): metabat_seed: must be a whole number, got 'x'
+PASS  metabat_seed: True stops the generator (rc 1): metabat_seed: must be a whole number, got True
+PASS  s21 lookup: fixture file name run_barcode01.bam matches the first sample's pattern *barcode01*.bam
+PASS  s21 lookup, tree under test, regular file: finds it (found /ebio/abt3_scratch/jmarsh/software/science/recluster/fxrel/work_followup/lookup/regular_file/bams/run_barcode01.bam)
+PASS  s21 lookup, tree under test, link in bams/: finds it (found /ebio/abt3_scratch/jmarsh/software/science/recluster/fxrel/work_followup/lookup/link_in_bams/bams/run_barcode01.bam)
+PASS  s21 lookup, tree under test, link in a folder below bams/: finds it (found /ebio/abt3_scratch/jmarsh/software/science/recluster/fxrel/work_followup/lookup/link_in_a_folder_below_bams/bams/sub/run_barcode01.bam)
+PASS  s21 lookup, tree under test, broken link: finds nothing (found nothing)
+PASS  s21 lookup, earlier tree (control), regular file: finds it (found /ebio/abt3_scratch/jmarsh/software/science/recluster/fxrel/work_followup/lookup/regular_file/bams/run_barcode01.bam)
+PASS  s21 lookup, earlier tree (control), link in bams/: finds nothing (found nothing)
+PASS  s21 lookup, earlier tree (control), link in a folder below bams/: finds nothing (found nothing)
+PASS  s21 lookup, earlier tree (control), broken link: finds nothing (found nothing)
+PASS  README: 34 code blocks, as in the earlier tree
+PASS  README: 1 code block changed, only its NOCONS line, which gains '[ -e $f ] &&' (removed ['NOCONS=$(for f in fastq_filtered/*.fastq; do S=$(basename $f .fastq); if [ ! -s consensus/$S.fasta ]; then echo $S; fi; done); echo $NOCONS'], added ['NOCONS=$(for f in fastq_filtered/*.fastq; do S=$(basename $f .fastq); if [ -e $f ] && [ ! -s consensus/$S.fasta ]; then echo $S; fi; done); echo $NOCONS'])
+PASS  README of the tree under test: one block 1
+PASS  README of the earlier tree: one block 1
+PASS  README block 1, tree under test, mock of 20250829_1136: printed ['G0385_i1', 'G0385_i1']; moved aside ['bins', 'bins/G0385_i1', 'checkm2', 'checkm2/output', 'meta_flye', 'meta_flye/G0385_i1', 'sv', 'sv/.complete', 'sv/events.tsv']
+PASS  README block 1, tree under test, run without fastq_filtered/*.fastq: prints no name and leaves sv in place (printed ['', '']; names printed []; sv in place True; moved aside [])
+PASS  README block 1, tree under test, run every sample with a consensus: prints no name and leaves sv in place (printed ['', '']; names printed []; sv in place True; moved aside [])
+PASS  README block 1, earlier tree (control), mock of 20250829_1136: printed ['G0385_i1', 'G0385_i1']; moved aside ['bins', 'bins/G0385_i1', 'checkm2', 'checkm2/output', 'meta_flye', 'meta_flye/G0385_i1', 'sv', 'sv/.complete', 'sv/events.tsv']
+PASS  README block 1, earlier tree (control), run without fastq_filtered/*.fastq: prints the folder's names and moves sv aside (printed ['', 'consensus fastq_filtered meta_flye pipeline.log sv']; names printed ['consensus', 'fastq_filtered', 'meta_flye', 'pipeline.log', 'sv']; sv in place False; moved aside ['sv'])
+PASS  README block 1, earlier tree (control), run every sample with a consensus: prints no name and leaves sv in place (printed ['', '']; names printed []; sv in place True; moved aside [])
+
+39 of 39 checks passed

@@ -99,7 +99,8 @@ README section name in comments and log messages. The second block submitted s14
 *M. intestini* genome is `G0385_i1_bin.1` (contig_25, contig_26, contig_28; 2,063,602 bp), where the earlier copy
 had `G0385_i1_bin.2` with the same contigs: two identical, one 1 base different and in the other orientation. The
 38 *E. coli* contigs are in one bin. Flye numbers its contigs differently from run to run, and s15 runs MetaBAT2
-without `--seed`, so its seed is random. s17b chooses by classification and quality, not by number.
+without `--seed`, so its seed is random. s17b chooses by classification and quality, not by number. (After this
+release s15 gives MetaBAT2 a fixed seed; `bin_followup_validation/` has what it changes for these two copies.)
 
 **Test instrumentation.** Two snapshot jobs (`cluster/snapshot.sge`, `results/snapshot_before_s17b.log`,
 `results/snapshot_after_s17b.log`) recorded the copy right before s17b (13:03:28 to 13:04:08) and right after it
@@ -110,7 +111,8 @@ minute each.
 follow links. The README's s21 therefore found no BAM for the 14 samples it had to process (a `WARN` each,
 `results/G0385_i1_log_lines.txt`) and ended at once. As in the earlier release's tests, a copy of the s21 script
 with only its 22 BAM-search paths pointed at the run's own `bams/` (read only) was submitted, then s20 again. A run
-with its own BAM files does not need this.
+with its own BAM files does not need this. (After this release s21 follows linked BAM files itself:
+`bin_followup_validation/`.)
 
 ### s17b (`results/s17b_log_lines.txt`)
 

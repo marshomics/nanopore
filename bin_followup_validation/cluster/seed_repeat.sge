@@ -1,0 +1,43 @@
+#!/bin/bash
+#$ -N fx_seed
+#$ -j y
+#$ -pe parallel 20
+#$ -l h_vmem=1G
+#$ -l h_rt=1:00:00
+# MetaBAT2 with and without a fixed seed on G0385_i1's meta-assembly and depth table in the two test copies of run
+# 20250829_1136: the bin_consensus_validation copy (bcrel e2e; 2 bins at d5a8edd) and the no_consensus_validation copy
+# (ncrel r3; 4 bins). s15's options (-m 1500 -t 20). Each run writes its bins into $OUT/<copy>/<run>/; bins.tsv gets one
+# row per bin: copy, run, seed, threads, bin, contigs, bp, sha256 (first 16 hex digits), contig names. The rows of
+# run d5a8edd_s15 are the bins s15 wrote in the copy (MetaBAT2's random seed). Reads the copies only.
+# Submit: qsub -v OUT=<folder> seed_repeat.sge
+OUT=${OUT:?set OUT}
+BC=/ebio/abt3_scratch/jmarsh/software/science/recluster/bcrel
+NC=/ebio/abt3_scratch/jmarsh/software/science/recluster/ncrel
+source /ebio/abt3_projects/software/miniconda3/etc/profile.d/conda.sh
+conda activate /tmp/global2/jmarsh/code/conda_envs/mmseqs   # before set -u: an activate.d hook reads unset JAVA_HOME
+set -u
+mkdir -p "$OUT"
+echo "START $(date -u +%FT%TZ) $(hostname) metabat2 $(metabat2 --help 2>&1 | grep -o 'version [0-9.]*' | head -1)"
+rows() {  # copy run seed threads folder
+  for f in "$5"/*.fa; do
+    [ -e "$f" ] || continue
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" "$(basename "$f" .fa)" "$(grep -c '>' "$f")" \
+      "$(grep -v '>' "$f" | tr -d '\n' | wc -c)" "$(sha256sum "$f" | cut -c1-16)" \
+      "$(grep '>' "$f" | tr -d '>' | cut -d' ' -f1 | LC_ALL=C sort | tr '\n' ',' | sed 's/,$//')"
+  done
+}
+printf 'copy\trun\tseed\tthreads\tbin\tcontigs\tbp\tsha256\tcontig_names\n' > "$OUT/bins.tsv"
+for spec in "bcrel_e2e $BC/e2e/run" "ncrel_r3 $NC/r3/new/run"; do
+  set -- $spec; copy=$1; R=$2
+  asm=$R/meta_flye/G0385_i1/assembly.fasta; dep=$R/bins/G0385_i1/depth.txt
+  echo "$copy: assembly $(sha256sum $asm | cut -c1-16), $(grep -c '>' $asm) contigs; depth table $(sha256sum $dep | cut -c1-16)"
+  rows $copy d5a8edd_s15 0 20 $R/bins/G0385_i1 >> "$OUT/bins.tsv"
+  for run in seed1_1 seed1_2 seed1_3 seed0_1 seed0_2 seed0_3 seed0_4 seed0_5 seed1_t4; do
+    seed=${run#seed}; seed=${seed%%_*}; t=20; [ "$run" = seed1_t4 ] && t=4
+    d=$OUT/$copy/$run; rm -rf "$d"; mkdir -p "$d"
+    metabat2 -i $asm -a $dep -o $d/G0385_i1_bin -m 1500 -t $t --seed $seed > $d/metabat2.log 2>&1; rc=$?
+    echo "$copy $run (seed $seed, $t threads): rc $rc, $(ls $d/*.fa 2>/dev/null | wc -l) bins"
+    rows $copy $run $seed $t $d >> "$OUT/bins.tsv"
+  done
+done
+echo "END $(date -u +%FT%TZ)"

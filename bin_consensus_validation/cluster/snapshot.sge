@@ -7,8 +7,8 @@
 # Test instrumentation of the real-data test (not part of the README's steps): a snapshot of the copy, taken while
 # the next stage waits for this job (qalter adds this job to that stage's hold list). LABEL before_s17b: s16 and s17
 # have finished, s17b has not started; LABEL after_s17b: s17b has finished, s18 has not started. Writes
-# $E/snap_$LABEL/: listing.tsv (type, size, mtime, path of every entry; sha256 of every regular file up to 50 MB),
-# and copies of the CheckM2 report and the GTDB-Tk summaries.
+# $E/snap_$LABEL/: entries.tsv (type, size, mtime, path of every entry), sha256.tsv (sha256 of every regular file up
+# to 50 MB), and copies of the CheckM2 report and the GTDB-Tk summaries.
 set -uo pipefail
 LABEL=${LABEL:?}
 E=/ebio/abt3_scratch/jmarsh/software/science/recluster/bcrel/e2e

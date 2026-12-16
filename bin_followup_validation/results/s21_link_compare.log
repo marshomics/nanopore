@@ -1,0 +1,37 @@
+/ebio/abt3/jmarsh/.bash_profile: line 12: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+/ebio/abt3/jmarsh/.bash_profile: line 13: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+START 2026-12-16T16:32:06Z node702
+== s21 lines of the copy's pipeline.log since 2026-12-16T16:31:05Z
+2026-12-16T16:31:06Z [START] s21_mijamp 
+2026-12-16T16:31:06Z [SKIP] s21_mijamp G0075_i4 (MIJAMP output dir not empty)
+2026-12-16T16:31:07Z [SKIP] s21_mijamp G0115_i2 (MIJAMP output dir not empty)
+2026-12-16T16:31:07Z [SKIP] s21_mijamp G0174_i2 (MIJAMP output dir not empty)
+2026-12-16T16:31:07Z [SKIP] s21_mijamp G0220_i2 (MIJAMP output dir not empty)
+2026-12-16T16:31:07Z [SKIP] s21_mijamp G0315_i1 (MIJAMP output dir not empty)
+2026-12-16T16:31:07Z [SKIP] s21_mijamp G0317_i1 (MIJAMP output dir not empty)
+2026-12-16T16:31:07Z [SKIP] s21_mijamp G0354_i4 (MIJAMP output dir not empty)
+2026-12-16T16:31:07Z [SKIP] s21_mijamp G0361_i1 (MIJAMP output dir not empty)
+2026-12-16T16:31:26Z [OK] s21_mijamp G0385_i1: read depth 308x, downsampling to ~100x for MIJAMP (samtools view -s 42.324421)
+2026-12-16T16:31:27Z [OK] s21_mijamp G0385_i1: MIJAMP preprocess (bam=/ebio/abt3_scratch/jmarsh/software/science/recluster/bcrel/e2e/run/mijamp/G0385_i1.downsampled.tmp.bam, genome=/ebio/abt3_scratch/jmarsh/software/science/recluster/bcrel/e2e/run/bakta/G0385_i1/G0385_i1.fna [annotation], modkit fil
+2026-12-16T16:32:03Z [OK] s21_mijamp G0385_i1: MIJAMP preprocessing done (motif discovery is not run by this pipeline)
+2026-12-16T16:32:03Z [SKIP] s21_mijamp G0391_i2 (MIJAMP output dir not empty)
+2026-12-16T16:32:03Z [SKIP] s21_mijamp G0393_i1 (MIJAMP output dir not empty)
+2026-12-16T16:32:03Z [SKIP] s21_mijamp G0416_i3 (MIJAMP output dir not empty)
+2026-12-16T16:32:03Z [SKIP] s21_mijamp LL_i39 (MIJAMP output dir not empty)
+2026-12-16T16:32:03Z [SKIP] s21_mijamp T150_i1 (MIJAMP output dir not empty)
+2026-12-16T16:32:03Z [SKIP] s21_mijamp V221_i4 (MIJAMP output dir not empty)
+2026-12-16T16:32:03Z [SKIP] s21_mijamp V269_i2 (MIJAMP output dir not empty)
+2026-12-16T16:32:03Z [SKIP] s21_mijamp SCARAB_Clean_Genome (MIJAMP output dir not empty)
+2026-12-16T16:32:03Z [SKIP] s21_mijamp SURE2 (MIJAMP output dir not empty)
+2026-12-16T16:32:03Z [SKIP] s21_mijamp BW29427 (MIJAMP output dir not empty)
+2026-12-16T16:32:03Z [SKIP] s21_mijamp SCV2_C15 (MIJAMP output dir not empty)
+2026-12-16T16:32:03Z [SKIP] s21_mijamp SCV2_C04 (MIJAMP output dir not empty)
+2026-12-16T16:32:03Z [SKIP] s21_mijamp NEB_stable (MIJAMP output dir not empty)
+2026-12-16T16:32:03Z [DONE] s21_mijamp stage finished successfully
+no demux BAM warnings since 2026-12-16T16:31:05Z: 0
+genome.fasta: before 09176da93851a028, after 09176da93851a028: same
+mapped.bam records: before 456,148 (md5 fca551deb34c132e6d1a814ca7a5e55e), after 456,148 (md5 fca551deb34c132e6d1a814ca7a5e55e): same
+data.bed: before 3,150,072 lines, after 3,150,072; on one side only: before 12 (0.0004 %), after 12 (0.0004 %); bound 0.01 % of each side
+MIJAMP COMPARE PASS
+compare rc=0
+END 2026-12-16T16:32:17Z

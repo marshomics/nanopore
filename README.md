@@ -45,6 +45,8 @@ genomes are left as they are, because polishing did not improve them in validati
   exclusion for basecalling (see "GPU hosts for basecalling")
 - `bin_consensus_validation/` — tests, scripts and results of the validation of
   `s17b_bin_consensus` (see "A bin as the consensus")
+- `bin_followup_validation/` — tests, scripts and results of MetaBAT2's fixed seed, `s21_mijamp` with linked BAM
+  files and the guarded `NOCONS` line (see "Consensus checks and the cluster minimum")
 
 ## One-shot install (all environments)
 
@@ -652,6 +654,16 @@ minimum length threshold"; any other Flye failure is a `WARN`). `s15_bin` skips 
 less than 200,000 bp in contigs of at least `metabat_min_contig`. None of these counts as a failure. Before, Flye
 failed on 139 such reads and MetaBAT2 crashed on a 21,653 bp meta-assembly.
 
+`s15_bin` gives MetaBAT2 a fixed seed, `metabat_seed` (default 1; 0 lets MetaBAT2 choose a random seed each time, as
+every version before this one did), so the same meta-assembly is binned the same way every time. On G0385_i1's
+meta-assemblies in two copies of run 20250829_1136 (`bin_followup_validation/`), three runs with seed 1 gave identical
+bins on each copy, as did a run with 4 threads instead of 20. With random seeds, one of the two meta-assemblies had
+given 4 bins in its s15 run (the 38 *E. coli* contigs in three bins) and gave 2 bins in each of 5 later runs (the 38
+in one); seed 1 gives the 4. The seed does not make the meta-assembly reproducible: Flye's meta-assembly differs
+between runs, and with seed 1 the two copies' meta-assemblies give 2 and 4 bins. The *M. intestini* genome was the
+same bin of 3 contigs in every run. `metabat_seed` is not in the shipped `pipeline_config.yaml`; add it there to
+change it.
+
 ### Samples without a consensus
 
 When `s12_collect` has no consensus for a sample (no cluster minimum, cutoff or Flye assembly was acceptable, see
@@ -706,7 +718,7 @@ for S in $SAMPLES; do
   done
 done
 if [ -n "$SAMPLES" ] && [ -e checkm2 ]; then mv checkm2 "$A/"; fi
-NOCONS=$(for f in fastq_filtered/*.fastq; do S=$(basename $f .fastq); if [ ! -s consensus/$S.fasta ]; then echo $S; fi; done); echo $NOCONS
+NOCONS=$(for f in fastq_filtered/*.fastq; do S=$(basename $f .fastq); if [ -e $f ] && [ ! -s consensus/$S.fasta ]; then echo $S; fi; done); echo $NOCONS
 if [ -n "$NOCONS" ] && [ -e sv ]; then mkdir -p "$A" && mv sv "$A/"; fi
 ```
 
@@ -729,7 +741,8 @@ G0385_i1 for both lists. s14 to s17 took 39 minutes, 32 of them GTDB-Tk for 39 g
 2 passes (308 changes; 2,063,597 bp) in 9 minutes, and CheckM2 gave the installed genome the same 99.78 and 0.21 %.
 s18 annotated it with Prokka and the samplesheet's `Mintestini.faa` and left the bin out; s18b took 32 minutes for
 all samples, s18c to s18e at most 6 minutes for G0385_i1, and s21 27 minutes for the 14 samples it was missing for
-(in the test with the copy's linked BAM files read in the run, see `bin_consensus_validation/README.md`). The other
+(in the test with the copy's linked BAM files read in the run, see `bin_consensus_validation/README.md`; s21 now
+follows such links itself, `bin_followup_validation/`). The other
 21 samples kept their consensus, annotation, SV, SNV, minority-variant, PhaVa and MIJAMP results, and every genome
 its GTDB-Tk classification and CheckM2 values; `report_validation/check_report.py` passes all 378 checks on the
 report.
@@ -788,8 +801,9 @@ consensus (...), excluded from GTDB-Tk"); those `WARN`s are expected too. The re
 reads of the genome's own repeats that Flye put into separate contigs; on that copy, 188,861 reads, 1.06 % more
 than s15's mapping to the whole meta-assembly placed on the bin, all of them included.
 
-A bin's number can change when s14 and s15 run again: Flye numbers its contigs differently from run to run, and s15
-runs MetaBAT2 without a fixed seed. s17b chooses by classification and quality, so the number does not matter; the
+A bin's number can change when s14 and s15 run again: Flye's meta-assembly differs from run to run, and its bins with
+it (s15's fixed MetaBAT2 seed makes the binning of one meta-assembly reproducible, not the meta-assembly; "Consensus
+checks and the cluster minimum"). s17b chooses by classification and quality, so the number does not matter; the
 *M. intestini* genome of G0385_i1 was `G0385_i1_bin.2` on one copy of run 20250829_1136 and `G0385_i1_bin.1` (the
 same contigs) on another.
 
@@ -2452,7 +2466,12 @@ minimap2 alignment of each sample's demultiplexed BAM to its genome, then
 modkit), leaving `mijamp/<sample>/genome.fasta`, `mapped.bam`,
 `mapped.bam.bai` and `data.bed`. A sample without a genome (no annotation and no
 consensus) gets a `WARN`, and the samples after it are processed as usual
-("Samples without a consensus").
+("Samples without a consensus"). It finds a sample's demultiplexed BAM in `bams/`
+(or a folder below it) by the barcode in the file name and follows links, so a
+copy of a run whose `bams/` links to the original's BAM files works too; a
+broken link is not taken. Before this version it did not follow links, and in
+such a copy logged `no demux BAM matching any of: ...` for every sample
+(`bin_followup_validation/`).
 
 Two settings in `pipeline_config.yaml` prepare the data for MIJAMP's `motif`
 step:

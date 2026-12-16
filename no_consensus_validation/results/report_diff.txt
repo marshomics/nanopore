@@ -1,0 +1,33 @@
+- [overview] Run overview 22 samples 10.26 M filtered reads 31.4 Gb filtered bases 18 / 22 complete main assemblies 5 / 22 closed (every contig circular) 6 genus differs from samplesheet 16 bins 97 warnings in 21 groups
++ [overview] Run overview 22 samples 10.26 M filtered reads 31.4 Gb filtered bases 18 / 22 complete main assemblies 5 / 22 closed (every contig circular) 6 genus differs from samplesheet 20 bins 99 warnings in 23 groups
+- [warnings] 97 warnings in the latest attempt of each stage, in 21 groups (messages that differ only in sample names, numbers or paths).
++ [warnings] 99 warnings in the latest attempt of each stage, in 23 groups (messages that differ only in sample names, numbers or paths).
++ [warnings] s16_classify
++ [warnings] WARN
++ [warnings] 1
++ [warnings] —
++ [warnings] GTDB-Tk output in …/gtdbtk/output has no row for 4 of the 41 genomes of …/gtdbtk/batchfile.tsv (s16_classify did not finish, or genomes were added): moved to …/gtdbtk/output_incomplete_20261216084931, classifying all again
++ [warnings] 
+- [warnings] no type-strain DB found, so the 16 of 37 genomes without reference_proteins in the samplesheet are annotated without --proteins. Build a DB with build_type_strain_db.py (see README) and drop it at …/run/type_strain_db, or set type_strain_db_dir.
++ [warnings] no type-strain DB found, so the 20 of 41 genomes without reference_proteins in the samplesheet are annotated without --proteins. Build a DB with build_type_strain_db.py (see README) and drop it at …/run/type_strain_db, or set type_strain_db_dir.
++ [warnings] 
++ [warnings] s19_aggregate
++ [warnings] WARN
++ [warnings] 1
++ [warnings] G0385_i1
++ [warnings] G0385_i1: no consensus (s12), so all its filtered reads were assembled with flye --meta (s14); its bins of the samplesheet&#x27;s genus (Methanocatella) are probably the isolate: G0385_i1_bin.2 (99.78 % complete, 0.21 % contamination, 2063602 bp). See README, Samples without a consensus
+- [assembly] 99.6
++ [assembly] 99.5
+- [bins] 16 bins in 8 samples, from the reads that did not map to the main assembly: 2 high-quality (≥ 90 % complete, ≤ 5 % contamination), 7 medium-quality (≥ 50 %, ≤ 10 %). In G0115_i2 and G0220_i2, bins of the isolate's own genus are probably the rest of an incomplete main assembly (s19, amber). No bin: G0075_i4, G0174_i2, G0317_i1, G0385_i1, G0393_i1, G0416_i3, T150_i1, V221_i4, SCARAB_Clean_Genome, SU
++ [bins] 20 bins in 9 samples, from the reads that did not map to the main assembly (all reads of G0385_i1, which has none): 3 high-quality (≥ 90 % complete, ≤ 5 % contamination), 8 medium-quality (≥ 50 %, ≤ 10 %). In G0115_i2 and G0220_i2, bins of the isolate's own genus are probably the rest of an incomplete main assembly (s19, amber). In G0385_i1, without a main assembly, bins of the samplesheet's genus
++ [bins] G0385_i1
++ [bins] all 231,723 (no main assembly)
++ [bins] 4
++ [bins] bin.2: Methanocatella intestini, 99.8/0.2 %, 2.06 Mb, probably the isolate (s19)
++ [bins] bin.3: Escherichia coli, 52.7/0.0 %, 2.48 Mb; bin.4: Escherichia coli, 33.5/0.0 %, 1.51 Mb; bin.1: Escherichia coli, 14.7/0.0 %, 776.0 kb
++ [bins] 
+- [bins] Unmapped reads (s13) were assembled with Flye --meta (s14) and binned with MetaBAT2 (s15). Each bin: GTDB-Tk name, CheckM2 completeness/contamination (%), size. Every bin with all values: reports/metrics.tsv; s19's notes: reports/consensus_bin_notes.tsv.
++ [bins] Unmapped reads (s13) were assembled with Flye --meta (s14) and binned with MetaBAT2 (s15); a sample without a main assembly had all its filtered reads assembled. Each bin: GTDB-Tk name, CheckM2 completeness/contamination (%), size. Every bin with all values: reports/metrics.tsv; s19's notes: reports/consensus_bin_notes.tsv.
+- [files] report_warnings.tsv — 97 rows: WARN, FAIL and SCAN events of the latest attempt of each stage (pipeline.log)
++ [files] report_warnings.tsv — 99 rows: WARN, FAIL and SCAN events of the latest attempt of each stage (pipeline.log)
+# 10 changed places; 1985 pieces in the old report, 2003 in the new

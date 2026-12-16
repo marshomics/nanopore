@@ -1,0 +1,21 @@
+/ebio/abt3/jmarsh/.bash_profile: line 12: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+/ebio/abt3/jmarsh/.bash_profile: line 13: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+START 2026-12-16T07:39:30Z node520
+config: 2 lines changed:
+< conda_env_prokka: prokka_archaea
+> conda_env_prokka: /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/prokka_archaea
+< gtdbtk_data_path: ""            # leave empty to use the conda env's GTDBTK_DATA_PATH
+> gtdbtk_data_path: /ebio/abt3_scratch/jmarsh/gtdb/db_232            # leave empty to use the conda env's GTDBTK_DATA_PATH
+copy /ebio/abt3_scratch/jmarsh/software/science/recluster/ncrel/r3/new/run: run 6966 folders, 21800 files <= 50 MB, 236 larger, 268 links; copy 6966 folders, 21800 files, 504 links (236 into the run); 0 copy errors
+  48 s
+new: README block 1 rc=0: G0385_i1|
+new: moved aside in before_no_consensus_20261216084036: ./bins ./bins/G0385_i1 ./checkm2 ./checkm2/input ./checkm2/output ./meta_flye ./meta_flye/G0385_i1 
+new: regenerated with f18c253a4743201c rc=0
+copy /ebio/abt3_scratch/jmarsh/software/science/recluster/ncrel/r3/old/run: run 6966 folders, 21800 files <= 50 MB, 236 larger, 268 links; copy 6966 folders, 21800 files, 504 links (236 into the run); 0 copy errors
+  49 s
+old: README block 1 rc=0: G0385_i1|
+old: moved aside in before_no_consensus_20261216084127: ./bins ./bins/G0385_i1 ./checkm2 ./checkm2/input ./checkm2/output ./meta_flye ./meta_flye/G0385_i1 
+old: gtdbtk moved to before_no_consensus_20261216084127
+old: regenerated with 353405c886e4720d rc=0
+old: job names s14_meta_assemble_ctl s15_bin_ctl s16_classify_ctl s17_checkm2_ctl s18_annotate_ctl s18b_sv_ctl s18c_snv_ctl s18d_minor_ctl s18e_phava_ctl s19_aggregate_ctl s20_report_ctl 
+END 2026-12-16T07:41:28Z

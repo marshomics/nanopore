@@ -1,0 +1,14 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -pe parallel 20
+#$ -l h_vmem=4G,h_rt=24:0:0
+# One arm of consensus_path.sh: the generated s13_map_reads, s14_meta_assemble and s15_bin, in order, with bash.
+# usage: qsub -N <name> -o <log> consensus_arm.sge <arm folder>
+X=$1
+echo "START $(date -u +%FT%TZ) $(hostname) $X"
+for s in s13_map_reads s14_meta_assemble s15_bin; do
+  t0=$(date +%s); bash "$X/submit_scripts/$s.sh" >> "$X/stdout/$s.log" 2>&1; echo "$s rc=$? $(( $(date +%s) - t0 )) s"
+done
+echo "END $(date -u +%FT%TZ)"

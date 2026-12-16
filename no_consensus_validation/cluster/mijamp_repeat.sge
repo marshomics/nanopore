@@ -1,0 +1,42 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -N ncr1_rep
+#$ -o /ebio/abt3_scratch/jmarsh/software/science/recluster/ncrel/logs/mijamp_repeat.log
+#$ -pe parallel 20
+#$ -l h_vmem=4G,h_rt=4:0:0
+# Is MIJAMP's data.bed reproducible? (mijamp_replicas.sh) 1) MIJAMP preprocess's last command, modkit pileup, run twice
+# as preprocess runs it (in a folder holding mapped.bam and genome.fasta, 20 threads, filter threshold 0.9) on the
+# mapped.bam of arm c for each of the 8 samples arm c processed; 2) for every sample processed in two arms, the number
+# of data.bed lines found in only one of them (sorted lines), and whether the arms' mapped.bam records are identical.
+set -u
+NC=/ebio/abt3_scratch/jmarsh/software/science/recluster/ncrel
+E=/tmp/global2/jmarsh/code/conda_envs/mijamp/bin
+export PATH=$E:$PATH
+R1=$NC/r1
+W=$R1/modkit_repeat; rm -rf "$W"; mkdir -p "$W"
+echo "START $(date -u +%FT%TZ) $(hostname) $(modkit --version 2>&1 | head -1) $(samtools --version | head -1)"
+srt() { LC_ALL=C sort -S 4G --parallel=8 -T "$W" "$1"; }
+ndiff() { srt "$1" > "$W/x1"; srt "$2" > "$W/x2"; echo "$(LC_ALL=C comm -23 "$W/x1" "$W/x2" | wc -l)/$(LC_ALL=C comm -13 "$W/x1" "$W/x2" | wc -l)"; }
+for S in $(grep -o '\[OK\] s21_mijamp [^:]*: MIJAMP preprocessing done' "$R1/c/pipeline.log" | awk '{print $3}' | tr -d ':'); do
+  for k in 1 2; do
+    D=$W/$S.$k; mkdir -p "$D"; cp "$R1/c/mijamp/$S/genome.fasta" "$D/"
+    ln -s "$R1/c/mijamp/$S/mapped.bam" "$D/mapped.bam"; ln -s "$R1/c/mijamp/$S/mapped.bam.bai" "$D/mapped.bam.bai"
+    ( cd "$D" && modkit pileup -t 20 mapped.bam data.bed -r genome.fasta --filter-threshold 0.9 > modkit.log 2>&1 ); echo "$S run $k: rc=$? $(sha256sum "$D/data.bed" | cut -c1-16) $(wc -l < "$D/data.bed") lines"
+  done
+  echo "REPEAT $S: run 1 vs run 2, lines only in one/the other: $(ndiff "$W/$S.1/data.bed" "$W/$S.2/data.bed"); run 1 vs arm c's data.bed: $(ndiff "$W/$S.1/data.bed" "$R1/c/mijamp/$S/data.bed")"
+  rm -f "$W/$S.1/data.bed" "$W/$S.2/data.bed"
+done
+echo "== per sample, arms x vs y: data.bed lines only in x/only in y; mapped.bam records identical"
+for S in $(awk -F'\t' 'NR > 1 { gsub(/\r/, ""); print $2 }' "$R1/samplesheet.tsv"); do
+  for p in "b c" "a b"; do
+    set -- $p; x=$1; y=$2
+    fx=$R1/$x/mijamp/$S/data.bed; fy=$R1/$y/mijamp/$S/data.bed
+    [ -f "$fx" ] && [ ! -L "$fx" ] && [ -f "$fy" ] && [ ! -L "$fy" ] || continue
+    bx=$(samtools view "$R1/$x/mijamp/$S/mapped.bam" | sha256sum | cut -c1-16); by=$(samtools view "$R1/$y/mijamp/$S/mapped.bam" | sha256sum | cut -c1-16)
+    echo "ARMS $S $x-$y $(ndiff "$fx" "$fy") $([ "$bx" = "$by" ] && echo bam_same || echo bam_differs) $(wc -l < "$fx")"
+  done
+done
+rm -f "$W/x1" "$W/x2"
+echo "END $(date -u +%FT%TZ)"

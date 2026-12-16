@@ -1,0 +1,8 @@
+run's s21 vs earlier tree's s21 (folder replaced): 0 differing lines
+tree under test's s21 vs earlier tree's s21: 132 differing lines
+a: 21 annotation genomes, 21 consensus genomes, 8 MIJAMP folders; lines naming the run folder: 22, of them not the BAM folder: 0; #$ -N ncr1a #$ -o /ebio/abt3_scratch/jmarsh/software/science/recluster/ncrel/r1/a/stdout/s21_mijamp.log #$ -l h_rt=200:0:0 #$ -l h_vmem=4G #$ -pe parallel 20 
+   cd /ebio/abt3_scratch/jmarsh/software/science/recluster/ncrel/r1/a && qsub s21_test.sh
+b: 22 annotation genomes, 21 consensus genomes, 0 MIJAMP folders; lines naming the run folder: 22, of them not the BAM folder: 0; #$ -N ncr1b #$ -o /ebio/abt3_scratch/jmarsh/software/science/recluster/ncrel/r1/b/stdout/s21_mijamp.log #$ -l h_rt=200:0:0 #$ -l h_vmem=4G #$ -pe parallel 20 
+   cd /ebio/abt3_scratch/jmarsh/software/science/recluster/ncrel/r1/b && qsub s21_test.sh
+c: 22 annotation genomes, 21 consensus genomes, 0 MIJAMP folders; lines naming the run folder: 22, of them not the BAM folder: 0; #$ -N ncr1c #$ -o /ebio/abt3_scratch/jmarsh/software/science/recluster/ncrel/r1/c/stdout/s21_mijamp.log #$ -l h_rt=200:0:0 #$ -l h_vmem=4G #$ -pe parallel 20 
+   cd /ebio/abt3_scratch/jmarsh/software/science/recluster/ncrel/r1/c && qsub s21_test.sh

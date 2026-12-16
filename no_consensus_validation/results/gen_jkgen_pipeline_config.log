@@ -1,0 +1,11 @@
+PASS  bash -n on the 225 shell scripts of the new tree
+files: old 241, new 241; only old 0, only new 0, differing 6
+  differs: submit_scripts/_report.py (+24 -8 lines)
+  differs: submit_scripts/s13_map_reads.sh (+48 -48 lines)
+  differs: submit_scripts/s14_meta_assemble.sh (+1464 -840 lines)
+  differs: submit_scripts/s15_bin.sh (+456 -120 lines)
+  differs: submit_scripts/s19_aggregate.sh (+21 -0 lines)
+  differs: submit_scripts/s21_mijamp.sh (+72 -72 lines)
+PASS  the same files are written
+PASS  only the scripts of s13, s14, s15, s19 and s21 and the report code can differ
+PASS  each of them (where written) carries this release's changes

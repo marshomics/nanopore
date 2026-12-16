@@ -1,0 +1,68 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -N ncr3_copy
+#$ -o /ebio/abt3_scratch/jmarsh/software/science/recluster/ncrel/logs/earlier_run_copy.log
+#$ -pe parallel 2
+#$ -l h_vmem=4G,h_rt=24:0:0
+# README "A run made before this version" (Samples without a consensus) with real data, part 1 of 2. Two copies of
+# run 20250829_1136, which the earlier version made and in which G0385_i1 has no consensus: folders and files up to
+# 50 MB are copied, larger files are links to the run's files (s14 to s20 only read them), and links that point into
+# the run point to the same place in the copy. The config is a copy of the run's config with two values for this
+# account: conda_env_prokka (the path of an env of that name) and gtdbtk_data_path (GTDB r232, the reference data of
+# this account's GTDB-Tk 2.7.2). The pod5 folder of the regeneration is a stub (s01 is not run).
+#  new  the README steps: its first block with R set to the copy, regeneration with the tree under test and the same
+#       arguments; its second block (qsub) runs in part 2 (earlier_run_submit.sh) on a submit host
+#  old  control: the same first block, then gtdbtk/ moved aside too (so that GTDB-Tk classifies all genomes again,
+#       with the same version as in "new"), regeneration with the earlier tree 6ca41c3, job names ending in _ctl
+set -uo pipefail
+NC=/ebio/abt3_scratch/jmarsh/software/science/recluster/ncrel
+REL=/ebio/abt3_scratch/jmarsh/software/science/recluster/release
+RUN=/ebio/abt3_scratch/<user>/output/20250829_1136
+SS=/ebio/abt3_scratch/<user>/software/metadata_tables/Nanopore_20250829_Table.tsv
+CFG=$REL/jkgen/cfg/pipeline_config.yaml
+POD5=/ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/pod5_stub
+PY=/tmp/global2/jmarsh/code/conda_envs/nanopore/bin/python
+T3=$NC/r3
+echo "START $(date -u +%FT%TZ) $(hostname)"
+rm -rf "$T3"; mkdir -p "$T3"
+cp "$SS" "$T3/samplesheet.tsv"
+sed -e 's#^conda_env_prokka: prokka_archaea\b.*#conda_env_prokka: /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/prokka_archaea#' \
+    -e 's#^gtdbtk_data_path: ""\(.*\)#gtdbtk_data_path: /ebio/abt3_scratch/jmarsh/gtdb/db_232\1#' "$CFG" > "$T3/pipeline_config.yaml"
+echo "config: $(diff "$CFG" "$T3/pipeline_config.yaml" | grep -c '^>') lines changed:"; diff "$CFG" "$T3/pipeline_config.yaml" | grep '^[<>]'
+listing() { ( cd "$1" && find . -printf '%y %s %T@ %P\n' | LC_ALL=C sort -k4 ); }
+listing "$RUN" > "$T3/run_listing_before.txt"
+copy_run() {  # destination
+  local X=$1
+  mkdir -p "$X"
+  ( cd "$RUN" && find . -type d -print0 ) | ( cd "$X" && xargs -0 mkdir -p )
+  ( cd "$RUN" && find . -type f -size -50000001c -print0 | xargs -0 cp -p --parents -t "$X" ) 2> "$X.copy_errors.txt"
+  ( cd "$RUN" && find . -type f -size +50000000c -printf '%P\0' ) | while IFS= read -r -d '' f; do ln -s "$RUN/$f" "$X/$f"; done
+  ( cd "$RUN" && find . -type l -printf '%P\0' ) | while IFS= read -r -d '' f; do
+    t=$(readlink "$RUN/$f"); case "$t" in "$RUN"/*) t="$X/${t#"$RUN"/}" ;; esac; ln -s "$t" "$X/$f"
+  done
+  echo "copy $X: run $(cd "$RUN" && find . -type d | wc -l) folders, $(cd "$RUN" && find . -type f -size -50000001c | wc -l) files <= 50 MB, $(cd "$RUN" && find . -type f -size +50000000c | wc -l) larger, $(cd "$RUN" && find . -type l | wc -l) links; copy $(cd "$X" && find . -type d | wc -l) folders, $(cd "$X" && find . -type f | wc -l) files, $(cd "$X" && find . -type l | wc -l) links ($(cd "$X" && find . -type l -lname "$RUN/*" | wc -l) into the run); $(wc -l < "$X.copy_errors.txt") copy errors"
+}
+for arm in new old; do
+  X=$T3/$arm/run; G=$NC/tree; [ $arm = old ] && G=$NC/old_tree
+  t0=$(date +%s); copy_run "$X"; echo "  $(( $(date +%s) - t0 )) s"
+  listing "$X" > "$T3/$arm/listing_copied.txt"
+  $PY $NC/tree/plassembler_filter_validation/readme_block.py $NC/tree/README.md "A run made before this version" 1 \
+    | sed "s#^R=<output-dir>\$#R=$X#" > "$T3/$arm/block1.sh"
+  $PY $NC/tree/plassembler_filter_validation/readme_block.py $NC/tree/README.md "A run made before this version" 2 > "$T3/$arm/block2.sh"
+  ( bash -e "$T3/$arm/block1.sh" ) > "$T3/$arm/block1.out" 2>&1; echo "$arm: README block 1 rc=$?: $(head -c 300 "$T3/$arm/block1.out" | tr '\n' '|')"
+  A=$(ls -d "$X"/before_no_consensus_* 2>/dev/null | head -1)
+  if [ -n "$A" ]; then echo "$arm: moved aside in ${A#$X/}: $(cd "$A" && find . -mindepth 1 -maxdepth 2 | LC_ALL=C sort | tr '\n' ' ')"; else echo "$arm: nothing moved aside"; fi
+  if [ $arm = old ]; then
+    if [ -n "$A" ] && [ -d "$A" ]; then mv "$X/gtdbtk" "$A/" && echo "old: gtdbtk moved to ${A#$X/}"; else echo "old: no folder of the first block, gtdbtk not moved"; fi
+  fi
+  $PY $G/generate_pipeline.py --pod5-dir $POD5 --samplesheet "$T3/samplesheet.tsv" --output-dir "$X" --config "$T3/pipeline_config.yaml" > "$T3/$arm/generate.log" 2>&1; g=$?
+  echo "$arm: regenerated with $(sha256sum $G/generate_pipeline.py | cut -c1-16) rc=$g"
+  if [ $arm = old ]; then
+    sed -i -e 's/^#\$ -N \(.*\)$/#$ -N \1_ctl/' -e '/^#\$ -hold_jid /{s/,/_ctl,/g;s/$/_ctl/}' "$X"/submit_scripts/*.sh
+    echo "old: job names $(grep -h '^#\$ -N ' "$X"/submit_scripts/s1[4-9]*.sh "$X"/submit_scripts/s20*.sh | cut -d' ' -f3 | tr '\n' ' ')"
+  fi
+done
+touch "$T3/ready"
+echo "END $(date -u +%FT%TZ)"

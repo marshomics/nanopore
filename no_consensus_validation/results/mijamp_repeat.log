@@ -1,0 +1,50 @@
+/ebio/abt3/jmarsh/.bash_profile: line 12: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+/ebio/abt3/jmarsh/.bash_profile: line 13: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+START 2026-12-16T08:03:31Z node604 modkit 0.6.4 samtools 1.24
+G0075_i4 run 1: rc=0 41ea2c01ca596c2a 3312813 lines
+G0075_i4 run 2: rc=0 54766c121847c5fe 3312813 lines
+REPEAT G0075_i4: run 1 vs run 2, lines only in one/the other: 30/30; run 1 vs arm c's data.bed: 10/10
+G0115_i2 run 1: rc=0 602955823d36b494 42145 lines
+G0115_i2 run 2: rc=0 602955823d36b494 42145 lines
+REPEAT G0115_i2: run 1 vs run 2, lines only in one/the other: 0/0; run 1 vs arm c's data.bed: 0/0
+G0174_i2 run 1: rc=0 12e8146d0dea9cec 3367053 lines
+G0174_i2 run 2: rc=0 df2e1686cb4f9a27 3367053 lines
+REPEAT G0174_i2: run 1 vs run 2, lines only in one/the other: 14/14; run 1 vs arm c's data.bed: 10/10
+G0220_i2 run 1: rc=0 c72943d9e091cef9 177440 lines
+G0220_i2 run 2: rc=0 c72943d9e091cef9 177440 lines
+REPEAT G0220_i2: run 1 vs run 2, lines only in one/the other: 0/0; run 1 vs arm c's data.bed: 0/0
+G0315_i1 run 1: rc=0 484a590d960bedd6 2742178 lines
+G0315_i1 run 2: rc=0 1c0fbe00f5cf75a1 2742178 lines
+REPEAT G0315_i1: run 1 vs run 2, lines only in one/the other: 4/4; run 1 vs arm c's data.bed: 4/4
+G0317_i1 run 1: rc=0 a64dd20bca7a75fc 3208960 lines
+G0317_i1 run 2: rc=0 63a4e5e71f005e1e 3208960 lines
+REPEAT G0317_i1: run 1 vs run 2, lines only in one/the other: 34/34; run 1 vs arm c's data.bed: 11/11
+G0354_i4 run 1: rc=0 b58a514288f42e1a 3057353 lines
+G0354_i4 run 2: rc=0 71b44e5b0e8ad959 3057355 lines
+REPEAT G0354_i4: run 1 vs run 2, lines only in one/the other: 10/12; run 1 vs arm c's data.bed: 6/6
+G0361_i1 run 1: rc=0 155fe90bddcedbb1 2898037 lines
+G0361_i1 run 2: rc=0 277148d80df41c6b 2898037 lines
+REPEAT G0361_i1: run 1 vs run 2, lines only in one/the other: 8/8; run 1 vs arm c's data.bed: 17/17
+== per sample, arms x vs y: data.bed lines only in x/only in y; mapped.bam records identical
+ARMS G0075_i4 b-c 8/8 bam_same 3312813
+ARMS G0115_i2 b-c 0/0 bam_same 42145
+ARMS G0174_i2 b-c 16/16 bam_same 3367053
+ARMS G0220_i2 b-c 0/0 bam_same 177440
+ARMS G0315_i1 b-c 22/22 bam_same 2742178
+ARMS G0317_i1 b-c 25/25 bam_same 3208960
+ARMS G0354_i4 b-c 16/14 bam_same 3057355
+ARMS G0361_i1 b-c 13/13 bam_same 2898037
+ARMS G0391_i2 a-b 46/46 bam_same 3476642
+ARMS G0393_i1 a-b 15/17 bam_same 3306354
+ARMS G0416_i3 a-b 32/32 bam_same 3397271
+ARMS LL_i39 a-b 25/25 bam_same 2969718
+ARMS T150_i1 a-b 27/29 bam_same 3052336
+ARMS V221_i4 a-b 47/47 bam_same 2860325
+ARMS V269_i2 a-b 44/44 bam_same 3168205
+ARMS SCARAB_Clean_Genome a-b 43/43 bam_same 6944027
+ARMS SURE2 a-b 2/2 bam_same 8172717
+ARMS BW29427 a-b 0/0 bam_same 7993441
+ARMS SCV2_C15 a-b 10/10 bam_same 8093456
+ARMS SCV2_C04 a-b 4/4 bam_same 8145620
+ARMS NEB_stable a-b 0/0 bam_same 8193509
+END 2026-12-16T08:12:49Z

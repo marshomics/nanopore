@@ -1,0 +1,23 @@
+tree /ebio/abt3_scratch/jmarsh/software/science/recluster/ncrel/tree; old /ebio/abt3_scratch/jmarsh/software/science/recluster/ncrel/old_tree; work /ebio/abt3_scratch/jmarsh/tmp/no_consensus_of_feb63
+PASS  s14 new: exit 0 and 2 per-sample failures (C3, C4)
+PASS  s14 new: C1 (consensus) assembles s13's unmapped reads, as before
+PASS  s14 new: C2 (no consensus) assembles all its filtered reads and records them in reads.txt
+PASS  s14 new: C3 (no consensus, no reads) is a WARN and leaves no skip marker
+PASS  s14 new: C4 (consensus, not mapped) is a WARN and leaves no skip marker
+PASS  s14 new: C5 (mapped, no unmapped read) is the INFO and marker of before
+PASS  s14 new: C6 (no consensus, 50 reads) is skipped with the reason in its marker
+PASS  s15 new: exit 0 and 2 per-sample failures (C3, C4)
+PASS  s15 new: C1 maps the unmapped reads for depth (message of before) and bins
+PASS  s15 new: C2 maps the reads s14 assembled (all filtered reads) and bins
+PASS  s15 new: C3 and C4 (s14 recorded nothing) are WARNs without .binning_done
+PASS  s15 new: C5 and C6 (s14's marker) skip binning with .binning_done, as before
+PASS  second run: C1, C2, C5, C6 skipped; C3 and C4 assessed again (WARN)
+PASS  C3 repaired (its filtered reads appear): the next s14 and s15 assemble and bin it
+PASS  s21 new: M1, M2 (no genome), M3: exit 0, 1 per-sample failure
+PASS  s21 new: M1 and M3 (genome from the consensus) processed, M2 a WARN
+PASS  s21 new under bash -e: still all three samples, exit 0 (the genome search's ls cannot end the stage)
+PASS  old tree (control): C2 without a consensus gets 'no unmapped reads' and no meta-assembly
+PASS  old tree (control): C3 and C4 without input get the skip marker, and s15 marks them done
+PASS  old tree (control): C1 assembled from the same unmapped reads as the new tree
+PASS  old tree (control): s21 ends with exit 2 after M1, M3 not processed
+21 of 21 checks passed

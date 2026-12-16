@@ -1,0 +1,44 @@
+new	exit codes	s13_map_reads=0 s14_meta_assemble=0 s15_bin=0
+new	flagstat	6c0870a7eda11f74
+new	unmapped.fastq	1b33270357b0e943
+new	reads.txt	<ARM>/mapping/G0354_i4/unmapped.fastq
+new	flye params.json	e3712fbe8448cecf
+new	flye command	/tmp/global2/jmarsh/code/conda_envs/nanopore/bin/flye --meta --nano-hq <ARM>/mapping/G0354_i4/unmapped.fastq --out-dir <ARM>/meta_flye/G0354_i4 --threads 20
+new	assembly contigs/bp	53/2516103
+new	assembly.fasta	76a478e75544c11f
+new	bins	G0354_i4_bin.1.fa:3/441986:677c8ff9272fd9fc G0354_i4_bin.2.fa:45/2023377:28586d757c7a86fd
+new	events	[OK] s13_map_reads G0354_i4 mapped=621274/634506 (97.91%) unmapped_reads=13232 | [OK] s14_meta_assemble G0354_i4: starting flye --meta on 13232 unmapped reads (30487353 bp) | [OK] s14_meta_assemble G0354_i4: flye --meta produced 53 contigs | [OK] s15_bin G0354_i4: mapping unmapped reads to meta-assembly for depth | [OK] s15_bin G0354_i4: metabat2 produced 2 bins
+old	exit codes	s13_map_reads=0 s14_meta_assemble=0 s15_bin=0
+old	flagstat	6c0870a7eda11f74
+old	unmapped.fastq	1b33270357b0e943
+old	reads.txt	-
+old	flye params.json	e3712fbe8448cecf
+old	flye command	/tmp/global2/jmarsh/code/conda_envs/nanopore/bin/flye --meta --nano-hq <ARM>/mapping/G0354_i4/unmapped.fastq --out-dir <ARM>/meta_flye/G0354_i4 --threads 20
+old	assembly contigs/bp	51/2528238
+old	assembly.fasta	387b1c506b887ba6
+old	bins	G0354_i4_bin.1.fa:3/486650:a531d0bee980bd26 G0354_i4_bin.2.fa:43/1990848:b2ef89e9877721b8
+old	events	[OK] s13_map_reads G0354_i4 mapped=621274/634506 (97.91%) unmapped_reads=13232 | [OK] s14_meta_assemble G0354_i4: starting flye --meta on 13232 unmapped reads (30487353 bp) | [OK] s14_meta_assemble G0354_i4: flye --meta produced 51 contigs | [OK] s15_bin G0354_i4: mapping unmapped reads to meta-assembly for depth | [OK] s15_bin G0354_i4: metabat2 produced 2 bins
+new_rep	exit codes	s13_map_reads=0 s14_meta_assemble=0 s15_bin=0
+new_rep	flagstat	6c0870a7eda11f74
+new_rep	unmapped.fastq	1b33270357b0e943
+new_rep	reads.txt	<ARM>/mapping/G0354_i4/unmapped.fastq
+new_rep	flye params.json	e3712fbe8448cecf
+new_rep	flye command	/tmp/global2/jmarsh/code/conda_envs/nanopore/bin/flye --meta --nano-hq <ARM>/mapping/G0354_i4/unmapped.fastq --out-dir <ARM>/meta_flye/G0354_i4 --threads 20
+new_rep	assembly contigs/bp	53/2516143
+new_rep	assembly.fasta	284bea44f7105964
+new_rep	bins	G0354_i4_bin.1.fa:3/457500:5de50ef26ac8bb63 G0354_i4_bin.2.fa:45/2007903:ae746a0fb95b14fd
+new_rep	events	[OK] s13_map_reads G0354_i4 mapped=621274/634506 (97.91%) unmapped_reads=13232 | [OK] s14_meta_assemble G0354_i4: starting flye --meta on 13232 unmapped reads (30487353 bp) | [OK] s14_meta_assemble G0354_i4: flye --meta produced 53 contigs | [OK] s15_bin G0354_i4: mapping unmapped reads to meta-assembly for depth | [OK] s15_bin G0354_i4: metabat2 produced 2 bins
+old_rep	exit codes	s13_map_reads=0 s14_meta_assemble=0 s15_bin=0
+old_rep	flagstat	6c0870a7eda11f74
+old_rep	unmapped.fastq	1b33270357b0e943
+old_rep	reads.txt	-
+old_rep	flye params.json	e3712fbe8448cecf
+old_rep	flye command	/tmp/global2/jmarsh/code/conda_envs/nanopore/bin/flye --meta --nano-hq <ARM>/mapping/G0354_i4/unmapped.fastq --out-dir <ARM>/meta_flye/G0354_i4 --threads 20
+old_rep	assembly contigs/bp	49/2539687
+old_rep	assembly.fasta	a39dda9b06f4fd81
+old_rep	bins	G0354_i4_bin.1.fa:41/2002293:6fadb4c65f38f3db
+old_rep	events	[OK] s13_map_reads G0354_i4 mapped=621274/634506 (97.91%) unmapped_reads=13232 | [OK] s14_meta_assemble G0354_i4: starting flye --meta on 13232 unmapped reads (30487353 bp) | [OK] s14_meta_assemble G0354_i4: flye --meta produced 49 contigs | [OK] s15_bin G0354_i4: mapping unmapped reads to meta-assembly for depth | [OK] s15_bin G0354_i4: metabat2 produced 1 bins
+run (read only)	flagstat	56a47f8fb97a2fc4
+run (read only)	unmapped.fastq	1b33270357b0e943
+run (read only)	assembly contigs/bp	50/2528087
+run (read only)	assembly.fasta	3cd01bca06e57eb9

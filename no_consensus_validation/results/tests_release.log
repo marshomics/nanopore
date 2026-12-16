@@ -1,0 +1,32 @@
+/ebio/abt3/jmarsh/.bash_profile: line 12: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+/ebio/abt3/jmarsh/.bash_profile: line 13: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+START 2026-12-16T09:56:30Z node529 minimap2=/tmp/global2/jmarsh/code/conda_envs/nanopore/bin/minimap2 python=Python 3.10.14 report_python=Python 3.13.1
+tree: generate_pipeline.py f18c253a4743201c
+tree: README.md ddfdb38522bf1f17
+tree: no_consensus_validation/checks/test_no_consensus.py fac4ecf52929d519
+tree: no_consensus_validation/cluster/gen_diff.py 1be07419685849d2
+old tree: generate_pipeline.py 353405c886e4720d
+no consensus stub tests rc=0 21 of 21 checks passed
+cutoff tier rc=0 PASS 34 checks
+flye fallback rc=0 PASS 35 checks
+min_search rc=0 PASS 29 checks
+report unit rc=0 45 of 45 checks passed
+polish passes rc=0 13 of 13 checks passed
+polish generation rc=0 17 of 17 checks passed
+s07 fixtures rc=0 PASS=31 FAIL=0
+generation /ebio/abt3_scratch/jmarsh/software/science/recluster/release/jkgen/cfg/pipeline_config.yaml: rc=0, 4 PASS, 0 FAIL; files: old 241, new 241; only old 0, only new 0, differing 6
+  differs: submit_scripts/_report.py (+24 -8 lines)
+  differs: submit_scripts/s13_map_reads.sh (+48 -48 lines)
+  differs: submit_scripts/s14_meta_assemble.sh (+1464 -840 lines)
+  differs: submit_scripts/s15_bin.sh (+456 -120 lines)
+  differs: submit_scripts/s19_aggregate.sh (+21 -0 lines)
+  differs: submit_scripts/s21_mijamp.sh (+72 -72 lines)
+generation /ebio/abt3_scratch/jmarsh/software/science/recluster/release/cfg_runC.yaml: rc=0, 4 PASS, 0 FAIL; files: old 241, new 241; only old 0, only new 0, differing 6
+  differs: submit_scripts/_report.py (+24 -8 lines)
+  differs: submit_scripts/s13_map_reads.sh (+48 -48 lines)
+  differs: submit_scripts/s14_meta_assemble.sh (+1464 -840 lines)
+  differs: submit_scripts/s15_bin.sh (+456 -120 lines)
+  differs: submit_scripts/s19_aggregate.sh (+21 -0 lines)
+  differs: submit_scripts/s21_mijamp.sh (+72 -72 lines)
+gtdbtk_resume rc=0 6 cases
+END 2026-12-16T09:59:24Z

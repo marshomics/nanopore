@@ -1,0 +1,52 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -N ncrel_tests
+#$ -o /ebio/abt3_scratch/jmarsh/software/science/recluster/ncrel/logs/tests_release.log
+#$ -pe parallel 2
+#$ -l h_vmem=4G,h_rt=4:0:0
+# The release's regression run (README "Samples without a consensus", Validation): this release's stub tests with the
+# earlier tree as control, the suites of earlier releases on the tree under test, and generation with copies of the
+# colleague's config and with the test config, compared file by file with the earlier tree's generation.
+set -u
+NC=/ebio/abt3_scratch/jmarsh/software/science/recluster/ncrel
+REL=/ebio/abt3_scratch/jmarsh/software/science/recluster/release
+T=${T:-$NC/tree}
+OLD=${OLD:-$NC/old_tree}
+PY=/tmp/global2/jmarsh/code/conda_envs/nanopore/bin/python
+RPY=/tmp/global2/jmarsh/code/conda_envs/mmseqs/bin/python
+MM=/tmp/global2/jmarsh/code/conda_envs/nanopore/bin/minimap2
+[ -x $MM ] || MM=$(ls /tmp/global2/jmarsh/code/conda_envs/*/bin/minimap2 | head -1)
+POD5=/ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/pod5_stub
+L=$NC/logs
+export PYTHONDONTWRITEBYTECODE=1
+mkdir -p $L
+echo "START $(date -u +%FT%TZ) $(hostname) minimap2=$MM python=$($PY --version 2>&1) report_python=$($RPY --version 2>&1)"
+CODE="generate_pipeline.py README.md no_consensus_validation/checks/test_no_consensus.py no_consensus_validation/cluster/gen_diff.py"
+for x in $CODE; do echo "tree: $x $(sha256sum $T/$x | cut -c1-16)"; done
+echo "old tree: generate_pipeline.py $(sha256sum $OLD/generate_pipeline.py | cut -c1-16)"
+cd $T/no_consensus_validation/checks && $PY test_no_consensus.py --tree $T --old $OLD > $L/t_nc.log 2>&1; echo "no consensus stub tests rc=$? $(tail -1 $L/t_nc.log)"
+cd $T/cutoff_tier_validation/checks && $PY test_cutoff_tier.py $MM > $L/t_tier.log 2>&1; echo "cutoff tier rc=$? $(tail -1 $L/t_tier.log)"
+cd $T/flye_fallback_validation/checks && $PY test_flye_fallback.py $MM > $L/t_flye.log 2>&1; echo "flye fallback rc=$? $(tail -1 $L/t_flye.log)"
+cd $T/min_search_validation/checks && $PY test_min_search.py $MM > $L/t_ms.log 2>&1; echo "min_search rc=$? $(tail -1 $L/t_ms.log)"
+cd $T/report_validation && $RPY test_report_unit.py ../generate_pipeline.py > $L/t_report.log 2>&1; echo "report unit rc=$? $(tail -1 $L/t_report.log)"
+cd $T/flye_polish_validation/checks && $PY test_polish_passes.py > $L/t_ppass.log 2>&1; echo "polish passes rc=$? $(tail -2 $L/t_ppass.log | head -1)"
+cd $T/flye_polish_validation/checks && $PY test_polish_generation.py > $L/t_pgen.log 2>&1; echo "polish generation rc=$? $(tail -2 $L/t_pgen.log | head -1)"
+# the s07 fixtures compare the Plassembler filter with the version before it (34de4bb, parent of 35484d9)
+rm -rf $NC/base_s07 && mkdir -p $NC/base_s07 && git -C /ebio/abt3_scratch/jmarsh/software/nanopore/nanopore archive 34de4bb | tar -x -C $NC/base_s07
+cd $NC && rm -rf s07t && mkdir s07t && $PY $T/plassembler_filter_validation/s07_test.py --new $T/generate_pipeline.py --old $NC/base_s07/generate_pipeline.py \
+   --python $PY --config /ebio/abt3_scratch/jmarsh/software/science/recluster/cfg/cfg_ms.yaml --samplesheet /ebio/abt3_scratch/jmarsh/software/science/recluster/ss/ss_dec.tsv --pod5 $POD5 --workdir $NC/s07t/work \
+   --autocycler /ebio/abt3_scratch/jmarsh/software/science/autocycler_env_test/env/bin/autocycler --out $NC/s07t/s07_checks.tsv > $L/t_s07.log 2>&1
+echo "s07 fixtures rc=$? PASS=$(grep -c $'\tPASS\t' $NC/s07t/s07_checks.tsv) FAIL=$(grep -c $'\tFAIL\t' $NC/s07t/s07_checks.tsv)"
+# generation with copies of the colleague's config and samplesheet, and with the test config: earlier tree against
+# the tree under test, written into the same folder one after the other
+for cfg in $REL/jkgen/cfg/pipeline_config.yaml $REL/cfg_runC.yaml; do
+  n=$(basename $(dirname $(dirname $cfg)))_$(basename $cfg .yaml); O=$NC/gen_$n; rm -rf $O
+  $PY $T/no_consensus_validation/cluster/gen_diff.py --new $T/generate_pipeline.py --old $OLD/generate_pipeline.py --config $cfg \
+     --samplesheet $REL/ss_jk.tsv --pod5 $POD5 --out $O --python $PY > $L/gen_$n.log 2>&1; g=$?
+  echo "generation $cfg: rc=$g, $(grep -c '^PASS' $L/gen_$n.log) PASS, $(grep -c '^FAIL' $L/gen_$n.log) FAIL; $(grep '^files:' $L/gen_$n.log)"
+  grep '  differs:' $L/gen_$n.log
+done
+T=$T bash $REL/gtdbtk_resume.sh > $L/gtdbtk_resume.log 2>&1; echo "gtdbtk_resume rc=$? $(grep -c '^== ' $L/gtdbtk_resume.log) cases"
+echo "END $(date -u +%FT%TZ)"

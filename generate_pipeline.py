@@ -585,6 +585,15 @@ def log_setup(name: str, layout: "Layout") -> str:
     ).strip()
 
 
+# A tool call runs with errexit off so that its exit status can be checked. The stage scripts do not run under
+# errexit themselves, so after the call the earlier state is restored instead of switching errexit on: a plain
+# `set -e` after the first sample's call left errexit on for every later sample, and any harmless failing command
+# then ended the whole stage (s21: the genome search's ls for a sample without a genome stopped MIJAMP for every
+# sample after it, run 20250829_1136). README "Samples without a consensus".
+ERREXIT_OFF = 'case $- in *e*) _errexit=1 ;; *) _errexit=0 ;; esac; set +e'
+ERREXIT_RESTORE = 'if [ "$_errexit" = 1 ]; then set -e; fi'
+
+
 # ---------------------------------------------------------------------------
 # Layout
 # ---------------------------------------------------------------------------
@@ -3091,7 +3100,7 @@ def stage_map_reads(cfg: dict, layout: Layout, samples: List[Sample], hold: str)
                 log_event WARN "{s.sample}: filtered reads missing, skipping"
                 STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
             else
-                set +e
+                {ERREXIT_OFF}
                 # pipefail so a minimap2 failure is not masked by samtools sort
                 # exiting 0. minimap2 stderr is kept (previously /dev/null'd,
                 # which hid the real cause of failures).
@@ -3131,7 +3140,7 @@ def stage_map_reads(cfg: dict, layout: Layout, samples: List[Sample], hold: str)
                         touch {done_marker}
                     fi
                 fi
-                set -e
+                {ERREXIT_RESTORE}
             fi
 
             """
@@ -3165,9 +3174,13 @@ def stage_meta_assemble(cfg: dict, layout: Layout, samples: List[Sample], hold: 
     body += f"mkdir -p {layout.meta_flye}\n\n"
     for s in samples:
         unmapped = f"{layout.mapping}/{s.sample}/unmapped.fastq"
+        mapping_done = f"{layout.mapping}/{s.sample}/.mapping_done"
+        filtered = f"{layout.fastq_filtered}/{s.sample}.fastq"
+        consensus = f"{layout.consensus}/{s.sample}.fasta"
         out_dir = f"{layout.meta_flye}/{s.sample}"
         marker = f"{out_dir}/assembly.fasta"
         skip_sentinel = f"{out_dir}/.skipped_low_reads"
+        reads_record = f"{out_dir}/reads.txt"
         body += textwrap.dedent(
             f"""
             if [ -s {marker} ]; then
@@ -3175,41 +3188,67 @@ def stage_meta_assemble(cfg: dict, layout: Layout, samples: List[Sample], hold: 
             elif [ -f {skip_sentinel} ]; then
                 reason=$(head -c 300 {skip_sentinel} 2>/dev/null || true)
                 log_event SKIP "{s.sample} (no meta-assembly: ${{reason:-skipped in an earlier run}})"
-            elif [ ! -s {unmapped} ]; then
-                log_event INFO "{s.sample}: no unmapped reads, skipping meta-assembly"
-                mkdir -p {out_dir} && echo "no unmapped reads" > {skip_sentinel}
             else
-                n_reads=$(awk 'NR%4==1' {unmapped} | wc -l)
-                n_bases=$(awk 'NR%4==2 {{b += length($0)}} END {{printf "%.0f", b}}' {unmapped})
-                if [ "$n_reads" -lt {min_reads} ]; then
-                    log_event INFO "{s.sample}: only $n_reads unmapped reads (< {min_reads}), skipping meta-assembly"
-                    mkdir -p {out_dir} && echo "only $n_reads unmapped reads (< {min_reads})" > {skip_sentinel}
-                elif [ "$n_bases" -lt {METABAT_MIN_BIN} ]; then
-                    log_event INFO "{s.sample}: the $n_reads unmapped reads hold $n_bases bp, less than the smallest bin MetaBAT2 makes ({METABAT_MIN_BIN} bp); skipping meta-assembly"
-                    mkdir -p {out_dir} && echo "the $n_reads unmapped reads hold $n_bases bp, less than the smallest bin MetaBAT2 makes ({METABAT_MIN_BIN} bp)" > {skip_sentinel}
-                else
-                    log_event OK "{s.sample}: starting flye --meta on $n_reads unmapped reads ($n_bases bp)"
-                    rm -rf {out_dir}
-                    set +e
-                    flye --meta --nano-hq {unmapped} \\
-                        --out-dir {out_dir} \\
-                        --threads {threads}
-                    rc=$?
-                    set -e
-                    why=""
-                    if [ $rc -ne 0 ]; then
-                        why=$(grep -o -m1 -E '{FLYE_EMPTY}' {out_dir}/flye.log 2>/dev/null || true)
-                    fi
-                    if [ -n "$why" ]; then
-                        log_event INFO "{s.sample}: flye --meta assembled nothing from the $n_reads unmapped reads (flye: $why); no meta-assembly"
-                        mkdir -p {out_dir} && echo "flye --meta assembled nothing from the $n_reads unmapped reads (flye: $why)" > {skip_sentinel}
-                    elif [ $rc -ne 0 ] || [ ! -s {marker} ]; then
-                        log_event WARN "{s.sample}: flye --meta rc=$rc (assembly may be empty)"
-                        STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
-                        mkdir -p {out_dir} && echo "flye --meta failed (rc=$rc) in an earlier run; remove {skip_sentinel} to try again" > {skip_sentinel}
+                # The reads to assemble: with a consensus, those s13 did not map to it; without one (s12 has none),
+                # all filtered reads, so that the bins show what the culture holds. A missing input is a WARN without
+                # a skip marker, so that a later run of s14 assesses the sample (README "Samples without a consensus").
+                reads=""
+                what=""
+                if [ -s {consensus} ]; then
+                    if [ -f {mapping_done} ]; then
+                        reads={unmapped}
+                        what="unmapped reads"
                     else
-                        contigs=$(grep -c '^>' {marker})
-                        log_event OK "{s.sample}: flye --meta produced $contigs contigs"
+                        log_event WARN "{s.sample}: s13 has not mapped the reads to the consensus ({mapping_done} missing); not assessed"
+                        STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+                    fi
+                elif [ -s {filtered} ]; then
+                    reads={filtered}
+                    what="filtered reads (no consensus)"
+                else
+                    log_event WARN "{s.sample}: no consensus and no filtered reads ({filtered}); not assessed"
+                    STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+                fi
+                if [ -z "$reads" ]; then
+                    :
+                elif [ ! -s "$reads" ]; then
+                    log_event INFO "{s.sample}: no unmapped reads, skipping meta-assembly"
+                    mkdir -p {out_dir} && echo "no unmapped reads" > {skip_sentinel}
+                else
+                    n_reads=$(awk 'NR%4==1' "$reads" | wc -l)
+                    n_bases=$(awk 'NR%4==2 {{b += length($0)}} END {{printf "%.0f", b}}' "$reads")
+                    if [ "$n_reads" -lt {min_reads} ]; then
+                        log_event INFO "{s.sample}: only $n_reads $what (< {min_reads}), skipping meta-assembly"
+                        mkdir -p {out_dir} && echo "only $n_reads $what (< {min_reads})" > {skip_sentinel}
+                    elif [ "$n_bases" -lt {METABAT_MIN_BIN} ]; then
+                        log_event INFO "{s.sample}: the $n_reads $what hold $n_bases bp, less than the smallest bin MetaBAT2 makes ({METABAT_MIN_BIN} bp); skipping meta-assembly"
+                        mkdir -p {out_dir} && echo "the $n_reads $what hold $n_bases bp, less than the smallest bin MetaBAT2 makes ({METABAT_MIN_BIN} bp)" > {skip_sentinel}
+                    else
+                        log_event OK "{s.sample}: starting flye --meta on $n_reads $what ($n_bases bp)"
+                        rm -rf {out_dir}
+                        {ERREXIT_OFF}
+                        flye --meta --nano-hq "$reads" \\
+                            --out-dir {out_dir} \\
+                            --threads {threads}
+                        rc=$?
+                        {ERREXIT_RESTORE}
+                        why=""
+                        if [ $rc -ne 0 ]; then
+                            why=$(grep -o -m1 -E '{FLYE_EMPTY}' {out_dir}/flye.log 2>/dev/null || true)
+                        fi
+                        if [ -n "$why" ]; then
+                            log_event INFO "{s.sample}: flye --meta assembled nothing from the $n_reads $what (flye: $why); no meta-assembly"
+                            mkdir -p {out_dir} && echo "flye --meta assembled nothing from the $n_reads $what (flye: $why)" > {skip_sentinel}
+                        elif [ $rc -ne 0 ] || [ ! -s {marker} ]; then
+                            log_event WARN "{s.sample}: flye --meta rc=$rc (assembly may be empty)"
+                            STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+                            mkdir -p {out_dir} && echo "flye --meta failed (rc=$rc) in an earlier run; remove {skip_sentinel} to try again" > {skip_sentinel}
+                        else
+                            contigs=$(grep -c '^>' {marker} || true)
+                            # s15 maps the same reads for the contig depths
+                            echo "$reads" > {reads_record}
+                            log_event OK "{s.sample}: flye --meta produced $contigs contigs"
+                        fi
                     fi
                 fi
             fi
@@ -3249,24 +3288,41 @@ def stage_bin(cfg: dict, layout: Layout, samples: List[Sample], hold: str) -> st
         depth_bam = f"{bin_dir}/depth.bam"
         depth_txt = f"{bin_dir}/depth.txt"
         marker_done = f"{bin_dir}/.binning_done"
+        s14_sentinel = f"{layout.meta_flye}/{s.sample}/.skipped_low_reads"
+        reads_record = f"{layout.meta_flye}/{s.sample}/reads.txt"
+        unmapped = f"{layout.mapping}/{s.sample}/unmapped.fastq"
         body += textwrap.dedent(
             f"""
             mkdir -p {bin_dir}
             if [ -f {marker_done} ]; then
                 log_event SKIP "{s.sample} (binning previously completed)"
-            elif [ ! -s {meta_asm} ]; then
+            elif [ ! -s {meta_asm} ] && [ -f {s14_sentinel} ]; then
                 log_event INFO "{s.sample}: no meta-assembly, skipping binning"
                 touch {marker_done}
+            elif [ ! -s {meta_asm} ]; then
+                # s14 recorded no decision for this sample (failed or not run): no marker, so a later run bins it
+                log_event WARN "{s.sample}: s14 has not assessed this sample (neither {meta_asm} nor {s14_sentinel}); not binned"
+                STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
             elif [ "$(awk -v m={min_contig} '/^>/ {{if (l >= m) t += l; l = 0; next}} {{l += length($0)}} END {{if (l >= m) t += l; printf "%.0f", t}}' {meta_asm})" -lt {METABAT_MIN_BIN} ]; then
                 # MetaBAT2 cannot make a bin from less (and it can crash on such tiny inputs)
                 log_event INFO "{s.sample}: the meta-assembly has less than {METABAT_MIN_BIN} bp in contigs of at least {min_contig} bp, the smallest bin MetaBAT2 makes; no bins"
                 touch {marker_done}
             else
-                log_event OK "{s.sample}: mapping unmapped reads to meta-assembly for depth"
-                set +e
+                # the reads s14 assembled (meta_flye/<sample>/reads.txt); for assemblies of earlier versions, the
+                # unmapped reads of s13
+                reads=$(head -n 1 {reads_record} 2>/dev/null || true)
+                if [ -z "$reads" ] || [ ! -s "$reads" ]; then
+                    reads={unmapped}
+                fi
+                if [ "$reads" = {unmapped} ]; then
+                    log_event OK "{s.sample}: mapping unmapped reads to meta-assembly for depth"
+                else
+                    log_event OK "{s.sample}: mapping the reads s14 assembled ($reads) to meta-assembly for depth"
+                fi
+                {ERREXIT_OFF}
                 minimap2 -ax map-ont -t {threads} \\
                     {meta_asm} \\
-                    {layout.mapping}/{s.sample}/unmapped.fastq 2>/dev/null \\
+                    "$reads" 2>/dev/null \\
                     | samtools sort -@ {threads} -o {depth_bam} -
                 samtools index {depth_bam}
                 jgi_summarize_bam_contig_depths --outputDepth {depth_txt} {depth_bam}
@@ -3277,7 +3333,7 @@ def stage_bin(cfg: dict, layout: Layout, samples: List[Sample], hold: str) -> st
                     -m {min_contig} \\
                     -t {threads}
                 rc=$?
-                set -e
+                {ERREXIT_RESTORE}
                 # metabat2 may produce 0 bins (returns 0 in that case)
                 n_bins=$(ls {bin_dir}/{s.sample}_bin.*.fa 2>/dev/null | wc -l)
                 if [ $rc -ne 0 ]; then
@@ -4730,6 +4786,27 @@ def stage_aggregate(cfg: dict, layout: Layout, samples: List[Sample], hold: str)
                              f"contamination (CheckM2), and its bins of the same genus ({{g}}) are probably the rest "
                              f"of this isolate, from its reads that did not map to the consensus, not another organism: "
                              f"{{'; '.join(same)}}. See README, Consensus checks and the cluster minimum")
+        # A sample without a consensus (s12 has none) had all its filtered reads assembled with flye --meta (s14),
+        # so a bin of the samplesheet's genus is probably the isolate itself (README "Samples without a consensus").
+        for s in SAMPLES:
+            cons = ROOT / "consensus" / f"{{s}}.fasta"
+            if cons.is_file() and cons.stat().st_size > 0:
+                continue
+            g = expected.get(s, {{}}).get("expected_genus", "")
+            bdir = ROOT / "bins" / s
+            if not genus_key(g) or not bdir.exists():
+                continue
+            same = []
+            for bf in sorted(bdir.glob(f"{{s}}_bin.*.fa")):
+                bid = bf.stem
+                if genus_key(parse_taxonomy(gtdbtk.get(bid, {{}}).get("classification", ""))["genus"]) == genus_key(g):
+                    cb = checkm2.get(bid, {{}})
+                    same.append(f"{{bid}} ({{cb.get('completeness', '?')}} % complete, "
+                                f"{{cb.get('contamination', '?')}} % contamination, {{fasta_stats(bf)[1]}} bp)")
+            if same:
+                notes.append(f"{{s}}\\tno consensus (s12), so all its filtered reads were assembled with flye --meta "
+                             f"(s14); its bins of the samplesheet's genus ({{g}}) are probably the isolate: "
+                             f"{{'; '.join(same)}}. See README, Samples without a consensus")
         (Path("{layout.reports}") / "consensus_bin_notes.tsv").write_text("".join(n + "\\n" for n in notes))
         PYEOF
 
@@ -6119,7 +6196,7 @@ def bins_section(R, M, B):
                 notes[s] = set(re.findall(r"(\S+_bin\.\d+) \(", msg))
     if not B:
         return section("bins", "Bins", "s13–s15", "No MetaBAT2 bin in reports/metrics.tsv.", "")
-    rows, n_bins, with_bins, none, hq, mq = [], 0, [], [], 0, 0
+    rows, n_bins, with_bins, none, hq, mq, no_main = [], 0, [], [], 0, 0, []
     for s in R.samples:
         b = B.get(s, [])
         if not b:
@@ -6127,6 +6204,10 @@ def bins_section(R, M, B):
             continue
         with_bins.append(s)
         n_bins += len(b)
+        # without a main assembly (s12), s14 assembled all filtered reads (README "Samples without a consensus")
+        nomain = s in M and not num(M[s].get("genome_length_bp"))
+        if nomain:
+            no_main.append(s)
         iso_g = genus_key(parse_taxonomy(M.get(s, {}).get("classification", "")).get("g", "")
                           or R.info[s].get("genus", ""))
         own, other = [], []
@@ -6141,24 +6222,36 @@ def bins_section(R, M, B):
             txt = (f"{short}: {taxon_label(tax) or 'unclassified'}, {fnum(c)}/{fnum(k)} %, "
                    f"{fbp(r.get('genome_length_bp'))}")
             if iso_g and genus_key(tax.get("g", "")) == iso_g:
-                own.append(txt + (", probably the rest of the isolate (s19)" if bid in notes.get(s, set()) else ""))
+                own.append(txt + ((", probably the isolate (s19)" if nomain else ", probably the rest of the isolate (s19)")
+                                  if bid in notes.get(s, set()) else ""))
             else:
                 other.append(txt)
         um, pu = num(M.get(s, {}).get("unmapped_reads")), num(M.get(s, {}).get("prop_unmapped"))
-        rows.append([s, N(fint(um) + (f" ({100 * pu:.1f} %)" if pu is not None else "")), N(len(b)),
+        reads_cell = (f"all {fint(num(M[s].get('filtered_reads')))} (no main assembly)" if nomain
+                      else fint(um) + (f" ({100 * pu:.1f} %)" if pu is not None else ""))
+        rows.append([s, N(reads_cell), N(len(b)),
                      Cell("; ".join(own) or "—", "warn" if notes.get(s) else ""), Cell("; ".join(other) or "—")])
+    nm_txt = (f" (all reads of {escape(names(no_main, 30))}, which {'has' if len(no_main) == 1 else 'have'} none)"
+              if no_main else "")
     lead = (f"{plural(n_bins, 'bin')} in {plural(len(with_bins), 'sample')}, from the reads that did not map to the "
-            f"main assembly: {hq} high-quality (≥ 90 % complete, ≤ 5 % contamination), {mq} medium-quality "
+            f"main assembly{nm_txt}: {hq} high-quality (≥ 90 % complete, ≤ 5 % contamination), {mq} medium-quality "
             "(≥ 50 %, ≤ 10 %). ")
-    if notes:
-        lead += (f"In {escape(names(sorted(notes, key=lambda x: R.samples.index(x) if x in R.samples else 0), 30))}, "
+    order = sorted(notes, key=lambda x: R.samples.index(x) if x in R.samples else 0)
+    inc = [x for x in order if x not in no_main]
+    nmn = [x for x in order if x in no_main]
+    if inc:
+        lead += (f"In {escape(names(inc, 30))}, "
                  "bins of the isolate's own genus are probably the rest of an incomplete main assembly (s19, "
                  "amber). ")
+    if nmn:
+        lead += (f"In {escape(names(nmn, 30))}, without a main assembly, bins of the samplesheet's genus are probably "
+                 "the isolate (s19, amber). ")
     if none:
         lead += f"No bin: {escape(names(none, 40))}."
     body = table(["sample", "unmapped reads", "bins", "isolate's genus", "other organisms"], rows)
-    body += note("Unmapped reads (s13) were assembled with Flye --meta (s14) and binned with MetaBAT2 (s15). Each bin: "
-                 "GTDB-Tk name, CheckM2 completeness/contamination (%), size. Every bin with all values: "
+    body += note("Unmapped reads (s13) were assembled with Flye --meta (s14) and binned with MetaBAT2 (s15)"
+                 + ("; a sample without a main assembly had all its filtered reads assembled" if no_main else "")
+                 + ". Each bin: GTDB-Tk name, CheckM2 completeness/contamination (%), size. Every bin with all values: "
                  "reports/metrics.tsv; s19's notes: reports/consensus_bin_notes.tsv.")
     return section("bins", "Bins", "s13–s15", lead, body)
 
@@ -7269,7 +7362,7 @@ def stage_mijamp(cfg: dict, layout: Layout, samples: List[Sample], hold: str) ->
                         fi
                         break
                     fi
-                    [ "$_try" -lt 3 ] && {{ ls {layout.annotate}/{s.sample}/ >/dev/null 2>&1; sleep 5; }}
+                    [ "$_try" -lt 3 ] && {{ ls {layout.annotate}/{s.sample}/ >/dev/null 2>&1 || true; sleep 5; }}
                 done
 
                 if [ -z "$bam_file" ]; then
@@ -7308,7 +7401,7 @@ def stage_mijamp(cfg: dict, layout: Layout, samples: List[Sample], hold: str) ->
                     fi
                     log_event OK "{s.sample}: MIJAMP preprocess (bam=$mij_bam, genome=$genome [$gsrc], modkit filter threshold {filter_thr})"
                     mkdir -p {out_dir}
-                    set +e
+                    {ERREXIT_OFF}
                     "$MIJAMP_DIR/scripts/preprocess" \\
                         -b "$mij_bam" \\
                         -g "$genome" \\
@@ -7316,7 +7409,7 @@ def stage_mijamp(cfg: dict, layout: Layout, samples: List[Sample], hold: str) ->
                         -y {filter_thr} \\
                         -o {out_dir}
                     rc=$?
-                    set -e
+                    {ERREXIT_RESTORE}
                     rm -f "$sub_bam"
                     if [ $rc -ne 0 ]; then
                         log_event WARN "{s.sample}: MIJAMP rc=$rc"

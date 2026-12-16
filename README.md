@@ -392,8 +392,8 @@ What each stage looks at to decide whether to skip:
 | `s12_collect`     | `consensus/<sample>.fasta` exists                                               |
 | `s12b_polish`     | `polish/<sample>/info.json` shows that `consensus/<sample>.fasta` is already its polished genome (review mode: its draft); an Autocycler consensus is skipped unless `polish_enabled` |
 | `s13_map_reads`   | `mapping/<sample>/flagstat.txt` + `unmapped.fastq` exist                        |
-| `s14_meta_assemble` | `meta_flye/<sample>/assembly.fasta` OR `.skipped_low_reads` sentinel, which holds the reason that the `SKIP` event repeats: too few unmapped reads, less than 200,000 bp of them (MetaBAT2's smallest bin), Flye assembled nothing, or Flye failed (remove the sentinel to try again) |
-| `s15_bin`         | `bins/<sample>/.binning_done` sentinel (also written without running MetaBAT2 when the meta-assembly has less than 200,000 bp in contigs of at least `metabat_min_contig`) |
+| `s14_meta_assemble` | `meta_flye/<sample>/assembly.fasta` OR `.skipped_low_reads` sentinel, which holds the reason that the `SKIP` event repeats: too few unmapped reads, less than 200,000 bp of them (MetaBAT2's smallest bin), Flye assembled nothing, or Flye failed (remove the sentinel to try again); the reads are the unmapped reads of s13 or, for a sample without a consensus, all its filtered reads (`reads.txt`); a missing input (neither a consensus nor reads, or a consensus that s13 has not mapped) is a `WARN` without the sentinel |
+| `s15_bin`         | `bins/<sample>/.binning_done` sentinel (also written without running MetaBAT2 when the meta-assembly has less than 200,000 bp in contigs of at least `metabat_min_contig`); without a meta-assembly only when s14 wrote its sentinel, otherwise a `WARN` and no sentinel |
 | `s16_classify`    | every genome of `gtdbtk/batchfile.tsv` (consensuses + bins) has a row in a `gtdbtk/output/gtdbtk.*.summary.tsv`; otherwise the output is moved to `gtdbtk/output_incomplete_<date>` and all are classified again (GTDB-Tk writes the archaeal summary before it places the bacteria, so a summary alone does not show that it finished) |
 | `s17_checkm2`     | `checkm2/output/quality_report.tsv` exists                                      |
 | `s18_annotate`    | `bakta/<id>/<id>.gff3` (Bakta) or `.gff` (Prokka), per genome; stops without annotating when a genome of `gtdbtk/batchfile.tsv` has no row in a GTDB-Tk summary or there is none (s16 did not finish), as the plan would otherwise send such genomes, archaea too, to Bakta |
@@ -647,6 +647,72 @@ Flye's own reason as `INFO` ("No disjointigs were assembled", "No contigs were a
 minimum length threshold"; any other Flye failure is a `WARN`). `s15_bin` skips MetaBAT2 if the meta-assembly has
 less than 200,000 bp in contigs of at least `metabat_min_contig`. None of these counts as a failure. Before, Flye
 failed on 139 such reads and MetaBAT2 crashed on a 21,653 bp meta-assembly.
+
+### Samples without a consensus
+
+When `s12_collect` has no consensus for a sample (no cluster minimum, cutoff or Flye assembly was acceptable, see
+above), `s14_meta_assemble` assembles all of its filtered reads with Flye `--meta`, and `s15_bin` bins them with the
+same reads for the contig depths (`meta_flye/<sample>/reads.txt` holds the reads s14 assembled). The bins are
+classified, assessed and annotated like all others (s16 to s18). `s19_aggregate` logs a `WARN` naming the sample's
+bins of the samplesheet's genus, which are probably the isolate (`reports/consensus_bin_notes.tsv`), and the
+report's bins table shows "all N (no main assembly)" for its reads. Before, such a sample got neither a
+meta-assembly nor bins (s14: "no unmapped reads"), as nothing had been mapped.
+
+In run 20250829_1136, G0385_i1 (samplesheet: *Methanocatella intestini*) had no consensus. Its 231,723 filtered
+reads gave a meta-assembly of 49 contigs (7.08 Mb) and 4 bins: G0385_i1_bin.2 is *M. intestini* (GTDB-Tk), 99.78 %
+complete and 0.21 % contaminated (CheckM2) in 3 contigs, and the other three bins are *Escherichia coli*
+(`no_consensus_validation/`).
+
+A missing input no longer leaves a skip marker: `s14_meta_assemble` logs a `WARN` and writes no
+`.skipped_low_reads` when a sample has neither a consensus nor filtered reads, or a consensus that `s13_map_reads`
+has not mapped, and `s15_bin` logs a `WARN` and writes no `.binning_done` when s14 recorded neither an assembly nor
+its sentinel. A later run of the stages then assesses the sample. Before, both markers were written in these
+cases too, so a run whose basecalling had failed kept them for every sample after it was repaired.
+
+The stages that call a tool with errexit off (`set +e`) to check its exit status (s13, s14, s15 and
+`s21_mijamp`) restore the earlier state afterwards. Before, `set -e` after the first sample's call left errexit on
+for the samples after it, and in run 20250829_1136 the genome search of `s21_mijamp` for G0385_i1, which has no
+genome, ended the stage: MIJAMP had run for 8 of the 22 samples. In such a run, regenerate the scripts with this
+version and submit `s21_mijamp` again; it skips the samples MIJAMP finished. On a copy of that run it skipped the 8,
+logged a `WARN` for G0385_i1 and processed the other 13. Submitting the run's own `s21_mijamp.sh` again gave the
+same result there, as it reaches G0385_i1 without calling MIJAMP, but would stop again at a second sample without a
+genome that follows a processed one.
+
+#### A run made before this version
+
+A sample without a consensus has `meta_flye/<sample>/.skipped_low_reads` ("no unmapped reads") and
+`bins/<sample>/.binning_done` from the earlier version. To assemble and bin it, wait until no stage of the run is
+queued or running, and move both aside together with the run-wide CheckM2 results (`s17_checkm2` assesses all
+genomes again only without `checkm2/output/quality_report.tsv`; `s16_classify` classifies all genomes again by
+itself when a bin has no row). The second line lists the samples concerned:
+
+```bash
+R=<output-dir>
+SAMPLES=$(for f in $R/meta_flye/*/.skipped_low_reads; do S=$(basename $(dirname $f)); if [ -e $f ] && [ ! -s $R/consensus/$S.fasta ] && [ -s $R/fastq_filtered/$S.fastq ] && grep -qx 'no unmapped reads' $f; then echo $S; fi; done); echo $SAMPLES
+cd $R && A=before_no_consensus_$(date +%Y%m%d%H%M%S)
+for S in $SAMPLES; do
+  for d in meta_flye/$S bins/$S; do
+    [ -e "$d" ] && mkdir -p "$A/${d%/*}" && mv "$d" "$A/${d%/*}/"
+  done
+done
+if [ -n "$SAMPLES" ] && [ -e checkm2 ]; then mv checkm2 "$A/"; fi
+```
+
+Then regenerate the scripts with this version of `generate_pipeline.py` and the same arguments, and submit:
+
+```bash
+cd $R/submit_scripts && for s in s14_meta_assemble s15_bin s16_classify s17_checkm2 s18_annotate s19_aggregate s20_report; do [ -f $s.sh ] && qsub $s.sh; done
+```
+
+Each stage is held (`-hold_jid`) until the stages it needs have finished; s14 and s15 skip the other samples, and
+`s18_annotate` annotates only the new bins.
+
+These steps were tested on a copy of run 20250829_1136 (`no_consensus_validation/`). They selected G0385_i1
+only, and s14 to s20 took 71 minutes, mostly GTDB-Tk for all 41 genomes and the annotation of the 4 new bins.
+Compared with a copy given the same steps with the earlier version, where G0385_i1 got "no unmapped reads" again
+and no bins, every other genome kept its GTDB-Tk classification, its bins and its row of `reports/metrics.tsv`,
+except LL_i39's CheckM2 completeness (99.51 against 99.61 %), which CheckM2 itself gives either way on the same
+input.
 
 ### Read length check
 
@@ -1001,7 +1067,7 @@ samples.
 ├── polish/<sample>/               # s12b_polish — draft.fasta, polished.fasta, changes.tsv, info.json, round<N>/ (each pass)
 ├── polish/summary.tsv             # s12b_polish — what it did with each sample (polished, skipped, ...)
 ├── mapping/<sample>/              # s13_map_reads — mapped.bam, flagstat.txt, unmapped.fastq
-├── meta_flye/<sample>/            # s14_meta_assemble — Flye --meta assembly.fasta
+├── meta_flye/<sample>/            # s14_meta_assemble — Flye --meta assembly.fasta, reads.txt (the reads it assembled)
 ├── bins/<sample>/                 # s15_bin — <sample>_bin.N.fa MetaBAT2 outputs
 ├── gtdbtk/                        # s16_classify
 │   ├── batchfile.tsv              # consensuses + bins
@@ -1140,7 +1206,7 @@ s01_basecall (GPU; basecall_split_jobs > 1: an array, one GPU job per chunk of p
                                               └─ [s12b_polish]  (Flye assemblies by default, polish_flye; every consensus with polish_enabled; s13 then waits on it)
                                               └─ s13_map_reads (minimap2 → consensus)
                                           # (s02b_demux_bam runs in parallel off s01 or s01b, feeds s21_mijamp)
-                                              └─ s14_meta_assemble (Flye --meta on unmapped)
+                                              └─ s14_meta_assemble (Flye --meta on unmapped reads; without a consensus, on all reads)
                                                   └─ s15_bin (MetaBAT2)
                                                       ├─ s16_classify (GTDB-Tk, consensuses + bins)
                                                       │      └─ s18_annotate (Bakta / Prokka)
@@ -2293,7 +2359,9 @@ cleanly, so the rest of the pipeline still produces all other outputs.
 `s21_mijamp` runs MIJAMP's **preprocessing** step only (`scripts/preprocess`:
 minimap2 alignment of each sample's demultiplexed BAM to its genome, then
 modkit), leaving `mijamp/<sample>/genome.fasta`, `mapped.bam`,
-`mapped.bam.bai` and `data.bed`.
+`mapped.bam.bai` and `data.bed`. A sample without a genome (no annotation and no
+consensus) gets a `WARN`, and the samples after it are processed as usual
+("Samples without a consensus").
 
 Two settings in `pipeline_config.yaml` prepare the data for MIJAMP's `motif`
 step:

@@ -1,0 +1,37 @@
+sample	a_status	a_data.bed	a_genome	b_status	b_data.bed	b_genome	c_status	c_data.bed	c_genome	d_status	d_data.bed	d_genome	run_data.bed	run_genome
+G0075_i4	skip	-	-	done	a6a53ab0e01dae19	4bd2cbf286bbe3b5	done	27defbf4190a8321	4bd2cbf286bbe3b5	skip	-	-	af3eae8964d4cf07	4bd2cbf286bbe3b5
+G0115_i2	skip	-	-	done	602955823d36b494	f29233d8aa5767db	done	602955823d36b494	f29233d8aa5767db	skip	-	-	602955823d36b494	f29233d8aa5767db
+G0174_i2	skip	-	-	done	df2e1686cb4f9a27	ebe70f3aab9de96a	done	7a5b2a6d23a66b7f	ebe70f3aab9de96a	skip	-	-	df2e1686cb4f9a27	ebe70f3aab9de96a
+G0220_i2	skip	-	-	done	c72943d9e091cef9	081a68f7aab3b2ef	done	c72943d9e091cef9	081a68f7aab3b2ef	skip	-	-	c72943d9e091cef9	081a68f7aab3b2ef
+G0315_i1	skip	-	-	done	3bc6df142f3bba8c	04cdfdc26428bc42	done	cb56fc7a506ea782	04cdfdc26428bc42	skip	-	-	7b28e4fe6fd0e852	04cdfdc26428bc42
+G0317_i1	skip	-	-	done	f284005b51dd2a24	915655e64f20808d	done	96478773acd7467f	915655e64f20808d	skip	-	-	96478773acd7467f	915655e64f20808d
+G0354_i4	skip	-	-	done	57cd2a949dc4a7fe	c2d58be0aac1ff49	done	ca9f04006e84d3c4	c2d58be0aac1ff49	skip	-	-	8a73ec23821030d3	c2d58be0aac1ff49
+G0361_i1	skip	-	-	done	84b8d27ee7f77b39	ebe48100f6e18801	done	018f0d70afafaa8f	ebe48100f6e18801	skip	-	-	56afb58a2cdebb80	ebe48100f6e18801
+G0385_i1	warn	-	-	warn	-	-	-	-	-	warn	-	-	-	-
+G0391_i2	done	f101c8008e5d6bf3	b7a50b4495a3a141	done	a5092d1e72b47f64	b7a50b4495a3a141	-	-	-	done	27ce9d8fd6f9603b	b7a50b4495a3a141	-	-
+G0393_i1	done	b8a026b916fd00c3	c6bbb24858341d8f	done	470ffec525112804	c6bbb24858341d8f	-	-	-	done	3b5505449edc32a6	c6bbb24858341d8f	-	-
+G0416_i3	done	f2653958a76a82cf	1cee98e1377cdff5	done	6a6d1760aaaa399f	1cee98e1377cdff5	-	-	-	done	6429a773b8382405	1cee98e1377cdff5	-	-
+LL_i39	done	b0808476be5b51a0	473ceb5c178d9625	done	d5bf2f9f6919f558	473ceb5c178d9625	-	-	-	done	e6fe2c21a3cef5fd	473ceb5c178d9625	-	-
+T150_i1	done	e7fb6858e79be312	ca2842d86569baac	done	7cd9e72db7a52187	ca2842d86569baac	-	-	-	done	51161c0a5446b4be	ca2842d86569baac	-	-
+V221_i4	done	740075d30589b76f	5dd460f5aa9b9d88	done	49de87a1e6e0b0c7	5dd460f5aa9b9d88	-	-	-	done	0e7a8c41b9d8b156	5dd460f5aa9b9d88	-	-
+V269_i2	done	79ed12aa5b494f45	4520483f2ad5fc76	done	aabf5c55dedaa8fa	4520483f2ad5fc76	-	-	-	done	53390a2eebb1c342	4520483f2ad5fc76	-	-
+SCARAB_Clean_Genome	done	76200d66b424e9c2	1e0c6ad6c40279d7	done	c1768d28039a1628	1e0c6ad6c40279d7	-	-	-	done	8feb0841596d9ce4	1e0c6ad6c40279d7	-	-
+SURE2	done	e1597ea53918023f	22130e9ad05ab5ed	done	3f8221de41793d98	22130e9ad05ab5ed	-	-	-	done	3f8221de41793d98	22130e9ad05ab5ed	-	-
+BW29427	done	39ae2c771fe389f1	b007ec631fd87e91	done	39ae2c771fe389f1	b007ec631fd87e91	-	-	-	done	39ae2c771fe389f1	b007ec631fd87e91	-	-
+SCV2_C15	done	757c8ab7e952512d	5efb995a989de8fd	done	03670bda17171538	5efb995a989de8fd	-	-	-	done	827d5e000882e677	5efb995a989de8fd	-	-
+SCV2_C04	done	4616dc9230f4b3c5	64a7e57edd6e9f2b	done	a701a6deadecf1e0	64a7e57edd6e9f2b	-	-	-	done	07bf2160acab1d11	64a7e57edd6e9f2b	-	-
+NEB_stable	done	8932d936485210aa	a99c654610477f41	done	8932d936485210aa	a99c654610477f41	-	-	-	done	8932d936485210aa	a99c654610477f41	-	-
+# arm a: 8 skipped, 13 processed, warnings: ['G0385_i1: no usable genome fasta after 3 attempts — neither /ebio/abt3_scratch/jmarsh/software/science/recluster/ncrel/r', "G0385_i1: dir listing was: ls: cannot access '/ebio/abt3_scratch/jmarsh/software/science/recluster/ncrel/r1/a/bakta/G038"]; end: [DONE] stage finished with 1 per-sample failures
+#   skipped: G0075_i4 G0115_i2 G0174_i2 G0220_i2 G0315_i1 G0317_i1 G0354_i4 G0361_i1
+#   processed: G0391_i2 G0393_i1 G0416_i3 LL_i39 T150_i1 V221_i4 V269_i2 SCARAB_Clean_Genome SURE2 BW29427 SCV2_C15 SCV2_C04 NEB_stable
+# arm b: 0 skipped, 21 processed, warnings: ['G0385_i1: no usable genome fasta after 3 attempts — neither /ebio/abt3_scratch/jmarsh/software/science/recluster/ncrel/r', "G0385_i1: dir listing was: ls: cannot access '/ebio/abt3_scratch/jmarsh/software/science/recluster/ncrel/r1/b/bakta/G038"]; end: [DONE] stage finished with 1 per-sample failures
+#   skipped: 
+#   processed: G0075_i4 G0115_i2 G0174_i2 G0220_i2 G0315_i1 G0317_i1 G0354_i4 G0361_i1 G0391_i2 G0393_i1 G0416_i3 LL_i39 T150_i1 V221_i4 V269_i2 SCARAB_Clean_Genome SURE2 BW29427 SCV2_C15 SCV2_C04 NEB_stable
+# arm c: 0 skipped, 8 processed, warnings: []; end: [FAIL] stage exited with code 2
+#   skipped: 
+#   processed: G0075_i4 G0115_i2 G0174_i2 G0220_i2 G0315_i1 G0317_i1 G0354_i4 G0361_i1
+# arm d: 8 skipped, 13 processed, warnings: ['G0385_i1: no usable genome fasta after 3 attempts — neither /ebio/abt3_scratch/jmarsh/software/science/recluster/ncrel/r', "G0385_i1: dir listing was: ls: cannot access '/ebio/abt3_scratch/jmarsh/software/science/recluster/ncrel/r1/d/bakta/G038"]; end: [DONE] stage finished with 1 per-sample failures
+#   skipped: G0075_i4 G0115_i2 G0174_i2 G0220_i2 G0315_i1 G0317_i1 G0354_i4 G0361_i1
+#   processed: G0391_i2 G0393_i1 G0416_i3 LL_i39 T150_i1 V221_i4 V269_i2 SCARAB_Clean_Genome SURE2 BW29427 SCV2_C15 SCV2_C04 NEB_stable
+# data.bed and genome.fasta the same in all arms that processed the sample: 4 of 21 samples processed in more than one arm
+# data.bed the same as the run's own: 2 of 8 (G0075_i4 G0174_i2 G0315_i1 G0317_i1 G0354_i4 G0361_i1)

@@ -1,0 +1,12 @@
+/ebio/abt3/jmarsh/.bash_profile: line 12: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+/ebio/abt3/jmarsh/.bash_profile: line 13: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+START 2026-12-16T09:11:30Z node529 1.1.0
+old run 1: rc=0 37 genomes
+old run 2: rc=0 37 genomes
+new run 1: rc=0 41 genomes
+new run 2: rc=0 41 genomes
+genome	copy_old	old_1	old_2	copy_new	new_1	new_2
+LL_i39	99.61/0.26	99.51/0.26	99.61/0.26	99.51/0.26	99.51/0.26	99.61/0.26
+# 41 genomes; 1 with more than one value over the six results: ['LL_i39']
+# two runs on the same 37 genomes differ for: ['LL_i39']; on the same 41: ['LL_i39']
+END 2026-12-16T09:19:14Z

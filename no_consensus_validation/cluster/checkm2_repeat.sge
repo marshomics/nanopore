@@ -1,0 +1,49 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -N ncr3_ck2
+#$ -o /ebio/abt3_scratch/jmarsh/software/science/recluster/ncrel/logs/checkm2_repeat.log
+#$ -pe parallel 20
+#$ -l h_vmem=4G,h_rt=4:0:0
+# Does CheckM2 give the same values twice? (earlier_run_compare.py found one genome, LL_i39, with another completeness in
+# the two copies.) s17_checkm2's command (checkm2 predict --threads 20 --force --extension fasta, conda env checkm2,
+# node-local TMPDIR) run twice on the control copy's input (37 genomes) and twice on the new copy's (41 genomes);
+# then, for every genome, its completeness and contamination in the copies' own results and in the four runs.
+. ~/.bashrc
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 mamba activate checkm2
+set -u
+NC=/ebio/abt3_scratch/jmarsh/software/science/recluster/ncrel
+W=$NC/r3/checkm2_repeat; rm -rf "$W"; mkdir -p "$W"
+export CHECKM2DB="/ebio/abt3_scratch/jmarsh/checkm2/db/CheckM2_database/uniref100.KO.1.dmnd"   # as s17 (checkm2_db)
+export TMPDIR=$(mktemp -d /tmp/checkm2.XXXXXX)
+echo "START $(date -u +%FT%TZ) $(hostname) $(checkm2 --version 2>&1 | tail -1)"
+for arm in old new; do
+  for k in 1 2; do
+    O=$W/${arm}_$k
+    checkm2 predict --threads 20 --input $NC/r3/$arm/run/checkm2/input --output-directory "$O" --force --extension fasta > "$O.log" 2>&1
+    echo "$arm run $k: rc=$? $(($(wc -l < "$O/quality_report.tsv") - 1)) genomes"
+  done
+done
+rm -rf "$TMPDIR"
+python3 - "$NC" "$W" <<'EOF'
+import csv, sys
+nc, w = sys.argv[1], sys.argv[2]
+def q(p):
+    with open(p) as fh:
+        return {r['Name']: (r['Completeness'], r['Contamination']) for r in csv.DictReader(fh, delimiter='\t')}
+cols = {'copy_old': f'{nc}/r3/old/run/checkm2/output/quality_report.tsv', 'old_1': f'{w}/old_1/quality_report.tsv',
+        'old_2': f'{w}/old_2/quality_report.tsv', 'copy_new': f'{nc}/r3/new/run/checkm2/output/quality_report.tsv',
+        'new_1': f'{w}/new_1/quality_report.tsv', 'new_2': f'{w}/new_2/quality_report.tsv'}
+t = {k: q(p) for k, p in cols.items()}
+names = sorted(set().union(*t.values()))
+var = [n for n in names if len({t[k][n] for k in t if n in t[k]}) > 1]
+print('genome\t' + '\t'.join(cols))
+for n in var:
+    print(n + '\t' + '\t'.join('/'.join(t[k][n]) if n in t[k] else '-' for k in cols))
+same_set = [n for n in names if all(n in t[k] for k in ('old_1', 'old_2')) and t['old_1'][n] != t['old_2'][n]]
+print(f'# {len(names)} genomes; {len(var)} with more than one value over the six results: {var}')
+print(f'# two runs on the same 37 genomes differ for: {same_set}; on the same 41: '
+      f'{[n for n in names if n in t["new_1"] and t["new_1"][n] != t["new_2"][n]]}')
+EOF
+echo "END $(date -u +%FT%TZ)"

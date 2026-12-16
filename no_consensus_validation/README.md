@@ -85,10 +85,10 @@ SGE dependency, mail and name lines and the memory per slot (4G instead of 20G, 
 The outputs are the same up to MIJAMP's last step: for all 21 samples processed in two of the arms a to c (b and c:
 the 8 first; a and b: the 13 others) the `mapped.bam` records, tags included, are identical. That last step, `modkit pileup` (modkit 0.6.4, 20 threads), does not give
 the same `data.bed` twice: run twice on one `mapped.bam`, 6 of 8 samples differ by 4 to 34 lines on each side (of 2.7
-to 3.4 million), and between the arms `data.bed` differs in 0 to 94 lines (at most 0.003 %). In G0075_i4 the 8
-lines that differ on each side between arms b and c are four positions (two modification codes each) in the last
-21 kb of its 2,034,932 bp contig, where one read is counted as a valid call in one arm and as a failed call in the
-other.
+to 3.4 million), and between the arms `data.bed` differs by 0 to 47 lines on each side (at most 94 lines in all,
+0.003 %). In G0075_i4 the 8 lines that differ on each side between arms b and c are four positions (two
+modification codes each) in the last 21 kb of its 2,034,932 bp contig, where one read is counted as a valid call in
+one arm and as a failed call in the other.
 
 ## The consensus path with real data (`results/consensus_compare.tsv`)
 

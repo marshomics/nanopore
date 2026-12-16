@@ -1,0 +1,25 @@
+2026-12-16T12:23:31Z [OK] s14_meta_assemble G0385_i1: starting flye --meta on 231723 filtered reads (no consensus) (324585142 bp)
+2026-12-16T12:29:24Z [OK] s14_meta_assemble G0385_i1: flye --meta produced 49 contigs
+2026-12-16T12:29:29Z [OK] s15_bin G0385_i1: mapping the reads s14 assembled (/ebio/abt3_scratch/jmarsh/software/science/recluster/bcrel/e2e/run/fastq_filtered/G0385_i1.fastq) to meta-assembly for depth
+2026-12-16T12:29:46Z [OK] s15_bin G0385_i1: metabat2 produced 2 bins
+2026-12-16T12:30:28Z [WARN] s16_classify G0385_i1: missing consensus (/ebio/abt3_scratch/jmarsh/software/science/recluster/bcrel/e2e/run/consensus/G0385_i1.fasta), excluded from GTDB-Tk
+2026-12-16T13:12:11Z [WARN] s17b_bin_consensus G0385_i1: no consensus (s12), so s17b_bin_consensus installed its bin: G0385_i1_bin.1 (Methanocatella intestini, 99.78 % complete, 0.21 % contamination, 2063602 bp) is the only bin of Methanocatella intestini with >= 90 % completeness and <= 2 % contamination; polished in 2 passes (308 changes (COMPLEX 4, DEL 7, INS 5, MNP 17, SNP 275; dorado LowVQ 17, PASS 291) in 2 passes (191 + 117) from 159,616 reads (100.08x); length 2,063,602 -> 2,063,597 bp) in 445 s, now /ebio/abt3_scratch/jmarsh/software/science/recluster/bcrel/e2e/run/consensus/G0385_i1.fasta. See README, A bin as the consensus (s17b_bin_consensus)
+2026-12-16T13:12:28Z [OK] s17b_bin_consensus G0385_i1 mapped=211901/254758 (83.18%) unmapped_reads=42857
+2026-12-16T13:12:28Z [OK] s17b_bin_consensus G0385_i1: GTDB-Tk classification of G0385_i1_bin.1 (before polishing) carried over to G0385_i1 in gtdbtk.ar53.summary.tsv: d__Archaea;p__Methanobacteriota;c__Methanobacteria;o__Methanobacteriales;f__Methanobacteriaceae;g__Methanocatella;s__Methanocatella intestini
+2026-12-16T13:13:05Z [OK] s17b_bin_consensus G0385_i1: CheckM2 of the installed consensus: 99.78 % complete, 0.21 % contamination (row added to /ebio/abt3_scratch/jmarsh/software/science/recluster/bcrel/e2e/run/checkm2/output/quality_report.tsv)
+2026-12-16T13:14:29Z [SKIP] s18_annotate G0385_i1_bin.1 (installed as the consensus of G0385_i1 by s17b_bin_consensus; annotated as G0385_i1)
+2026-12-16T13:14:32Z [OK] s18_annotate G0385_i1: prokka (Archaea, Methanocatella intestini, proteins=samplesheet+reformatted)
+2026-12-16T13:14:57Z [OK] s18_annotate G0385_i1 annotated by prokka
+2026-12-16T13:14:57Z [OK] s18_annotate G0385_i1_bin.2: bakta (Bacteria, Escherichia coli, proteins=none)
+2026-12-16T13:23:35Z [OK] s18_annotate G0385_i1_bin.2 annotated by bakta
+2026-12-16T13:24:28Z [OK] s18d_minor G0385_i1: started
+2026-12-16T13:24:28Z [OK] s18e_phava G0385_i1: started
+2026-12-16T13:26:08Z [OK] s18d_minor G0385_i1: 687 called and 19 linked minority sites in 5 groups; 1985439 bp assessed at median depth 115 (read fraction used 1.0), median detection floor 0.1; 99 s
+2026-12-16T13:27:21Z [OK] s18e_phava G0385_i1: 2456 candidate invertons, 2374 spanned by reads, 0 with inverted reads, 0 called (0 intergenic, 0 at a gene boundary, 0 intragenic) at 157.3x; 0 re-counted alone (PhaVa joint counts: 0 called)
+2026-12-16T13:30:40Z [OK] s18c_snv self__G0385_i1: {"comparison": "self__G0385_i1", "n_calls": 31, "depth_realised": 24.92} in 247 s
+2026-12-16T13:30:41Z [OK] s18c_snv self__G0385_i1: 31 calls (31 SNP, 0 indel, 0 MNP/complex; 19 change a protein)
+2026-12-16T13:56:27Z [OK] s18b_sv G0385_i1: 7 loci (0 known, 7 discovered); mixture 0, consensus_discrepancy 0, single 0, not_supported 0, insufficient reads 7, repeat-limited 0
+2026-12-16T14:03:27Z [WARN] s21_mijamp G0385_i1: no demux BAM matching any of: barcode09, NB9, skipping
+2026-12-16T14:16:46Z [OK] s21_mijamp G0385_i1: read depth 308x, downsampling to ~100x for MIJAMP (samtools view -s 42.324421)
+2026-12-16T14:16:47Z [OK] s21_mijamp G0385_i1: MIJAMP preprocess (bam=/ebio/abt3_scratch/jmarsh/software/science/recluster/bcrel/e2e/run/mijamp/G0385_i1.downsampled.tmp.bam, genome=/ebio/abt3_scratch/jmarsh/software/science/recluster/bcrel/e2e/run/bakta/G0385_i1/G0385_i1.fna [annotation], modkit filter threshold 0.9)
+2026-12-16T14:17:23Z [OK] s21_mijamp G0385_i1: MIJAMP preprocessing done (motif discovery is not run by this pipeline)

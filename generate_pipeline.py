@@ -373,6 +373,10 @@ def resolve_consensus_checks(cfg: dict) -> None:
                                                   100, 0, integer=True)
     cfg["read_min_long_depth"] = resolve_number(cfg.get("read_min_long_depth"), "read_min_long_depth", 10.0, 0)
     cfg["read_long_length"] = resolve_number(cfg.get("read_long_length"), "read_long_length", 10000, 1, integer=True)
+    # s17b_bin_consensus: a bin as the consensus of a sample without one (README "A bin as the consensus (s17b_bin_consensus)")
+    cfg["bin_consensus"] = resolve_bool(cfg.get("bin_consensus"), "bin_consensus", True)
+    cfg["bin_consensus_polish_rounds"] = resolve_number(cfg.get("bin_consensus_polish_rounds"),
+                                                        "bin_consensus_polish_rounds", 2, 1, 5, integer=True)
 
 
 # ---------------------------------------------------------------------------
@@ -2444,6 +2448,72 @@ def polish_model_fn(model_name: str, stage: str, unit: str, consequence: str, lo
         """)
 
 
+def polish_sample_fn(depth: int, threads: int, model_name: str, device: str, max_change: float) -> str:
+    """The bash function polish_sample of s12b_polish, also used by s17b_bin_consensus: polish_sample SAMPLE DRAFT
+    READS PASSES METHOD polishes DRAFT in PASSES passes with dorado polish --bacteria, from a polish_depth-fold
+    read-name-hash subsample of READS, and leaves the results in $POLISH_DIR/SAMPLE (README "Consensus polishing
+    (s12b_polish)"). The script sets POLISH_DIR, PT (polish_tools.py), DORADO, MODELS and DORADO_VERSION."""
+    return textwrap.dedent(
+        f"""
+        # One sample: everything happens in polish/<sample>.tmp, which replaces polish/<sample> only when
+        # every pass has succeeded. All passes use the same read subsample; pass N (round<N>/) maps it to
+        # the genome of pass N-1 (pass 1: the draft) and polishes that genome.
+        polish_sample() {{
+            local S="$1" CONS="$2" READS="$3" PASSES="$4" METHOD="$5" W="$POLISH_DIR/$1.tmp" mode r RD IN vcf
+            local dirs=()
+            rm -rf "$W" && mkdir -p "$W" || return 1
+            cp "$CONS" "$W/draft.fasta" || return 1
+            python3 "$PT" stats --fastq "$READS" --out "$W/stats.json" >> "$W/polish.log" 2>&1 || return 1
+            python3 "$PT" subsample --fastq "$READS" --stats "$W/stats.json" --draft "$W/draft.fasta" \\
+                --depths {depth} --seed polish1 --prefix "$W/sub" >> "$W/polish.log" 2>&1 || return 1
+            mode=$(python3 "$PT" rgmode --stats "$W/stats.json") || return 1
+            if [ "$mode" = tags ]; then
+                python3 "$PT" rgheader --stats "$W/stats.json" --sample "$S" --basecall-model "{model_name}" \\
+                    --out "$W/rg.txt" >> "$W/polish.log" 2>&1 || return 1
+            elif [ "$mode" != none ]; then
+                echo "some reads carry RG tags and some do not; cannot give dorado one basecall model per read" >> "$W/polish.log"
+                return 1
+            fi
+            IN="$W/draft.fasta"
+            for r in $(seq 1 "$PASSES"); do
+                RD="$W/round$r"
+                mkdir -p "$RD" && cp "$IN" "$RD/draft.fasta" || return 1
+                if [ "$mode" = tags ]; then
+                    minimap2 -ax lr:hq -y -t {threads} "$RD/draft.fasta" "$W/sub.d{depth}.fastq" 2>> "$RD/minimap2.log" \\
+                        | samtools view -b -o "$RD/aln.u.bam" - || return 1
+                    {{ samtools view -H "$RD/aln.u.bam" | awk '!/^@RG/'; cat "$W/rg.txt"; }} > "$RD/aln.hdr" || return 1
+                    samtools reheader "$RD/aln.hdr" "$RD/aln.u.bam" | samtools sort -@ 4 -m 1G -o "$RD/aln.bam" - || return 1
+                    rm -f "$RD/aln.u.bam" "$RD/aln.hdr"
+                else
+                    minimap2 -ax lr:hq -R "@RG\\tID:$S\\tPL:ONT\\tDS:basecall_model={model_name}\\tSM:$S" -t {threads} \\
+                        "$RD/draft.fasta" "$W/sub.d{depth}.fastq" 2>> "$RD/minimap2.log" \\
+                        | samtools sort -@ 4 -m 1G -o "$RD/aln.bam" - || return 1
+                fi
+                samtools index "$RD/aln.bam" || return 1
+                "$DORADO" polish "$RD/aln.bam" "$RD/draft.fasta" --bacteria --models-directory "$MODELS" -x {device} \\
+                    -t {threads} -o "$RD/dorado" --vcf --any-bam > "$RD/dorado_polish.log" 2>&1 || return 1
+                vcf="$RD/dorado/variants.vcf"; [ -s "$vcf" ] || vcf="$RD/dorado/variants.vcf.gz"  # compressed from dorado 2.2 on
+                python3 "$PT" changes --draft "$RD/draft.fasta" --polished "$RD/dorado/consensus.fasta" --bam "$RD/aln.bam" \\
+                    --vcf "$vcf" --out "$RD/changes.tsv" >> "$W/polish.log" 2>&1 || return 1
+                python3 "$PT" finalize --sample "$S" --draft "$RD/draft.fasta" --polished "$RD/dorado/consensus.fasta" \\
+                    --changes "$RD/changes.tsv" --stats "$W/stats.json" --subsample "$W/sub.subsample.json" \\
+                    --depth {depth} --max-length-change {max_change} --out-polished "$RD/polished.fasta" \\
+                    --out-info "$RD/info.json" --dorado-version "$DORADO_VERSION" >> "$W/polish.log" 2>&1 || return 1
+                case "$vcf" in *.gz) gzip -dc "$vcf" > "$RD/variants.vcf" ;; *) cp "$vcf" "$RD/variants.vcf" ;; esac || return 1
+                rm -rf "$RD/dorado" "$RD/aln.bam" "$RD/aln.bam.bai"
+                echo "pass $r: $(python3 "$PT" describe --info "$RD/info.json")" >> "$W/polish.log"
+                dirs+=("$RD"); IN="$RD/polished.fasta"
+            done
+            python3 "$PT" combine --sample "$S" --draft "$W/draft.fasta" --rounds "${{dirs[@]}}" --method "$METHOD" \\
+                --max-length-change {max_change} --out-polished "$W/polished.fasta" --out-changes "$W/changes.tsv" \\
+                --out-info "$W/info.json" >> "$W/polish.log" 2>&1 || return 1
+            rm -f "$W/sub.d{depth}.fastq"
+            rm -rf "$POLISH_DIR/$S" && mv "$W" "$POLISH_DIR/$S"
+        }}
+        """
+    ).lstrip("\n")
+
+
 def stage_polish(cfg: dict, layout: Layout, samples: List[Sample], hold: str) -> str | None:
     """Polish consensus genomes with `dorado polish --bacteria` (s12b).
 
@@ -2510,6 +2580,7 @@ def stage_polish(cfg: dict, layout: Layout, samples: List[Sample], hold: str) ->
         body += cuda_block(cfg) + "\n\n"
     body += log_setup(name, layout) + "\n\n"
     pol = layout.root / "polish"
+    bcd = layout.root / "bin_consensus"
     which = (f"consensus genomes from Flye in {flye_rounds} pass{'es' if flye_rounds > 1 else ''}"
              if polish_flye else "")
     if polish_all:
@@ -2549,64 +2620,18 @@ def stage_polish(cfg: dict, layout: Layout, samples: List[Sample], hold: str) ->
         printf 'sample\\tassembly_method\\tpasses\\tresult\\tdetail\\n' > "$SUMMARY_TMP"
         polish_record() {{ printf '%s\\t%s\\t%s\\t%s\\t%s\\n' "$1" "$2" "$3" "$4" "$5" >> "$SUMMARY_TMP"; }}
         passes_text() {{ [ "$1" = 1 ] && echo "1 pass" || echo "$1 passes"; }}
-
-        # One sample: everything happens in polish/<sample>.tmp, which replaces polish/<sample> only when
-        # every pass has succeeded. All passes use the same read subsample; pass N (round<N>/) maps it to
-        # the genome of pass N-1 (pass 1: the draft) and polishes that genome.
-        polish_sample() {{
-            local S="$1" CONS="$2" READS="$3" PASSES="$4" METHOD="$5" W="$POLISH_DIR/$1.tmp" mode r RD IN vcf
-            local dirs=()
-            rm -rf "$W" && mkdir -p "$W" || return 1
-            cp "$CONS" "$W/draft.fasta" || return 1
-            python3 "$PT" stats --fastq "$READS" --out "$W/stats.json" >> "$W/polish.log" 2>&1 || return 1
-            python3 "$PT" subsample --fastq "$READS" --stats "$W/stats.json" --draft "$W/draft.fasta" \\
-                --depths {depth} --seed polish1 --prefix "$W/sub" >> "$W/polish.log" 2>&1 || return 1
-            mode=$(python3 "$PT" rgmode --stats "$W/stats.json") || return 1
-            if [ "$mode" = tags ]; then
-                python3 "$PT" rgheader --stats "$W/stats.json" --sample "$S" --basecall-model "{model_name}" \\
-                    --out "$W/rg.txt" >> "$W/polish.log" 2>&1 || return 1
-            elif [ "$mode" != none ]; then
-                echo "some reads carry RG tags and some do not; cannot give dorado one basecall model per read" >> "$W/polish.log"
-                return 1
-            fi
-            IN="$W/draft.fasta"
-            for r in $(seq 1 "$PASSES"); do
-                RD="$W/round$r"
-                mkdir -p "$RD" && cp "$IN" "$RD/draft.fasta" || return 1
-                if [ "$mode" = tags ]; then
-                    minimap2 -ax lr:hq -y -t {threads} "$RD/draft.fasta" "$W/sub.d{depth}.fastq" 2>> "$RD/minimap2.log" \\
-                        | samtools view -b -o "$RD/aln.u.bam" - || return 1
-                    {{ samtools view -H "$RD/aln.u.bam" | awk '!/^@RG/'; cat "$W/rg.txt"; }} > "$RD/aln.hdr" || return 1
-                    samtools reheader "$RD/aln.hdr" "$RD/aln.u.bam" | samtools sort -@ 4 -m 1G -o "$RD/aln.bam" - || return 1
-                    rm -f "$RD/aln.u.bam" "$RD/aln.hdr"
-                else
-                    minimap2 -ax lr:hq -R "@RG\\tID:$S\\tPL:ONT\\tDS:basecall_model={model_name}\\tSM:$S" -t {threads} \\
-                        "$RD/draft.fasta" "$W/sub.d{depth}.fastq" 2>> "$RD/minimap2.log" \\
-                        | samtools sort -@ 4 -m 1G -o "$RD/aln.bam" - || return 1
-                fi
-                samtools index "$RD/aln.bam" || return 1
-                "$DORADO" polish "$RD/aln.bam" "$RD/draft.fasta" --bacteria --models-directory "$MODELS" -x {device} \\
-                    -t {threads} -o "$RD/dorado" --vcf --any-bam > "$RD/dorado_polish.log" 2>&1 || return 1
-                vcf="$RD/dorado/variants.vcf"; [ -s "$vcf" ] || vcf="$RD/dorado/variants.vcf.gz"  # compressed from dorado 2.2 on
-                python3 "$PT" changes --draft "$RD/draft.fasta" --polished "$RD/dorado/consensus.fasta" --bam "$RD/aln.bam" \\
-                    --vcf "$vcf" --out "$RD/changes.tsv" >> "$W/polish.log" 2>&1 || return 1
-                python3 "$PT" finalize --sample "$S" --draft "$RD/draft.fasta" --polished "$RD/dorado/consensus.fasta" \\
-                    --changes "$RD/changes.tsv" --stats "$W/stats.json" --subsample "$W/sub.subsample.json" \\
-                    --depth {depth} --max-length-change {max_change} --out-polished "$RD/polished.fasta" \\
-                    --out-info "$RD/info.json" --dorado-version "$DORADO_VERSION" >> "$W/polish.log" 2>&1 || return 1
-                case "$vcf" in *.gz) gzip -dc "$vcf" > "$RD/variants.vcf" ;; *) cp "$vcf" "$RD/variants.vcf" ;; esac || return 1
-                rm -rf "$RD/dorado" "$RD/aln.bam" "$RD/aln.bam.bai"
-                echo "pass $r: $(python3 "$PT" describe --info "$RD/info.json")" >> "$W/polish.log"
-                dirs+=("$RD"); IN="$RD/polished.fasta"
-            done
-            python3 "$PT" combine --sample "$S" --draft "$W/draft.fasta" --rounds "${{dirs[@]}}" --method "$METHOD" \\
-                --max-length-change {max_change} --out-polished "$W/polished.fasta" --out-changes "$W/changes.tsv" \\
-                --out-info "$W/info.json" >> "$W/polish.log" 2>&1 || return 1
-            rm -f "$W/sub.d{depth}.fastq"
-            rm -rf "$POLISH_DIR/$S" && mv "$W" "$POLISH_DIR/$S"
+        # the row of a consensus that s17b_bin_consensus installed from a bin and polished itself
+        s17b_record() {{  # <sample>
+            local bin rounds info="$POLISH_DIR/$1/info.json"
+            bin=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1])).get("bin", "a bin"))' "{bcd}/$1/info.json" 2>/dev/null) || bin="a bin"
+            rounds=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1])).get("rounds", 1))' "$info")
+            log_event SKIP "$1 ($bin, installed as the consensus by s17b_bin_consensus, which polished it in $(passes_text "$rounds"))"
+            polish_record "$1" bin "$rounds" polished "$bin installed as the consensus by s17b_bin_consensus: $(python3 "$PT" describe --info "$info")"
         }}
+
         """
     )
+    body += polish_sample_fn(depth, threads, model_name, device, max_change)
     body += "\n" + polish_model_fn(model_name, "s12b_polish", "sample", "consensus genomes left unpolished",
                                    "$POLISH_DIR/polish_model_download.log")
     for s in samples:
@@ -2633,7 +2658,13 @@ def stage_polish(cfg: dict, layout: Layout, samples: List[Sample], hold: str) ->
         if not install:
             body += choose + textwrap.dedent(
                 f"""
-                if [ "$passes" = 0 ]; then
+                if [ -s {cons} ] && python3 "$PT" is-installed --info "$POLISH_DIR/{s.sample}/info.json" --consensus {cons} 2>/dev/null \\
+                        && grep -q '"assembly_method": "bin"' "$POLISH_DIR/{s.sample}/info.json"; then
+                    s17b_record "{s.sample}"
+                elif [ "$passes" = 0 ] && [ ! -s {cons} ]; then
+                    log_event SKIP "{s.sample} (no consensus)"
+                    polish_record "{s.sample}" none 0 skipped "no consensus"
+                elif [ "$passes" = 0 ]; then
                     {skip}
                 elif [ ! -s {cons} ]; then
                     log_event WARN "{s.sample}: consensus missing; not polished"
@@ -2665,7 +2696,13 @@ def stage_polish(cfg: dict, layout: Layout, samples: List[Sample], hold: str) ->
                 f'|| [ -n "$(ls -A {layout.annotate}/{s.sample} 2>/dev/null)" ]')
         body += choose + textwrap.dedent(
             f"""
-            if [ "$passes" = 0 ]; then
+            if [ -s {cons} ] && python3 "$PT" is-installed --info "$POLISH_DIR/{s.sample}/info.json" --consensus {cons} 2>/dev/null \\
+                    && grep -q '"assembly_method": "bin"' "$POLISH_DIR/{s.sample}/info.json"; then
+                s17b_record "{s.sample}"
+            elif [ "$passes" = 0 ] && [ ! -s {cons} ]; then
+                log_event SKIP "{s.sample} (no consensus)"
+                polish_record "{s.sample}" none 0 skipped "no consensus"
+            elif [ "$passes" = 0 ]; then
                 {skip}
             elif [ ! -s {cons} ]; then
                 log_event WARN "{s.sample}: consensus missing; not polished"
@@ -2843,6 +2880,8 @@ def stage_annotate(cfg: dict, layout: Layout, samples: List[Sample], hold: str) 
             --sample-meta {meta_path} \\
             --out-plan {plan} \\
             --out-missing {missing} \\
+            --bin-consensus {layout.root}/bin_consensus/summary.tsv \\
+            --out-excluded {layout.annotate}/bins_installed_as_consensus.tsv \\
             > {resolver_out} 2>&1
         rc=$?
         set -e
@@ -2866,6 +2905,11 @@ def stage_annotate(cfg: dict, layout: Layout, samples: List[Sample], hold: str) 
             fi
         fi
         log_event OK "annotation plan: $(tail -n +2 {plan} | wc -l) genomes"
+        if [ -s {layout.annotate}/bins_installed_as_consensus.tsv ]; then
+            while IFS=$'\\t' read -r b_id b_sample; do
+                log_event SKIP "$b_id (installed as the consensus of $b_sample by s17b_bin_consensus; annotated as $b_sample)"
+            done < {layout.annotate}/bins_installed_as_consensus.tsv
+        fi
         if [ -s {missing} ]; then
             log_event WARN "$(wc -l < {missing}) species have no local type-strain proteome. See {missing} — run build_type_strain_db.py on an internet-connected machine, rsync the result over, and re-run this stage."
         fi
@@ -3055,6 +3099,77 @@ def stage_annotate(cfg: dict, layout: Layout, samples: List[Sample], hold: str) 
 
 # ---- s13 map reads (minimap2 + samtools) ---------------------------------
 
+def map_reads_block(layout: "Layout", threads: int, sample: str) -> str:
+    """One sample of s13_map_reads: map fastq_filtered/<sample>.fastq to consensus/<sample>.fasta with minimap2 -ax
+    map-ont, sort, index, flagstat.txt, unmapped.fastq and the .mapping_done marker (SKIP when both are there).
+    s17b_bin_consensus runs the same block (sample \"$S\") for a bin it installs as a consensus."""
+    sdir = f"{layout.mapping}/{sample}"
+    marker = f"{sdir}/flagstat.txt"
+    # Resume marker is a .done sentinel, NOT the presence of unmapped.fastq:
+    # a deeply-sequenced isolate can legitimately have ZERO unmapped reads,
+    # which would make an "-s unmapped.fastq" guard re-run forever.
+    done_marker = f"{sdir}/.mapping_done"
+    return textwrap.dedent(
+            f"""
+            if ! mkdir -p {sdir} 2>/dev/null || [ ! -d {sdir} ]; then
+                log_event WARN "{sample}: cannot create {sdir} (disk full / quota / permissions?)"
+                STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+            elif [ -f {done_marker} ] && [ -s {marker} ]; then
+                log_event SKIP "{sample} (already mapped)"
+            elif [ ! -s {layout.consensus}/{sample}.fasta ]; then
+                log_event WARN "{sample}: consensus fasta missing, skipping"
+                STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+            elif [ ! -s {layout.fastq_filtered}/{sample}.fastq ]; then
+                log_event WARN "{sample}: filtered reads missing, skipping"
+                STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+            else
+                {ERREXIT_OFF}
+                # pipefail so a minimap2 failure is not masked by samtools sort
+                # exiting 0. minimap2 stderr is kept (previously /dev/null'd,
+                # which hid the real cause of failures).
+                set -o pipefail
+                minimap2 -ax map-ont -t {threads} \\
+                    {layout.consensus}/{sample}.fasta \\
+                    {layout.fastq_filtered}/{sample}.fastq \\
+                    2> {sdir}/minimap2.stderr \\
+                    | samtools sort -@ {threads} -o {sdir}/mapped.bam -
+                rc=$?
+                set +o pipefail
+                # Never trust rc alone — verify the artifact actually exists.
+                # samtools has been observed exiting 0 after failing to create
+                # its output file, which previously produced a bogus [OK].
+                if [ $rc -ne 0 ] || [ ! -s {sdir}/mapped.bam ]; then
+                    log_event WARN "{sample}: mapping failed (rc=$rc, mapped.bam missing/empty)"
+                    if [ -s {sdir}/minimap2.stderr ]; then
+                        log_event WARN "{sample}: minimap2 said: $(tail -3 {sdir}/minimap2.stderr | tr '\\n' ' ')"
+                    fi
+                    STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+                else
+                    samtools index {sdir}/mapped.bam
+                    samtools flagstat {sdir}/mapped.bam > {marker}
+                    # -f 4 selects unmapped records
+                    samtools fastq -f 4 {sdir}/mapped.bam > {sdir}/unmapped.fastq 2>/dev/null
+                    mapped=$(grep -E '[0-9]+ \\+ [0-9]+ mapped \\(' {marker} | head -1 | awk '{{print $1}}')
+                    total=$(head -1 {marker} | awk '{{print $1}}')
+                    unmapped_reads=$(awk 'NR%4==1' {sdir}/unmapped.fastq 2>/dev/null | wc -l)
+                    # Guard against an unparseable/empty flagstat
+                    if [ -z "$mapped" ] || [ -z "$total" ]; then
+                        log_event WARN "{sample}: could not parse flagstat ({marker} empty or malformed)"
+                        STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+                    else
+                        pct=$(awk -v m="$mapped" -v t="$total" \\
+                            'BEGIN {{printf "%.2f", (t>0 ? 100*m/t : 0)}}')
+                        log_event OK "{sample} mapped=$mapped/$total (${{pct}}%) unmapped_reads=$unmapped_reads"
+                        touch {done_marker}
+                    fi
+                fi
+                {ERREXIT_RESTORE}
+            fi
+
+            """
+    )
+
+
 def stage_map_reads(cfg: dict, layout: Layout, samples: List[Sample], hold: str) -> str:
     name = "s13_map_reads"
     body = sge_header(
@@ -3080,71 +3195,7 @@ def stage_map_reads(cfg: dict, layout: Layout, samples: List[Sample], hold: str)
     )
     body += f"mkdir -p {layout.mapping}\n\n"
     for s in samples:
-        sdir = f"{layout.mapping}/{s.sample}"
-        marker = f"{sdir}/flagstat.txt"
-        # Resume marker is a .done sentinel, NOT the presence of unmapped.fastq:
-        # a deeply-sequenced isolate can legitimately have ZERO unmapped reads,
-        # which would make an "-s unmapped.fastq" guard re-run forever.
-        done_marker = f"{sdir}/.mapping_done"
-        body += textwrap.dedent(
-            f"""
-            if ! mkdir -p {sdir} 2>/dev/null || [ ! -d {sdir} ]; then
-                log_event WARN "{s.sample}: cannot create {sdir} (disk full / quota / permissions?)"
-                STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
-            elif [ -f {done_marker} ] && [ -s {marker} ]; then
-                log_event SKIP "{s.sample} (already mapped)"
-            elif [ ! -s {layout.consensus}/{s.sample}.fasta ]; then
-                log_event WARN "{s.sample}: consensus fasta missing, skipping"
-                STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
-            elif [ ! -s {layout.fastq_filtered}/{s.sample}.fastq ]; then
-                log_event WARN "{s.sample}: filtered reads missing, skipping"
-                STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
-            else
-                {ERREXIT_OFF}
-                # pipefail so a minimap2 failure is not masked by samtools sort
-                # exiting 0. minimap2 stderr is kept (previously /dev/null'd,
-                # which hid the real cause of failures).
-                set -o pipefail
-                minimap2 -ax map-ont -t {threads} \\
-                    {layout.consensus}/{s.sample}.fasta \\
-                    {layout.fastq_filtered}/{s.sample}.fastq \\
-                    2> {sdir}/minimap2.stderr \\
-                    | samtools sort -@ {threads} -o {sdir}/mapped.bam -
-                rc=$?
-                set +o pipefail
-                # Never trust rc alone — verify the artifact actually exists.
-                # samtools has been observed exiting 0 after failing to create
-                # its output file, which previously produced a bogus [OK].
-                if [ $rc -ne 0 ] || [ ! -s {sdir}/mapped.bam ]; then
-                    log_event WARN "{s.sample}: mapping failed (rc=$rc, mapped.bam missing/empty)"
-                    if [ -s {sdir}/minimap2.stderr ]; then
-                        log_event WARN "{s.sample}: minimap2 said: $(tail -3 {sdir}/minimap2.stderr | tr '\\n' ' ')"
-                    fi
-                    STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
-                else
-                    samtools index {sdir}/mapped.bam
-                    samtools flagstat {sdir}/mapped.bam > {marker}
-                    # -f 4 selects unmapped records
-                    samtools fastq -f 4 {sdir}/mapped.bam > {sdir}/unmapped.fastq 2>/dev/null
-                    mapped=$(grep -E '[0-9]+ \\+ [0-9]+ mapped \\(' {marker} | head -1 | awk '{{print $1}}')
-                    total=$(head -1 {marker} | awk '{{print $1}}')
-                    unmapped_reads=$(awk 'NR%4==1' {sdir}/unmapped.fastq 2>/dev/null | wc -l)
-                    # Guard against an unparseable/empty flagstat
-                    if [ -z "$mapped" ] || [ -z "$total" ]; then
-                        log_event WARN "{s.sample}: could not parse flagstat ({marker} empty or malformed)"
-                        STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
-                    else
-                        pct=$(awk -v m="$mapped" -v t="$total" \\
-                            'BEGIN {{printf "%.2f", (t>0 ? 100*m/t : 0)}}')
-                        log_event OK "{s.sample} mapped=$mapped/$total (${{pct}}%) unmapped_reads=$unmapped_reads"
-                        touch {done_marker}
-                    fi
-                fi
-                {ERREXIT_RESTORE}
-            fi
-
-            """
-        )
+        body += map_reads_block(layout, threads, s.sample)
     body += '\nlog_warn_errors_from "$STAGE_LOG"\n'
     write_script(layout.submit_dir / f"{name}.sh", body)
     return name
@@ -3439,6 +3490,287 @@ def stage_checkm2(cfg: dict, layout: Layout, hold: str) -> str:
         log_warn_errors_from "$STAGE_LOG"
         """
     ).strip() + "\n"
+    write_script(layout.submit_dir / f"{name}.sh", body)
+    return name
+
+
+# ---- s17b a bin as the consensus of a sample without one ---------------------
+
+BIN_CONSENSUS_ENGINE = Path(__file__).resolve().parent / "bin_consensus.py"
+
+
+def stage_bin_consensus(cfg: dict, layout: Layout, samples: List[Sample], hold: str) -> str | None:
+    """A bin as the consensus of a sample without one (s17b_bin_consensus; README "A bin as the consensus (s17b_bin_consensus)").
+
+    For each sample that has no consensus when the stage runs (s12 found none), _bin_consensus.py select reads
+    the GTDB-Tk (s16) and CheckM2 (s17) rows of the sample's bins (s15, made from all its filtered reads by s14)
+    and the samplesheet's genus and species (reports/expected_taxonomy.tsv). A bin qualifies when GTDB-Tk puts it
+    in the samplesheet's genus and, when the samplesheet names one, its species (GTDB suffixes such as _A ignored),
+    with CheckM2 completeness >= consensus_min_completeness and contamination <= min_search_flye_max_contamination
+    (the limits s11b applies to a Flye fallback). Exactly one qualifying bin is installed; with none the sample is
+    left as it is (SKIP, the reason for each bin), with more than one too (WARN, the candidates). The installed
+    bin: a draft with its contig names (length= and circular= from Flye's assembly_info.txt); polished by s12b's
+    polish_sample in bin_consensus_polish_rounds passes from the reads mapped to it (minimap2 -ax map-ont, primary
+    alignments), so that polish_depth is reached on the bin itself; installed as consensus/<sample>.fasta only when
+    every pass succeeded; then s13's mapping (conda_env_mapping), CheckM2 on the installed genome (conda_env_checkm2;
+    its row goes into checkm2/output/quality_report.tsv) and the bin's GTDB-Tk row under the sample's name, with a
+    note that it is the bin's classification before polishing. A row that CheckM2 or GTDB-Tk wrote themselves for
+    the sample (a later s16 or s17 on the consensus) is kept. Each of these steps is skipped when done, so a
+    resubmitted s17b completes what is missing. Records: bin_consensus/<sample>/ (selection.json, draft.fasta,
+    reads.names, info.json, checkm2/) and bin_consensus/summary.tsv (every sample's decision); polishing results in
+    polish/<sample>/ as s12b's, and the sample's row of polish/summary.tsv.
+    """
+    if not cfg.get("bin_consensus", True):
+        return None
+    name = "s17b_bin_consensus"
+    threads = int(cfg.get("polish_threads", 16))
+    env = cfg.get("conda_env_snv", "snv")
+    depth = int(cfg.get("polish_depth", POLISH_DEFAULT_DEPTH))
+    device = str(cfg.get("polish_device", "cpu"))
+    max_change = float(cfg.get("polish_max_length_change", 0.001))
+    rounds = int(cfg["bin_consensus_polish_rounds"])
+    min_c = float(cfg["consensus_min_completeness"])
+    max_k = float(cfg["min_search_flye_max_contamination"])
+    model_name = Path(str(cfg["basecall_model"])).name
+    models_dir = str(cfg.get("polish_models_dir") or Path(str(cfg["basecall_model"])).parent)
+    gpu = device.startswith("cuda")
+    problems = []
+    for engine_src in (POLISH_ENGINE, BIN_CONSENSUS_ENGINE):
+        if not engine_src.is_file():
+            problems.append(f"{engine_src} is missing (it ships next to generate_pipeline.py)")
+    if not 10 <= depth <= 1000:
+        problems.append("polish_depth must be between 10 and 1000")
+    if device != "cpu" and not gpu:
+        problems.append(f"polish_device must be cpu or cuda:... (got {device!r})")
+    if not 0 < max_change < 0.1:
+        problems.append("polish_max_length_change must be in (0, 0.1)")
+    if threads < 1:
+        problems.append("polish_threads must be >= 1")
+    if problems:
+        raise SystemExit("pipeline_config.yaml (s17b_bin_consensus): " + "; ".join(problems))
+    engine = layout.submit_dir / "_polish_tools.py"
+    bc_py = layout.submit_dir / "_bin_consensus.py"
+    for src, dst in ((POLISH_ENGINE, engine), (BIN_CONSENSUS_ENGINE, bc_py)):
+        shutil.copyfile(src, dst)
+        dst.chmod(dst.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    checkm2_env, mapping_env = cfg["conda_env_checkm2"], cfg["conda_env_mapping"]
+    db = cfg.get("checkm2_db", "") or ""
+    ck_tmp = cfg.get("checkm2_tmpdir", "") or ""
+    gtdbtk_out = f"{layout.gtdbtk}/output"
+    checkm2_report = f"{layout.checkm2}/output/quality_report.tsv"
+    expected = f"{layout.reports}/expected_taxonomy.tsv"
+    pol = layout.root / "polish"
+    bcd = layout.root / "bin_consensus"
+
+    body = sge_header(
+        name, layout.stdout_dir, cfg["sge_h_rt_gpu"] if gpu else cfg["sge_h_rt_cpu"],
+        cfg.get("sge_h_vmem_polish", "6G"), threads, cfg["email"],
+        gpu=gpu, gpumem=cfg.get("sge_gpumem", "20G"), hold_jid=hold,
+    )
+    body += conda_block(env) + "\n\n"
+    if gpu:
+        body += cuda_block(cfg) + "\n\n"
+    body += log_setup(name, layout) + "\n\n"
+    body += textwrap.dedent(
+        f"""
+        export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+        set +e
+        set -o pipefail
+        POLISH_DIR={pol}
+        PT={engine}
+        BC={bc_py}
+        BC_DIR={bcd}
+        DORADO={cfg['dorado_binary']}
+        MODELS={models_dir}
+        mkdir -p "$BC_DIR" "$POLISH_DIR"
+        # What a bin needs before it can be installed; a sample without a qualifying bin needs none of it.
+        TOOLS_WHY=""
+        python3 -c "import mappy, pysam" 2>/dev/null \\
+            || TOOLS_WHY="the '{env}' conda env lacks mappy/pysam (needs python>=3.9, mappy, pysam, numpy, scipy, minimap2, samtools, bcftools)"
+        for tool in minimap2 samtools; do
+            command -v "$tool" >/dev/null 2>&1 || TOOLS_WHY="$tool not found in the '{env}' env"
+        done
+        [ -x "$DORADO" ] || TOOLS_WHY="dorado not found at $DORADO (dorado_binary)"
+        DORADO_VERSION=$("$DORADO" --version 2>&1 | tail -1)
+        log_event OK "a sample without a consensus gets the only bin of the samplesheet's species (of its genus when none is named) with CheckM2 >= {min_c:g} % completeness and <= {max_k:g} % contamination, polished in {rounds} pass{'es' if rounds > 1 else ''} at {depth}x (dorado $DORADO_VERSION on {device}). See README, A bin as the consensus (s17b_bin_consensus)"
+        passes_text() {{ [ "$1" = 1 ] && echo "1 pass" || echo "$1 passes"; }}
+        bc_fail() {{  # <sample> <message>: a WARN, a per-sample failure and the record
+            log_event WARN "$1: $2"
+            STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+            python3 "$BC" record --summary "$BC_DIR/summary.tsv" --sample "$1" --decision failed \\
+                --selection "$BC_DIR/$1/selection.json" --detail "$2" > /dev/null 2>&1
+        }}
+
+        """
+    )
+    body += polish_sample_fn(depth, threads, model_name, device, max_change)
+    body += "\n" + polish_model_fn(model_name, name, "sample", "no bin installed",
+                                   "$POLISH_DIR/polish_model_download.log")
+    ck_db = f'export CHECKM2DB="{db}"\n' if db else ""
+    body += textwrap.dedent(
+        f"""
+        # CheckM2 as s17_checkm2 runs it, in its env, on a folder that holds the one genome
+        run_checkm2() {{  # <input folder> <output folder>
+            (
+                OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 mamba activate {checkm2_env} > /dev/null 2>&1 || exit 127
+                {ck_db.strip()}
+                CK_TMP="{ck_tmp}"
+                [ -n "$CK_TMP" ] || CK_TMP="/tmp/checkm2.$$"
+                mkdir -p "$CK_TMP" 2>/dev/null && export TMPDIR="$CK_TMP"
+                checkm2 predict --threads {threads} --input "$1" --output-directory "$2" --force --extension fasta
+                rc=$?
+                rm -rf "$CK_TMP" 2>/dev/null
+                exit $rc
+            )
+        }}
+
+        """
+    )
+    body += ("# s13's mapping of one sample (map_reads_block), in s13's env\n"
+             "map_consensus() {  # <sample>\n"
+             "    local S=\"$1\"\n"
+             "    (\n"
+             f"        OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 mamba activate {mapping_env} > /dev/null 2>&1 || exit 127\n"
+             + textwrap.indent(map_reads_block(layout, threads, "$S").strip("\n"), "        ") + "\n"
+             "    )\n"
+             "}\n\n")
+    body += textwrap.dedent(
+        f"""
+        # After the install, each step only when it is missing: s13's mapping, the bin's GTDB-Tk row under the
+        # sample's name, CheckM2 of the installed genome, the sample's row of polish/summary.tsv.
+        bc_finish() {{  # <sample> <bin>
+            local S="$1" BIN="$2" D="$BC_DIR/$1" CONS={layout.consensus}/"$1".fasta row c k
+            if [ ! -f {layout.mapping}/"$S"/.mapping_done ] || [ ! -s {layout.mapping}/"$S"/flagstat.txt ]; then
+                map_consensus "$S"
+                if [ ! -f {layout.mapping}/"$S"/.mapping_done ]; then
+                    log_event WARN "$S: the reads were not mapped to the installed consensus (see above)"
+                    STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+                fi
+            fi
+            if [ -f {layout.mapping}/"$S"/flagstat.txt ]; then
+                python3 "$BC" update-info --info "$D/info.json" --summary "$BC_DIR/summary.tsv" \\
+                    --mapping "$(head -1 {layout.mapping}/"$S"/flagstat.txt | cut -d' ' -f1) records, $(grep -m1 ' mapped (' {layout.mapping}/"$S"/flagstat.txt | cut -d' ' -f1) mapped" > /dev/null 2>&1
+            fi
+            if row=$(python3 "$BC" gtdbtk-row --gtdbtk-dir {gtdbtk_out} --bin "$BIN" --name "$S" 2>&1); then
+                log_event OK "$S: $(printf '%s' "$row" | cut -f4-)"
+            else
+                log_event WARN "$S: the GTDB-Tk row of $BIN was not carried over: $(printf '%s' "$row" | tail -n 1 | cut -c1-300)"
+                STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+            fi
+            if [ ! -s {checkm2_report} ]; then
+                log_event WARN "$S: {checkm2_report} is missing, so CheckM2 of the installed consensus was not added (run s17_checkm2, then s17b again)"
+                STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+            elif awk -F'\\t' -v s="$S" '$1 == s {{ f = 1 }} END {{ exit !f }}' {checkm2_report}; then
+                log_event SKIP "$S: CheckM2 row present in {checkm2_report}"
+            else
+                rm -rf "$D/checkm2" "$D/checkm2_input" && mkdir -p "$D/checkm2_input"
+                ln -sf "$CONS" "$D/checkm2_input/$S.fasta"
+                run_checkm2 "$D/checkm2_input" "$D/checkm2" > "$D/checkm2.log" 2>&1
+                if [ $? -eq 0 ] && row=$(python3 "$BC" checkm2-row --report "$D/checkm2/quality_report.tsv" --name "$S" --into {checkm2_report} 2>&1); then
+                    c=$(printf '%s' "$row" | cut -f2); k=$(printf '%s' "$row" | cut -f3)
+                    python3 "$BC" update-info --info "$D/info.json" --summary "$BC_DIR/summary.tsv" \\
+                        --checkm2-completeness "$c" --checkm2-contamination "$k" > /dev/null 2>&1
+                    log_event OK "$S: CheckM2 of the installed consensus: $c % complete, $k % contamination (row added to {checkm2_report})"
+                else
+                    log_event WARN "$S: CheckM2 of the installed consensus failed: $(tail -n 3 "$D/checkm2.log" 2>/dev/null | tr '\\n' ' ' | cut -c1-300)"
+                    STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+                fi
+            fi
+            if [ -s "$POLISH_DIR/$S/info.json" ]; then
+                python3 "$BC" polish-row --summary "$POLISH_DIR/summary.tsv" --sample "$S" \\
+                    --passes "$(python3 "$BC" field --json "$POLISH_DIR/$S/info.json" --key rounds)" \\
+                    --detail "$BIN installed as the consensus by {name}: $(python3 "$PT" describe --info "$POLISH_DIR/$S/info.json")" > /dev/null 2>&1
+            fi
+        }}
+
+        # One sample: decide, and install the bin when exactly one qualifies (README "A bin as the consensus (s17b_bin_consensus)")
+        bc_sample() {{  # <sample>
+            local S="$1" D="$BC_DIR/$1" CONS={layout.consensus}/"$1".fasta READS={layout.fastq_filtered}/"$1".fastq
+            local sel dec bin binpath detail t_s
+            if [ -s "$CONS" ] && [ -s "$D/info.json" ] && python3 "$BC" is-installed --info "$D/info.json" --consensus "$CONS"; then
+                bin=$(python3 "$BC" field --json "$D/info.json" --key bin)
+                log_event SKIP "$S (its consensus is $bin, installed by {name} before; completing what is missing)"
+                bc_finish "$S" "$bin"
+                return 0
+            fi
+            if [ -s "$CONS" ]; then
+                python3 "$BC" record --summary "$BC_DIR/summary.tsv" --sample "$S" --decision has_consensus \\
+                    --detail "consensus from s12" > /dev/null
+                return 0
+            fi
+            mkdir -p "$D"
+            if ! sel=$(python3 "$BC" select --sample "$S" --bins-dir {layout.bins}/"$S" --gtdbtk-dir {gtdbtk_out} \\
+                    --checkm2 {checkm2_report} --expected {expected} --consensus "$CONS" \\
+                    --min-completeness {min_c:g} --max-contamination {max_k:g} --out "$D/selection.json" 2> "$D/select.log"); then
+                bc_fail "$S" "the bin selection failed: $(tail -n 1 "$D/select.log" | cut -c1-300)"
+                return 0
+            fi
+            dec=$(printf '%s' "$sel" | cut -f1); bin=$(printf '%s' "$sel" | cut -f2); detail=$(printf '%s' "$sel" | cut -f3-)
+            case "$dec" in
+                none)
+                    log_event SKIP "$S: no consensus, and no bin installed instead: $detail"
+                    python3 "$BC" record --summary "$BC_DIR/summary.tsv" --sample "$S" --decision none --selection "$D/selection.json" > /dev/null
+                    return 0 ;;
+                ambiguous)
+                    log_event WARN "$S: no consensus, and no bin installed instead, because more than one qualifies: $detail"
+                    python3 "$BC" record --summary "$BC_DIR/summary.tsv" --sample "$S" --decision ambiguous --selection "$D/selection.json" > /dev/null
+                    return 0 ;;
+                promote) ;;
+                *) bc_fail "$S" "unexpected decision from the bin selection: $(printf '%s' "$sel" | cut -c1-200)"; return 0 ;;
+            esac
+            if [ -n "$TOOLS_WHY" ]; then bc_fail "$S" "$bin qualifies, but $TOOLS_WHY; not installed"; return 0; fi
+            if [ ! -s "$READS" ]; then bc_fail "$S" "$bin qualifies, but $READS is missing; not installed"; return 0; fi
+            binpath=$(python3 "$BC" field --json "$D/selection.json" --key bin_path)
+            if ! python3 "$BC" draft --bin "$binpath" --assembly-info {layout.meta_flye}/"$S"/assembly_info.txt \\
+                    --out "$D/draft.fasta" > "$D/draft.json" 2> "$D/draft.log"; then
+                bc_fail "$S" "the draft of $bin could not be written: $(tail -n 1 "$D/draft.log" | cut -c1-300)"; return 0
+            fi
+            # the bin's reads: the filtered reads whose primary alignment (minimap2 -ax map-ont, as s13) is on the draft
+            minimap2 -ax map-ont -t {threads} "$D/draft.fasta" "$READS" 2> "$D/reads_minimap2.log" \\
+                | samtools view -F 0x904 - | cut -f1 | LC_ALL=C sort -u > "$D/reads.names"
+            if [ $? -ne 0 ] || [ ! -s "$D/reads.names" ]; then
+                bc_fail "$S" "no reads of $bin found (minimap2: $(tail -n 1 "$D/reads_minimap2.log" | cut -c1-200))"; return 0
+            fi
+            if ! python3 "$BC" select-reads --fastq "$READS" --names "$D/reads.names" --out "$D/reads.fastq" \\
+                    --json "$D/reads.json" > /dev/null 2> "$D/reads.log"; then
+                bc_fail "$S" "the reads of $bin could not be extracted: $(tail -n 1 "$D/reads.log" | cut -c1-300)"; return 0
+            fi
+            ensure_polish_model
+            t_s=$(date +%s)
+            if ! polish_sample "$S" "$D/draft.fasta" "$D/reads.fastq" {rounds} bin; then
+                rm -f "$D/reads.fastq"
+                bc_fail "$S" "polishing $bin failed, so it was not installed; logs in $POLISH_DIR/$S.tmp: $(tail -n 3 "$POLISH_DIR/$S.tmp/polish.log" 2>/dev/null | tr '\\n' ' ' | cut -c1-300)"
+                return 0
+            fi
+            rm -f "$D/reads.fastq"
+            if ! python3 "$PT" install --info "$POLISH_DIR/$S/info.json" --polished "$POLISH_DIR/$S/polished.fasta" \\
+                    --consensus "$CONS" >> "$POLISH_DIR/$S/polish.log" 2>&1; then
+                bc_fail "$S" "the polished $bin could not be installed as $CONS: $(tail -n 2 "$POLISH_DIR/$S/polish.log" | tr '\\n' ' ' | cut -c1-300)"
+                return 0
+            fi
+            if ! python3 "$BC" record --summary "$BC_DIR/summary.tsv" --sample "$S" --decision installed \\
+                    --selection "$D/selection.json" --polish-info "$POLISH_DIR/$S/info.json" --consensus "$CONS" \\
+                    --reads-json "$D/reads.json" --info "$D/info.json" > "$D/record.log" 2>&1; then
+                log_event WARN "$S: $bin is installed as $CONS, but its record failed: $(tail -n 1 "$D/record.log" | cut -c1-300)"
+                STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+            fi
+            log_event WARN "$S: no consensus (s12), so {name} installed its bin: $detail; polished in $(passes_text {rounds}) ($(python3 "$PT" describe --info "$POLISH_DIR/$S/info.json")) in $(( $(date +%s) - t_s )) s, now $CONS. See README, A bin as the consensus (s17b_bin_consensus)"
+            bc_finish "$S" "$bin"
+        }}
+
+        """
+    )
+    for s in samples:
+        body += f'bc_sample "{s.sample}"\n'
+    body += textwrap.dedent(
+        """
+        if [ -s "$BC_DIR/summary.tsv" ]; then
+            log_event OK "decisions: $(awk -F'\\t' 'NR > 1 { n[$2]++ } END { for (k in n) printf "%s %d; ", k, n[k] }' "$BC_DIR/summary.tsv")results in $BC_DIR/summary.tsv"
+        fi
+        set +o pipefail
+        log_warn_errors_from "$STAGE_LOG"
+        """
+    )
     write_script(layout.submit_dir / f"{name}.sh", body)
     return name
 
@@ -4303,7 +4635,7 @@ def stage_aggregate(cfg: dict, layout: Layout, samples: List[Sample], hold: str)
         f"""
         log_event OK "collecting metrics across stages"
         python3 - <<'PYEOF'
-        import csv, json, re, sys
+        import csv, hashlib, json, re, sys
         from pathlib import Path
 
         ROOT = Path("{layout.root}")
@@ -4506,10 +4838,22 @@ def stage_aggregate(cfg: dict, layout: Layout, samples: List[Sample], hold: str)
                         }}
             return d
 
+        def source_bin(s):
+            \"\"\"The bin that s17b_bin_consensus installed as the sample's consensus, when the consensus is still that
+            genome (bin_consensus/<sample>/info.json, sha256 of consensus/<sample>.fasta), else ''.\"\"\"
+            try:
+                info = json.loads((ROOT / "bin_consensus" / s / "info.json").read_text())
+                h = hashlib.sha256((ROOT / "consensus" / f"{{s}}.fasta").read_bytes()).hexdigest()
+                return info.get("bin", "") if info.get("consensus_sha256") == h else ""
+            except (OSError, ValueError):
+                return ""
+
         def assembly_method(s):
-            \"\"\"'flye' when s11b_consensus_check installed a Flye assembly of all reads as the
-            sample's main assembly (autocycler/<sample>/consensus_assembly.yaml says
-            consensus_assembly_method: flye), else 'autocycler'.\"\"\"
+            \"\"\"'bin' when s17b_bin_consensus installed a bin as the sample's consensus (source_bin); 'flye' when
+            s11b_consensus_check installed a Flye assembly of all reads as the sample's main assembly
+            (autocycler/<sample>/consensus_assembly.yaml says consensus_assembly_method: flye); else 'autocycler'.\"\"\"
+            if source_bin(s):
+                return "bin"
             y = ROOT / "autocycler" / s / "consensus_assembly.yaml"
             try:
                 for line in y.read_text(errors="ignore").splitlines():
@@ -4614,7 +4958,7 @@ def stage_aggregate(cfg: dict, layout: Layout, samples: List[Sample], hold: str)
             # clusters are those of Autocycler's consensus it replaced.
             contigs_sorted = fasta_per_contig(cons)
             method = assembly_method(s)
-            has_plassembler_plasmid = plass_clust.get(s, 0) > 0 and method != "flye"
+            has_plassembler_plasmid = plass_clust.get(s, 0) > 0 and method not in ("flye", "bin")
             if contigs_sorted:
                 chrom_name, chrom_len = contigs_sorted[0]
             else:
@@ -4694,6 +5038,7 @@ def stage_aggregate(cfg: dict, layout: Layout, samples: List[Sample], hold: str)
                 "ncRNA": feats.get("ncRNA", 0),
                 "CRISPR": feats.get("CRISPR", 0),
                 "assembly_method": method,
+                "source_bin": source_bin(s),
             }}
             rows.append(base)
 
@@ -4748,7 +5093,7 @@ def stage_aggregate(cfg: dict, layout: Layout, samples: List[Sample], hold: str)
                   "order","family","genus","species","expected_genus",
                   "expected_species","genus_match","species_match",
                   "annotator","cds","tRNA","rRNA","tmRNA","ncRNA","CRISPR",
-                  "assembly_method"]
+                  "assembly_method","source_bin"]
         with OUT.open("w", newline="") as fh:
             w = csv.DictWriter(fh, fieldnames=fields, delimiter="\\t",
                                extrasaction="ignore", lineterminator="\\n")
@@ -5262,6 +5607,11 @@ def main():
                     help="TSV of curated samplesheet metadata for consensuses")
     ap.add_argument("--out-plan", required=True)
     ap.add_argument("--out-missing", required=True)
+    ap.add_argument("--bin-consensus", default="",
+                    help="bin_consensus/summary.tsv of s17b_bin_consensus: bins installed as a sample's consensus "
+                         "are annotated as that consensus, not again as bins")
+    ap.add_argument("--out-excluded", default="",
+                    help="where to list the bins left out for that reason (bin<TAB>sample)")
     args = ap.parse_args()
 
     search = [p for p in args.type_strain_search.split(os.pathsep) if p.strip()]
@@ -5282,10 +5632,25 @@ def main():
     genomes = []
     for f in sorted(Path(args.consensus_dir).glob("*.fasta")):
         genomes.append((f.stem, str(f), "isolate_consensus"))
+    # A bin that s17b_bin_consensus installed as a sample's consensus is annotated as that consensus
+    # (consensus/<sample>.fasta, polished, with the samplesheet's reference proteins), not again as a bin.
+    installed = {}
+    if args.bin_consensus and Path(args.bin_consensus).is_file():
+        with open(args.bin_consensus, newline="") as fh:
+            for r in csv.DictReader(fh, delimiter="\t"):
+                if r.get("decision") == "installed" and r.get("bin"):
+                    installed[r["bin"]] = r.get("sample", "")
     bins_root = Path(args.bins_dir)
+    excluded = []
     if bins_root.exists():
         for f in sorted(bins_root.glob("*/*.fa")):
+            if f.stem in installed:
+                excluded.append((f.stem, installed[f.stem]))
+                continue
             genomes.append((f.stem, str(f), "metagenomic_bin"))
+    if args.out_excluded:
+        with open(args.out_excluded, "w") as fh:
+            fh.write("".join(f"{b}\t{s}\n" for b, s in excluded))
 
     rows, missing = [], []
     for gid, path, kind in genomes:
@@ -5446,7 +5811,8 @@ REPORT_TSVS = ("read_stats.tsv", "report_assembly.tsv", "report_warnings.tsv", "
 STAGE_ORDER = ["submit_all", "s01_basecall", "s01b_merge_bam", "s02_demux", "s02b_demux_bam", "s03_rename",
                "s04_filter", "s05_subsample", "s06_assemble", "s07_organize", "s08_compress", "s09_cluster",
                "s10_trim_resolve", "s11_combine", "s11b_consensus_check", "s12_collect", "s12b_polish",
-               "s13_map_reads", "s14_meta_assemble", "s15_bin", "s16_classify", "s17_checkm2", "s18_annotate",
+               "s13_map_reads", "s14_meta_assemble", "s15_bin", "s16_classify", "s17_checkm2", "s17b_bin_consensus",
+               "s18_annotate",
                "s18b_sv", "s18c_snv", "s18d_minor", "s18e_phava", "s19_aggregate", "s20_report", "s21_mijamp"]
 
 
@@ -5938,6 +6304,33 @@ def reads_section(R, M, rs):
     return section("reads", "Reads", "s03–s05", lead, body), low
 
 
+def bin_consensus_installed(run):
+    """sample -> bin_consensus/<sample>/info.json for every consensus that s17b_bin_consensus installed from a bin and
+    that is still the sample's consensus (sha256 of consensus/<sample>.fasta). README "A bin as the consensus (s17b_bin_consensus)"."""
+    import hashlib
+    import json
+    out = {}
+    d = Path(run) / "bin_consensus"
+    for p in (sorted(d.glob("*/info.json")) if d.is_dir() else []):
+        try:
+            i = json.loads(p.read_text())
+            cons = Path(run) / "consensus" / f"{i['sample']}.fasta"
+            if i.get("consensus_sha256") == hashlib.sha256(cons.read_bytes()).hexdigest():
+                out[i["sample"]] = i
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+    return out
+
+
+def bin_consensus_text(i):
+    """What s17b did, for a title or a note."""
+    return (f"no consensus (s12), so s17b_bin_consensus installed {i.get('bin')}, a bin of the metagenome assembly of "
+            f"all filtered reads (s14, s15): GTDB-Tk {i.get('bin_species') or 'unclassified'}, CheckM2 "
+            f"{fnum(i.get('bin_completeness'))} % complete, {fnum(i.get('bin_contamination'))} % contamination before "
+            f"polishing; polished in {i.get('polish_rounds')} pass{'es' if (i.get('polish_rounds') or 1) != 1 else ''} "
+            f"({i.get('polish_changes')} changes)")
+
+
 def polished_from(R, s, draft_bases):
     """True when consensus/<s>.fasta is the genome that s12b_polish installed (polish/<s>/info.json, by sha256)
     from a draft of draft_bases bp."""
@@ -5958,10 +6351,14 @@ def polished_from(R, s, draft_bases):
 def assembly_section(R, M, ms, markers, contigs, polish_html):
     a = R.args
     rows, tsv_rows, status = [], [], {}
+    bc = bin_consensus_installed(R.run)
     for s in R.samples:
         m, gl, cs = M.get(s, {}), R.info[s]["genome_length"], contigs.get(s)
         x, ci, mk = ms.get(s, {}), cluster_info(R.run, s), markers.get(s)
+        bci = bc.get(s)
         flags = []
+        if bci:
+            flags.append((f"consensus from {bci.get('bin')} (s17b)", "warn"))
         bases = n_ctg = n_circ = longest = None
         if not cs:
             flags.append(("no consensus", "bad"))
@@ -6001,7 +6398,10 @@ def assembly_section(R, M, ms, markers, contigs, polish_html):
                           "\"A run made before the fallback\")", "warn"))
         default = x.get("explicit_min") or x.get("auto_min")
         how = "set" if x.get("explicit_min") else "automatic"
-        if flye:
+        if bci:
+            minimum = Cell("bin (s17b)", title=bin_consensus_text(bci))
+            min_txt = f"bin {bci.get('bin')} installed by s17b (no consensus from s12)"
+        elif flye:
             minimum = Cell("Flye (s11b)",
                            title=f"no cluster minimum was acceptable, so s11b_consensus_check installed a Flye "
                                  f"assembly of all filtered reads; the default minimum {default} ({how}) gave "
@@ -6040,7 +6440,7 @@ def assembly_section(R, M, ms, markers, contigs, polish_html):
                      "frac": frac, "n_ctg": n_ctg, "unitigs": unitigs, "decision": x.get("decision", ""),
                      "chosen": x.get("chosen_min_assemblies", "") + (f" at cutoff {x['chosen_cutoff']}"
                                                                       if x.get("chosen_cutoff") else ""),
-                     "method": "flye" if flye else "autocycler"}
+                     "method": "bin" if bci else ("flye" if flye else "autocycler")}
         pm = num(m.get("prop_mapped"))
         rows.append([s, minimum, asm, N(fbp(bases) if bases else None), N(fnum(100 * frac, 0) if frac else None),
                      N(None if n_ctg is None else f"{n_ctg} ({'?' if n_circ is None else n_circ})"),
@@ -6048,7 +6448,8 @@ def assembly_section(R, M, ms, markers, contigs, polish_html):
                      N(fnum(comp), "bad" if comp is not None and comp < a.min_completeness else ""),
                      N(fnum(cont, 2), "bad" if cont is not None and cont > a.max_contamination else ""),
                      N(fnum(100 * pm, 1) if pm is not None else None), flags_cell(flags)])
-        tsv_rows.append({"sample": s, "cluster_minimum": min_txt, "method": "flye" if flye else "autocycler",
+        tsv_rows.append({"sample": s, "cluster_minimum": min_txt, "method": status[s]["method"],
+                         "source_bin": bci.get("bin", "") if bci else "",
                          "assemblies_done": mk["done"] if mk else "",
                          "assemblies_total": mk["total"] if mk else "", "assemblies_failed": fails,
                          "bases": bases, "genome_length": gl,
@@ -6066,6 +6467,7 @@ def assembly_section(R, M, ms, markers, contigs, polish_html):
     n_cl = sum(1 for v in status.values() if v["closed"])
     inst = [s for s in R.samples if status[s]["decision"] == "installed" and status[s]["method"] != "flye"]
     fl = [s for s in R.samples if status[s]["method"] == "flye"]
+    bn = [s for s in R.samples if status[s]["method"] == "bin"]
     lead = (f"{n_c} of {len(R.samples)} main assemblies are complete (CheckM2 ≥ {a.min_completeness:g} %, "
             f"contamination ≤ {a.max_contamination:g} %); {n_cl} of them are closed (every contig circular). ")
     if inst:
@@ -6073,10 +6475,17 @@ def assembly_section(R, M, ms, markers, contigs, polish_html):
     if fl:
         lead += (f"No cluster minimum was acceptable for {escape(names(fl, 30))}, so s11b_consensus_check "
                  "installed a Flye assembly of all their reads. ")
+    if bn:
+        lead += (f"{escape(names(bn, 30))} had no consensus, so s17b_bin_consensus installed "
+                 f"{'its' if len(bn) == 1 else 'their'} bin of the samplesheet's species, polished (bin in the cluster "
+                 "minimum column). ")
     body = table(["sample", "cluster minimum", "assemblies", "size", "% of genome_length", "contigs (circular)",
                   "contig sizes", "CheckM2 %", "contam. %", "reads mapped %", "checks"], rows)
     body += note("Main assembly: the Autocycler consensus (s06–s12), or a Flye assembly of all filtered reads where "
-                 "s11b_consensus_check found no acceptable cluster minimum (Flye in the cluster minimum column). "
+                 "s11b_consensus_check found no acceptable cluster minimum (Flye in the cluster minimum column), or, "
+                 "for a sample with neither, its bin of the samplesheet's species that s17b_bin_consensus polished "
+                 "and installed (bin in the cluster minimum column; hover for the bin, its GTDB-Tk and CheckM2 "
+                 "values before polishing; README \"A bin as the consensus (s17b_bin_consensus)\"). "
                  "Cluster minimum: Autocycler's --min_assemblies "
                  "(auto: a quarter of the assemblies; s11b: a lower minimum chosen by s11b_consensus_check, hover "
                  "for the default's result). Assemblies: finished of attempted (hover for the failed ones). "
@@ -6095,6 +6504,7 @@ def taxonomy_section(R, M):
     for f in sorted((R.run / "gtdbtk" / "output").glob("gtdbtk.*.summary.tsv")):
         for r in read_tsv(f).to_dict("records"):
             gt[r.get("user_genome", "")] = r
+    bc = bin_consensus_installed(R.run)
     rows, result = [], {}
     for s in R.samples:
         m, inf = M.get(s, {}), R.info[s]
@@ -6121,7 +6531,10 @@ def taxonomy_section(R, M):
         result[s] = {"status": st, "observed": lowest, "expected": exp_txt}
         rows.append([s, Cell(exp_txt or "—", "it"), Cell(lowest or "—", "it"),
                      N(f"{ani:.2f} ({af:.2f})" if ani is not None and af is not None else None),
-                     (r.get("classification_method", "") or "—").replace("_", " "), Cell(st, cls)])
+                     Cell((r.get("classification_method", "") or "—").replace("_", " ")
+                          + (f" (of {bc[s].get('bin')} before polishing, s17b)"
+                             if s in bc and "s17b_bin_consensus" in str(r.get("note", "")) else "")),
+                     Cell(st, cls)])
     counts = {}
     for v in result.values():
         counts[v["status"]] = counts.get(v["status"], 0) + 1
@@ -6133,7 +6546,9 @@ def taxonomy_section(R, M):
             f"{escape(s)} is <em>{escape(result[s]['observed'])}</em> (expected <em>{escape(result[s]['expected'])}"
             "</em>)" for s in diff) + "."
     body = table(["sample", "expected (samplesheet)", "GTDB-Tk", "ANI % (AF)", "method", "match"], rows)
-    body += note("GTDB-Tk (s16) on the main assembly against the samplesheet's genus and species; GTDB suffixes "
+    body += note("GTDB-Tk (s16) on the main assembly against the samplesheet's genus and species (for a bin that "
+                 "s17b_bin_consensus installed as the main assembly: the bin's classification, made before polishing); "
+                 "GTDB suffixes "
                  "(_A, _D, …) are ignored. A GTDB name that differs from the samplesheet's can be a renamed or split "
                  "taxon rather than another organism. ANI and alignment fraction to the closest reference genome. "
                  "Classification of every genome: reports/metrics.tsv.")
@@ -6186,8 +6601,20 @@ def annotation_section(R, M, taxo):
     return section("annotation", "Annotation", "s18_annotate", lead, body)
 
 
+def assembled_all_reads(run, s):
+    """True when s14 assembled all of the sample's filtered reads (meta_flye/<sample>/reads.txt names them: there was
+    no consensus when s14 ran), False when it assembled s13's unmapped reads, None for runs made before reads.txt."""
+    p = Path(run) / "meta_flye" / s / "reads.txt"
+    try:
+        first = p.read_text().splitlines()[0].strip()
+    except (OSError, IndexError):
+        return None
+    return first.endswith(f"/fastq_filtered/{s}.fastq")
+
+
 def bins_section(R, M, B):
     notes = {}
+    bc = bin_consensus_installed(R.run)
     p = R.run / "reports" / "consensus_bin_notes.tsv"
     if p.is_file():
         for line in p.read_text(errors="replace").splitlines():
@@ -6204,8 +6631,10 @@ def bins_section(R, M, B):
             continue
         with_bins.append(s)
         n_bins += len(b)
-        # without a main assembly (s12), s14 assembled all filtered reads (README "Samples without a consensus")
-        nomain = s in M and not num(M[s].get("genome_length_bp"))
+        # without a main assembly (s12), s14 assembled all filtered reads (README "Samples without a consensus");
+        # reads.txt says so also when s17b later installed a bin as the consensus
+        allr = assembled_all_reads(R.run, s)
+        nomain = allr if allr is not None else (s in M and not num(M[s].get("genome_length_bp")))
         if nomain:
             no_main.append(s)
         iso_g = genus_key(parse_taxonomy(M.get(s, {}).get("classification", "")).get("g", "")
@@ -6221,17 +6650,24 @@ def bins_section(R, M, B):
             short = bid[len(s) + 1:] if bid.startswith(s + "_") else bid
             txt = (f"{short}: {taxon_label(tax) or 'unclassified'}, {fnum(c)}/{fnum(k)} %, "
                    f"{fbp(r.get('genome_length_bp'))}")
-            if iso_g and genus_key(tax.get("g", "")) == iso_g:
+            if s in bc and bid == bc[s].get("bin"):
+                own.append(txt + ", installed as the consensus (s17b)")
+            elif iso_g and genus_key(tax.get("g", "")) == iso_g:
                 own.append(txt + ((", probably the isolate (s19)" if nomain else ", probably the rest of the isolate (s19)")
                                   if bid in notes.get(s, set()) else ""))
             else:
                 other.append(txt)
         um, pu = num(M.get(s, {}).get("unmapped_reads")), num(M.get(s, {}).get("prop_unmapped"))
-        reads_cell = (f"all {fint(num(M[s].get('filtered_reads')))} (no main assembly)" if nomain
+        reads_cell = ((f"all {fint(num(M[s].get('filtered_reads')))} (no main assembly"
+                       + (" when s14 ran; bin installed by s17b)" if s in bc else ")")) if nomain
                       else fint(um) + (f" ({100 * pu:.1f} %)" if pu is not None else ""))
         rows.append([s, N(reads_cell), N(len(b)),
                      Cell("; ".join(own) or "—", "warn" if notes.get(s) else ""), Cell("; ".join(other) or "—")])
-    nm_txt = (f" (all reads of {escape(names(no_main, 30))}, which {'has' if len(no_main) == 1 else 'have'} none)"
+    nm_now = [x for x in no_main if x not in bc]
+    nm_then = [x for x in no_main if x in bc]
+    nm_txt = (" (all reads of " + "; ".join(
+        p for p in ((f"{escape(names(nm_now, 30))}, which {'has' if len(nm_now) == 1 else 'have'} none" if nm_now else ""),
+                    (f"{escape(names(nm_then, 30))}, which had none when s14 ran" if nm_then else "")) if p) + ")"
               if no_main else "")
     lead = (f"{plural(n_bins, 'bin')} in {plural(len(with_bins), 'sample')}, from the reads that did not map to the "
             f"main assembly{nm_txt}: {hq} high-quality (≥ 90 % complete, ≤ 5 % contamination), {mq} medium-quality "
@@ -6246,6 +6682,10 @@ def bins_section(R, M, B):
     if nmn:
         lead += (f"In {escape(names(nmn, 30))}, without a main assembly, bins of the samplesheet's genus are probably "
                  "the isolate (s19, amber). ")
+    inst = [x for x in R.samples if x in bc]
+    if inst:
+        lead += (f"In {escape(names(inst, 30))}, without a main assembly, the bin of the samplesheet's species was "
+                 "polished and installed as the main assembly (s17b). ")
     if none:
         lead += f"No bin: {escape(names(none, 40))}."
     body = table(["sample", "unmapped reads", "bins", "isolate's genus", "other organisms"], rows)
@@ -6822,15 +7262,22 @@ def polish_section(R, d):
             changes.append(c)
     summ = R.read_tsv(d / "summary.tsv")
     done = summ.to_dict("records") if not summ.empty and "result" in summ.columns else []
-    skipped = sum(1 for r in done if r["result"] == "skipped")
+    # skipped: an Autocycler consensus (polish_enabled false), or no consensus at all (s12 made none)
+    nocons = [r["sample"] for r in done if r["result"] == "skipped" and str(r.get("assembly_method")) == "none"]
+    skipped = sum(1 for r in done if r["result"] == "skipped" and str(r.get("assembly_method")) != "none")
     unpolished = [f"{r['sample']} ({r['detail']})" for r in done if r["result"] in ("failed", "not_replaced")]
+    bins = sorted(json.loads(i.read_text()).get("sample", "") for i in d.glob("*/info.json")
+                  if json.loads(i.read_text()).get("assembly_method") == "bin")
     tail = ((f" {R.plural(skipped, 'sample')} with an Autocycler consensus not polished (polish_enabled is false)."
              if skipped else "")
+            + (f" No consensus to polish: {R.esc(R.names(nocons))}." if nocons else "")
             + (f" Not polished: {R.esc('; '.join(unpolished))} (see pipeline.log)." if unpolished else ""))
-    head = '<h3>Consensus polishing <span class="stage">s12b_polish</span></h3>'
+    head = ('<h3>Consensus polishing <span class="stage">s12b_polish' + (", s17b_bin_consensus" if bins else "")
+            + '</span></h3>')
     if not rows:
         if done:
-            why = (": none came from Flye, and polish_enabled is false" if skipped == len(done) else "")
+            why = (": none came from Flye, and polish_enabled is false" if skipped + len(nocons) == len(done) and skipped
+                   else "")
             return f'{head}<p class="lead">No consensus genome was polished{why}.{tail}</p>', ""
         return "", f"Polishing: s12b_polish wrote no info.json in {R.esc(str(d))} (see pipeline.log)."
     link = ""
@@ -6841,6 +7288,8 @@ def polish_section(R, d):
             f"{R.plural(len(rows), 'sample')} polished with dorado polish --bacteria"
             + (f", {multi} of them in more than one pass" if multi else "")
             + f"; {R.plural(n_ch, 'change')} in total."
+            + (f" {R.esc(R.names(bins))}: a bin that s17b_bin_consensus installed as the consensus of a sample without one."
+               if bins else "")
             + (f" Made from an earlier consensus than the current one (outdated): {R.esc(R.names(outdated))}."
                if outdated else "") + tail + "</p>"
             + R.table(["sample", "depth (target / used)", "reads used", "changes", "passes", "by kind",
@@ -7513,10 +7962,11 @@ def write_annotation_env_check(cfg: dict, layout: Layout) -> Path:
 
 
 def needs_polish_model(cfg: dict) -> bool:
-    """True when s12b_polish or s18c_snv will run dorado polish."""
+    """True when s12b_polish, s17b_bin_consensus or s18c_snv will run dorado polish."""
     snv_dorado = (bool(cfg.get("snv_enabled", False))
                   and str(cfg.get("snv_caller", SNV_DEFAULT_CALLER)) in ("DP", "INT", "UNI"))
-    return bool(cfg.get("polish_enabled", False)) or bool(cfg.get("polish_flye", True)) or snv_dorado
+    return (bool(cfg.get("polish_enabled", False)) or bool(cfg.get("polish_flye", True)) or snv_dorado
+            or bool(cfg.get("bin_consensus", True)))
 
 
 def write_polish_model_check(cfg: dict, layout: Layout) -> Optional[Path]:
@@ -7805,10 +8255,13 @@ def main() -> None:
     # and neither needs the other, so they fan out in parallel off s15_bin.
     n16 = stage_classify(cfg, layout, samples, hold=n15)
     n17 = stage_checkm2(cfg, layout, hold=n15)
+    # A sample without a consensus gets its bin of the samplesheet's species as the consensus (s17b), which needs
+    # the bins' GTDB-Tk and CheckM2 rows; everything from annotation on then treats it as a consensus.
+    n17b = stage_bin_consensus(cfg, layout, samples, hold=f"{n16},{n17}")
     # Annotation now genuinely depends on classification: GTDB-Tk's assignment
     # picks BOTH the annotator (Bacteria->Bakta, Archaea->Prokka) and the
     # RefSeq type-strain proteome passed to --proteins.
-    n18 = stage_annotate(cfg, layout, samples, hold=n16)
+    n18 = stage_annotate(cfg, layout, samples, hold=f"{n16},{n17b}" if n17b else n16)
     # Structural heterogeneity needs the s13 read mappings and the annotation
     # (for genes in variable segments); s19/s20 wait for it so the report has it.
     n18b = stage_sv(cfg, layout, samples, hold=f"{n13},{n18}")
@@ -7836,7 +8289,9 @@ def main() -> None:
         n06_list,
         [n07], [n08], [n09], [n10], [n11], [n11b], [n12],
     ] + ([[n12b]] if n12b else []) + [
-        [n13], [n14], [n15], [n16], [n17], [n18], [n18b],
+        [n13], [n14], [n15], [n16], [n17],
+    ] + ([[n17b]] if n17b else []) + [
+        [n18], [n18b],
     ] + [[n] for n in (n18c, n18d, n18e) if n] + [
         [n19], [n20], [n21],
     ]

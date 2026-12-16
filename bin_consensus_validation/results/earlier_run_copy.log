@@ -1,0 +1,13 @@
+/ebio/abt3/jmarsh/.bash_profile: line 12: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+/ebio/abt3/jmarsh/.bash_profile: line 13: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+START 2026-12-16T12:18:27Z node702 tree generate_pipeline.py b79aea3b5a3f6253 README.md 54fb578d9b48d285
+config: 2 lines changed:
+< conda_env_prokka: prokka_archaea
+> conda_env_prokka: /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/prokka_archaea
+< gtdbtk_data_path: ""            # leave empty to use the conda env's GTDBTK_DATA_PATH
+> gtdbtk_data_path: /ebio/abt3_scratch/jmarsh/gtdb/db_232            # leave empty to use the conda env's GTDBTK_DATA_PATH
+copy: run 6966 folders, 22036 files, 268 links; copy 6966 folders, 21855 files, 449 links (181 into the run, in: autocycler bams basecalled fastq fastq_filtered fastq_raw ); 0 copy errors; 138 s
+README block 1 rc=0: G0385_i1|G0385_i1|
+moved aside in before_no_consensus_20261216132049: ./bins ./bins/G0385_i1 ./checkm2 ./checkm2/input ./checkm2/output ./meta_flye ./meta_flye/G0385_i1 ./sv ./sv/.complete ./sv/BW29427 ./sv/G0075_i4 ./sv/G0115_i2 ./sv/G0174_i2 ./sv/G0220_i2 ./sv/G0315_i1 ./sv/G0317_i1 ./sv/G0354_i4 ./sv/G0361_i1 ./sv/G0391_i2 ./sv/G0393_i1 ./sv/G0416_i3 ./sv/LL_i39 ./sv/NEB_stable ./sv/SCARAB_Clean_Genome ./sv/SCV2_C04 ./sv/SCV2_C15 ./sv/SURE2 ./sv/T150_i1 ./sv/V221_i4 ./sv/V269_i2 ./sv/events.tsv ./sv/null_loci.tsv ./sv/sample_summary.tsv ./sv/samples.tsv ./sv/summary.json ./sv/sv_genotype.log 
+regenerated with b79aea3b5a3f6253 rc=0; s17b script: /ebio/abt3_scratch/jmarsh/software/science/recluster/bcrel/e2e/run/submit_scripts/s17b_bin_consensus.sh
+END 2026-12-16T12:20:49Z

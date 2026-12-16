@@ -31,6 +31,8 @@ genomes are left as they are, because polishing did not improve them in validati
   "Minority variants within samples")
 - `min_search.py` — consensus checks and the automatic choice of Autocycler's cluster
   minimum, run by `s11b_consensus_check` (see "Consensus checks and the cluster minimum")
+- `bin_consensus.py` — choice of a bin, draft, read selection and records for
+  `s17b_bin_consensus` (see "A bin as the consensus")
 - `min_search_validation/` — scripts, rules and result tables of the evaluation and tests
   of `s11b_consensus_check` (see "Consensus checks and the cluster minimum")
 - `snv_validation/` — scripts, pre-specified decision rules and result tables of
@@ -41,6 +43,8 @@ genomes are left as they are, because polishing did not improve them in validati
   CPU and of the activation prefix (see "Demux resources and conda activation")
 - `gpu_host_validation/` — scripts, rule and results of the validation of the GPU-host
   exclusion for basecalling (see "GPU hosts for basecalling")
+- `bin_consensus_validation/` — tests, scripts and results of the validation of
+  `s17b_bin_consensus` (see "A bin as the consensus")
 
 ## One-shot install (all environments)
 
@@ -656,7 +660,9 @@ same reads for the contig depths (`meta_flye/<sample>/reads.txt` holds the reads
 classified, assessed and annotated like all others (s16 to s18). `s19_aggregate` logs a `WARN` naming the sample's
 bins of the samplesheet's genus, which are probably the isolate (`reports/consensus_bin_notes.tsv`), and the
 report's bins table shows "all N (no main assembly)" for its reads. Before, such a sample got neither a
-meta-assembly nor bins (s14: "no unmapped reads"), as nothing had been mapped.
+meta-assembly nor bins (s14: "no unmapped reads"), as nothing had been mapped. When exactly one of its bins is the
+samplesheet's species with consensus quality, `s17b_bin_consensus` makes it the sample's consensus ("A bin as the
+consensus", below).
 
 In run 20250829_1136, G0385_i1 (samplesheet: *Methanocatella intestini*) had no consensus. Its 231,723 filtered
 reads gave a meta-assembly of 49 contigs (7.08 Mb) and 4 bins: G0385_i1_bin.2 is *M. intestini* (GTDB-Tk), 99.78 %
@@ -684,7 +690,11 @@ A sample without a consensus has `meta_flye/<sample>/.skipped_low_reads` ("no un
 `bins/<sample>/.binning_done` from the earlier version. To assemble and bin it, wait until no stage of the run is
 queued or running, and move both aside together with the run-wide CheckM2 results (`s17_checkm2` assesses all
 genomes again only without `checkm2/output/quality_report.tsv`; `s16_classify` classifies all genomes again by
-itself when a bin has no row). The second line lists the samples concerned:
+itself when a bin has no row). The second line lists the samples concerned. The last two lines list every sample
+without a consensus and, when there is one, move the SV results aside too: `s18b_sv` genotypes all samples together
+and skips a run whose `sv/.complete` exists, so a consensus that `s17b_bin_consensus` installs would be left out. In
+a run made with the version before this one, the samples without a consensus have their bins already; the second
+line selects none of them, and only the SV results are moved aside:
 
 ```bash
 R=<output-dir>
@@ -696,23 +706,102 @@ for S in $SAMPLES; do
   done
 done
 if [ -n "$SAMPLES" ] && [ -e checkm2 ]; then mv checkm2 "$A/"; fi
+NOCONS=$(for f in fastq_filtered/*.fastq; do S=$(basename $f .fastq); if [ ! -s consensus/$S.fasta ]; then echo $S; fi; done); echo $NOCONS
+if [ -n "$NOCONS" ] && [ -e sv ]; then mkdir -p "$A" && mv sv "$A/"; fi
 ```
 
-Then regenerate the scripts with this version of `generate_pipeline.py` and the same arguments, and submit:
+Then regenerate the scripts with this version of `generate_pipeline.py` and the same arguments, and submit, the
+report once more after `s21_mijamp`, which waits for it:
 
 ```bash
-cd $R/submit_scripts && for s in s14_meta_assemble s15_bin s16_classify s17_checkm2 s18_annotate s19_aggregate s20_report; do [ -f $s.sh ] && qsub $s.sh; done
+cd $R/submit_scripts && for s in s14_meta_assemble s15_bin s16_classify s17_checkm2 s17b_bin_consensus s18_annotate s18b_sv s18c_snv s18d_minor s18e_phava s19_aggregate s20_report s21_mijamp; do [ -f $s.sh ] && qsub $s.sh; done
+qsub -hold_jid s21_mijamp s20_report.sh
 ```
 
-Each stage is held (`-hold_jid`) until the stages it needs have finished; s14 and s15 skip the other samples, and
-`s18_annotate` annotates only the new bins.
+Each stage is held (`-hold_jid`) until the stages it needs have finished; s14 and s15 skip the other samples,
+`s18_annotate` annotates only the new bins and genomes, `s18b_sv` genotypes all samples again, and `s18c_snv`,
+`s18d_minor`, `s18e_phava` and `s21_mijamp` add only what is missing (`s18c_snv` leaves its `snv/.complete` unwritten
+while a sample has no consensus, so it runs the new sample's comparisons by itself).
 
-These steps were tested on a copy of run 20250829_1136 (`no_consensus_validation/`). They selected G0385_i1
-only, and s14 to s20 took 71 minutes, mostly GTDB-Tk for all 41 genomes and the annotation of the 4 new bins.
+These steps were tested on a copy of run 20250829_1136 (`bin_consensus_validation/`). The first block selected
+G0385_i1 for both lists. s14 to s17 took 39 minutes, 32 of them GTDB-Tk for 39 genomes. s17b installed the run's
+*M. intestini* bin, `G0385_i1_bin.1` (99.78 % complete, 0.21 % contamination, 3 contigs, 2,063,602 bp), polished in
+2 passes (308 changes; 2,063,597 bp) in 9 minutes, and CheckM2 gave the installed genome the same 99.78 and 0.21 %.
+s18 annotated it with Prokka and the samplesheet's `Mintestini.faa` and left the bin out; s18b took 32 minutes for
+all samples, s18c to s18e at most 6 minutes for G0385_i1, and s21 27 minutes for the 14 samples it was missing for
+(in the test with the copy's linked BAM files read in the run, see `bin_consensus_validation/README.md`). The other
+21 samples kept their consensus, annotation, SV, SNV, minority-variant, PhaVa and MIJAMP results, and every genome
+its GTDB-Tk classification and CheckM2 values; `report_validation/check_report.py` passes all 378 checks on the
+report.
+
+The steps of the previous version (the first block without its last two lines, then s14 to s20) were tested on a
+copy of run 20250829_1136 (`no_consensus_validation/`). They selected G0385_i1 only, and s14 to s20 took 71 minutes, mostly GTDB-Tk for all 41 genomes and the annotation of the 4 new bins.
 Compared with a copy given the same steps with the earlier version, where G0385_i1 got "no unmapped reads" again
 and no bins, every other genome kept its GTDB-Tk classification, its bins and its row of `reports/metrics.tsv`,
 except LL_i39's CheckM2 completeness (99.51 against 99.61 %), which CheckM2 itself gives either way on the same
 input.
+
+### A bin as the consensus (s17b_bin_consensus)
+
+A sample that has no consensus but bins gets one of them as its consensus when exactly one bin qualifies.
+`s17b_bin_consensus` decides once `s16_classify` and `s17_checkm2` have classified and assessed the bins. A bin
+qualifies when GTDB-Tk places it in the samplesheet's genus and, when the samplesheet names a species, in that
+species (GTDB suffixes such as `_A` and case are ignored), and CheckM2 finds it at least
+`consensus_min_completeness` (90 %) complete and at most `min_search_flye_max_contamination` (2 %) contaminated, the
+limits a Flye assembly must meet to become a consensus. For the qualifying bin the stage
+
+1. writes the bin's contigs as the draft, `bin_consensus/<sample>/draft.fasta`, with each contig's length and
+   circularity (from the meta-assembly's `assembly_info.txt`) in its header;
+2. selects the sample's filtered reads whose primary alignment is on the draft (minimap2 `map-ont`, as s13), so that
+   polishing reaches `polish_depth` on the bin itself rather than on all the reads of the culture;
+3. polishes the draft with dorado in `bin_consensus_polish_rounds` (2) passes, as `s12b_polish` polishes a Flye
+   assembly (`polish/<sample>/`, `assembly_method` `bin` in its `info.json`);
+4. installs the polished genome as `consensus/<sample>.fasta` and maps the sample's reads to it as `s13_map_reads`
+   does (`mapping/<sample>/`);
+5. assesses it with CheckM2 and adds its row `<sample>` to `checkm2/output/quality_report.tsv`, and adds the bin's
+   GTDB-Tk row as the sample's, with "classification of <bin> before polishing (s17b_bin_consensus)" before its note;
+6. logs a `WARN` naming the bin, its classification, its CheckM2 values and the passes.
+
+The later stages then treat the genome as the sample's consensus: `s18_annotate` annotates it with the samplesheet's
+reference proteins and leaves the bin out, and s18b to s18e, `s19_aggregate`, the report and `s21_mijamp` use it.
+Nothing is installed when no bin qualifies (`SKIP`, with each bin's reason), when more than one does (`WARN` naming
+them), or when a step fails (`WARN`); the sample then keeps no consensus, as before. `bin_consensus/summary.tsv`
+records each sample's decision (`has_consensus`, `none`, `ambiguous`, `installed` or `failed`) and
+`bin_consensus/<sample>/info.json` the installed bin with its values before polishing. Submitted again, the stage
+skips a sample it has installed and only makes up a missing mapping, CheckM2 row or GTDB-Tk row.
+
+The genome's origin is kept in the results: `reports/metrics.tsv` gives `assembly_method` `bin` and, in its last
+column `source_bin`, the bin; `s19_aggregate` does not split such a genome into chromosome and plasmids. In the
+report, the assembly table shows "bin (s17b)" with the bin, its classification and CheckM2 values before
+polishing, the polishing table the passes, the taxonomy table marks the classification as the bin's, and the bins
+table marks the bin as installed as the consensus. `report_assembly.tsv` gives the method `bin` and the bin.
+
+s17b's `WARN` for an installed bin is expected: it says that the sample's consensus comes from a bin. On a copy of
+run 20250829_1136 (`bin_consensus_validation/`) it read
+
+```
+2026-12-16T13:12:11Z [WARN] s17b_bin_consensus G0385_i1: no consensus (s12), so s17b_bin_consensus installed its bin: G0385_i1_bin.1 (Methanocatella intestini, 99.78 % complete, 0.21 % contamination, 2063602 bp) is the only bin of Methanocatella intestini with >= 90 % completeness and <= 2 % contamination; polished in 2 passes (308 changes (COMPLEX 4, DEL 7, INS 5, MNP 17, SNP 275; dorado LowVQ 17, PASS 291) in 2 passes (191 + 117) from 159,616 reads (100.08x); length 2,063,602 -> 2,063,597 bp) in 445 s, now /ebio/abt3_scratch/jmarsh/software/science/recluster/bcrel/e2e/run/consensus/G0385_i1.fasta. See README, A bin as the consensus (s17b_bin_consensus)
+```
+
+The stages before s17b still log that the sample has no consensus, for example `s16_classify` ("G0385_i1: missing
+consensus (...), excluded from GTDB-Tk"); those `WARN`s are expected too. The reads s17b takes as the bin's include
+reads of the genome's own repeats that Flye put into separate contigs; on that copy, 188,861 reads, 1.06 % more
+than s15's mapping to the whole meta-assembly placed on the bin, all of them included.
+
+A bin's number can change when s14 and s15 run again: Flye numbers its contigs differently from run to run, and s15
+runs MetaBAT2 without a fixed seed. s17b chooses by classification and quality, so the number does not matter; the
+*M. intestini* genome of G0385_i1 was `G0385_i1_bin.2` on one copy of run 20250829_1136 and `G0385_i1_bin.1` (the
+same contigs) on another.
+
+`bin_consensus` and `bin_consensus_polish_rounds` are not in the shipped `pipeline_config.yaml`; add them there to
+change their defaults.
+
+| key | default | meaning |
+|---|---|---|
+| `bin_consensus` | `true` | give a sample without a consensus its one qualifying bin (s17b); with false there is no s17b and `s18_annotate` waits for `s16_classify` alone |
+| `bin_consensus_polish_rounds` | `2` | dorado polish passes for an installed bin (1 to 5) |
+
+For a run made before this version, follow "A run made before this version" above; its steps include s17b.
 
 ### Read length check
 
@@ -1209,11 +1298,12 @@ s01_basecall (GPU; basecall_split_jobs > 1: an array, one GPU job per chunk of p
                                               └─ s14_meta_assemble (Flye --meta on unmapped reads; without a consensus, on all reads)
                                                   └─ s15_bin (MetaBAT2)
                                                       ├─ s16_classify (GTDB-Tk, consensuses + bins)
-                                                      │      └─ s18_annotate (Bakta / Prokka)
-                                                      │             ├─ s18b_sv (needs s13 mapping + s18 annotation)
-                                                      │             ├─ s18c_snv (optional; needs s13 + s18)
-                                                      │             ├─ s18d_minor (optional; needs s13 + s18)
-                                                      │             └─ s18e_phava (optional; needs s13 + s18)
+                                                      │      └─ [s17b_bin_consensus] (bin_consensus; waits on s16 + s17: a sample without a consensus gets its one qualifying bin, polished)
+                                                      │             └─ s18_annotate (Bakta / Prokka; waits on s16 [+ s17b])
+                                                      │                    ├─ s18b_sv (needs s13 mapping + s18 annotation)
+                                                      │                    ├─ s18c_snv (optional; needs s13 + s18)
+                                                      │                    ├─ s18d_minor (optional; needs s13 + s18)
+                                                      │                    └─ s18e_phava (optional; needs s13 + s18)
                                                       └─ s17_checkm2 (consensuses + bins)
                                                                   └─ s19_aggregate (waits on s17 + s18 + s18b [+ s18c + s18d + s18e])
                                                                       └─ s20_report (HTML report)
@@ -1222,7 +1312,8 @@ s01_basecall (GPU; basecall_split_jobs > 1: an array, one GPU job per chunk of p
 GTDB-Tk and CheckM2 both take the raw assemblies and neither needs the other,
 so they run in parallel. Annotation genuinely depends on classification —
 GTDB-Tk's call decides both which annotator runs and which reference proteome
-is passed to `--proteins`.
+is passed to `--proteins`. `s17b_bin_consensus` needs both (a bin's classification
+and quality decide whether it becomes a consensus), so annotation waits for it too.
 
 ## Demux resources and conda activation
 

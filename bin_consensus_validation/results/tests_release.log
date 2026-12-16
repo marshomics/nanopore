@@ -1,0 +1,57 @@
+/ebio/abt3/jmarsh/.bash_profile: line 12: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+/ebio/abt3/jmarsh/.bash_profile: line 13: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+START 2026-12-16T15:03:06Z node601 minimap2=/tmp/global2/jmarsh/code/conda_envs/nanopore/bin/minimap2 python=Python 3.10.14 report_python=Python 3.13.1 system_python3=Python 3.13.5
+tree: generate_pipeline.py 21c2a909348d8763
+tree: bin_consensus.py 2e460d3c5503b870
+tree: report_validation/check_report.py be2e265ed7d87ca0
+tree: README.md ed5db2e4f3fb7a1b
+tree: bin_consensus_validation/checks/test_bin_consensus.py eaff93e9f3aca53f
+tree: bin_consensus_validation/cluster/gen_diff.py ad98ea0553f5dad4
+old tree: generate_pipeline.py f18c253a4743201c
+bin consensus tests rc=0 46 of 46 checks passed
+no consensus stub tests rc=0 21 of 21 checks passed
+cutoff tier rc=0 PASS 34 checks
+flye fallback rc=0 PASS 35 checks
+min_search rc=0 PASS 29 checks
+report unit rc=0 45 of 45 checks passed
+polish passes rc=0 13 of 13 checks passed
+polish generation rc=0 17 of 17 checks passed
+s07 fixtures rc=0 PASS=31 FAIL=0
+generation /ebio/abt3_scratch/jmarsh/software/science/recluster/release/jkgen/cfg/pipeline_config.yaml: rc=0, 8 PASS, 0 FAIL; 
+default: files: old 241, new 243; only old 0, only new 2, differ 7, same 234
+  differs: submit_all.sh (+2 -0 lines)
+  differs: submit_scripts/_report.py (+87 -12 lines)
+  differs: submit_scripts/_report_smallvar.py (+12 -3 lines)
+  differs: submit_scripts/_resolve_annotation_plan.py (+20 -0 lines)
+  differs: submit_scripts/s12b_polish.sh (+176 -24 lines)
+  differs: submit_scripts/s18_annotate.sh (+8 -1 lines)
+  differs: submit_scripts/s19_aggregate.sh (+19 -6 lines)
+  only new: submit_scripts/_bin_consensus.py
+  only new: submit_scripts/s17b_bin_consensus.sh
+off: files: old 241, new 241; only old 0, only new 0, differ 6, same 235
+  differs: submit_scripts/_report.py (+87 -12 lines)
+  differs: submit_scripts/_report_smallvar.py (+12 -3 lines)
+  differs: submit_scripts/_resolve_annotation_plan.py (+20 -0 lines)
+  differs: submit_scripts/s12b_polish.sh (+176 -24 lines)
+  differs: submit_scripts/s18_annotate.sh (+7 -0 lines)
+  differs: submit_scripts/s19_aggregate.sh (+19 -6 lines)
+generation /ebio/abt3_scratch/jmarsh/software/science/recluster/release/cfg_runC.yaml: rc=0, 8 PASS, 0 FAIL; 
+default: files: old 241, new 243; only old 0, only new 2, differ 7, same 234
+  differs: submit_all.sh (+2 -0 lines)
+  differs: submit_scripts/_report.py (+87 -12 lines)
+  differs: submit_scripts/_report_smallvar.py (+12 -3 lines)
+  differs: submit_scripts/_resolve_annotation_plan.py (+20 -0 lines)
+  differs: submit_scripts/s12b_polish.sh (+176 -24 lines)
+  differs: submit_scripts/s18_annotate.sh (+8 -1 lines)
+  differs: submit_scripts/s19_aggregate.sh (+19 -6 lines)
+  only new: submit_scripts/_bin_consensus.py
+  only new: submit_scripts/s17b_bin_consensus.sh
+off: files: old 241, new 241; only old 0, only new 0, differ 6, same 235
+  differs: submit_scripts/_report.py (+87 -12 lines)
+  differs: submit_scripts/_report_smallvar.py (+12 -3 lines)
+  differs: submit_scripts/_resolve_annotation_plan.py (+20 -0 lines)
+  differs: submit_scripts/s12b_polish.sh (+176 -24 lines)
+  differs: submit_scripts/s18_annotate.sh (+7 -0 lines)
+  differs: submit_scripts/s19_aggregate.sh (+19 -6 lines)
+gtdbtk_resume rc=0 6 cases
+END 2026-12-16T15:06:17Z

@@ -30,6 +30,7 @@ Usage: check_report.py --run <run folder> --samplesheet <tsv> [--long-counts <ts
 import argparse
 import csv
 import hashlib
+import json
 import re
 import sys
 from html.parser import HTMLParser
@@ -252,21 +253,38 @@ def main():
         flye = sorted(r["sample"] for r in ms if r.get("decision") == "installed" and r.get("method") == "flye")
         check("assembly", "samples with a Flye assembly installed by s11b", flye,
               sorted(s for s, r in by.items() if r.get("cluster minimum", "") == "Flye (s11b)"))
-    # the method of every main assembly: the yaml s11b wrote next to the consensus it installed
+    # the method of every main assembly: a bin that s17b installed (bin_consensus/<sample>/info.json, while the
+    # consensus is still that genome), else the yaml s11b wrote next to the consensus it installed
     ra = {r["sample"]: r for r in rows(rep / "report_assembly.tsv")}
     meta = {r["sample"]: r for r in rows(run / "reports" / "metrics.tsv")
             if r.get("assembly_type") == "isolate_consensus"}
+    bcm = {}
+    for p in (sorted((run / "bin_consensus").glob("*/info.json")) if (run / "bin_consensus").is_dir() else []):
+        try:
+            i = json.loads(p.read_text())
+            cons = run / "consensus" / f"{i['sample']}.fasta"
+            if cons.is_file() and i.get("consensus_sha256") == hashlib.sha256(cons.read_bytes()).hexdigest():
+                bcm[i["sample"]] = i
+        except (OSError, ValueError, KeyError):
+            pass
     for s in samples:
         y = run / "autocycler" / s / "consensus_assembly.yaml"
-        m = ("flye" if y.is_file() and "consensus_assembly_method: flye" in y.read_text(errors="replace").split("\n")
+        m = ("bin" if s in bcm else
+             "flye" if y.is_file() and "consensus_assembly_method: flye" in y.read_text(errors="replace").split("\n")
              else "autocycler")
-        check("assembly", f"{s}: method in report_assembly.tsv = consensus_assembly.yaml", m, ra.get(s, {}).get("method"))
+        check("assembly", f"{s}: method in report_assembly.tsv = bin_consensus or consensus_assembly.yaml", m,
+              ra.get(s, {}).get("method"))
         if "assembly_method" in meta.get(s, {}):
-            check("assembly", f"{s}: assembly_method in metrics.tsv (s19) = consensus_assembly.yaml", m,
+            check("assembly", f"{s}: assembly_method in metrics.tsv (s19) = bin_consensus or consensus_assembly.yaml", m,
                   meta[s]["assembly_method"])
-            if m == "flye":
-                check("assembly", f"{s}: Flye assembly not split into chromosome and plasmids (s19)", "0",
+            if m in ("flye", "bin"):
+                check("assembly", f"{s}: {m} assembly not split into chromosome and plasmids (s19)", "0",
                       meta[s].get("plasmid_count"))
+        if s in bcm:
+            b = bcm[s].get("bin")
+            check("assembly", f"{s}: source_bin in metrics.tsv (s19) and report_assembly.tsv = bin_consensus info.json",
+                  (b, b), (meta.get(s, {}).get("source_bin"), ra.get(s, {}).get("source_bin")))
+            check("assembly", f"{s}: cluster minimum column names s17b", "bin (s17b)", by.get(s, {}).get("cluster minimum"))
     ad = run / "autocycler" / "assemblies"
     if ad.is_dir():
         names = [p.name for p in ad.iterdir()]
@@ -286,11 +304,19 @@ def main():
         s = r["sample"].strip()
         g = re.search(r"g__([^;]*)", gt.get(s, ""))
         g = re.sub(r"_[A-Z]+$", "", g.group(1)).lower() if g else ""
-        if g and g != r["genus"].strip().lower():
+        # as the report: a classification without the samplesheet's genus differs, an unclassified one ("Unclassified",
+        # no g__) included; a genome without a classification is "not classified", and a sample without an expected
+        # genus has no expectation
+        exp_g = re.sub(r"_[A-Z]+$", "", r["genus"].strip()).lower()
+        if gt.get(s, "").strip() and exp_g and g != exp_g:
             diff.append(s)
     tax = find(P.tables, "taxonomy", "sample") or []
     check("taxonomy", "samples whose GTDB-Tk genus differs from the samplesheet", diff,
           [r["sample"] for r in tax if r.get("match") == "genus differs"])
+    T = {r["sample"]: r for r in tax}
+    for s, i in bcm.items():
+        check("taxonomy", f"{s}: the method cell says the classification is that of {i.get('bin')} (s17b)", True,
+              f"of {i.get('bin')} before polishing, s17b" in T.get(s, {}).get("method", ""))
 
     # bins
     met = rows(run / "reports" / "metrics.tsv")
@@ -300,6 +326,12 @@ def main():
             nb[r["sample"]] = nb.get(r["sample"], 0) + 1
     bt = find(P.tables, "bins", "sample") or []
     check("bins", "bins per sample", {s: n for s, n in nb.items()}, {r["sample"]: int(r["bins"]) for r in bt})
+    BT = {r["sample"]: r for r in bt}
+    for s, i in bcm.items():
+        short = str(i.get("bin", ""))[len(s) + 1:]
+        check("bins", f"{s}: {i.get('bin')} marked as installed as the consensus (s17b)", True,
+              f"{short}:" in BT.get(s, {}).get("isolate's genus", "")
+              and "installed as the consensus (s17b)" in BT.get(s, {}).get("isolate's genus", ""))
 
     # variation
     var = find(P.tables, "variation", "sample")
@@ -341,7 +373,8 @@ def main():
         called = rows(run / "phava" / "invertons_called.tsv")
         if (run / "phava" / "summary.tsv").is_file():
             for s in samples:
-                n = sum(1 for r in called if r["sample"] == s)
+                # a sample that PhaVa did not assess (no phava/<sample>/.done) has no value in the report, not 0
+                n = (sum(1 for r in called if r["sample"] == s) if (run / "phava" / s / ".done").is_file() else None)
                 check("variation", f"{s}: called invertons", n, as_int(V.get(s, {}).get("called invertons")))
 
     # warnings: walk the log backwards; a stage's events count until its START is met
@@ -389,12 +422,16 @@ def main():
         check("polish", "s12b_polish polished no genome: the report says so (polish/summary.tsv)", True,
               "No consensus genome was polished" in html)
     if infos and pt is not None:
-        import json
         T = {r["sample"]: r for r in pt}
         allch = rows(rep / "report_polish_changes.tsv")
         total = 0
         check("polish", "one row per polished sample", sorted(json.loads(i.read_text())["sample"] for i in infos),
               sorted(T))
+        for s, bi in bcm.items():
+            pi = polish_dir / s / "info.json"
+            d = json.loads(pi.read_text()) if pi.is_file() else {}
+            check("polish", f"{s}: polished by s17b in the passes its record names (method bin)",
+                  ("bin", bi.get("polish_rounds")), (d.get("assembly_method"), d.get("rounds")))
         for i in infos:
             d = json.loads(i.read_text())
             s = d["sample"]

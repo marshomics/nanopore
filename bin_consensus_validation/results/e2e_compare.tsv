@@ -1,0 +1,47 @@
+gate	claim	result	detail
+B5	exactly one bin of G0385_i1 is Methanocatella intestini in the GTDB-Tk summaries s17b read	PASS	['G0385_i1_bin.1']
+B5	G0385_i1_bin.1: 3 contigs, 2,063,602 bp	PASS	
+B5	bin_consensus/summary.tsv: G0385_i1 installed with G0385_i1_bin.1	PASS	{'sample': 'G0385_i1', 'decision': 'installed', 'bin': 'G0385_i1_bin.1', 'classification': 'd__Archaea;p__Methanobacteriota;c__Methanobacteria;o__Methanobacteriales;f__Methanobacteriaceae;g__Methanocatella;s__Methanocatella intestini', 'bin_completeness': '99.78', 'bin_contamination': '0.21', 'completeness': '99.78', 'contamination': '0.21', 'passes': '2', 'detail': 'G0385_i1_bin.1 (Methanocatella intestini, 99.78 % complete, 0.21 % contamination, 2063602 bp) is the only bin of Methanocatella intestini with >= 90 % completeness and <= 2 % contamination'}
+B5	bin_consensus/summary.tsv: the other 21 samples has_consensus, nothing else installed	PASS	{'G0385_i1': 'installed'}
+B5	polish/G0385_i1/info.json: 2 passes, method bin, length 2,063,602 -> 2,063,597 bp (0.0002 %), round changes [191, 117]	PASS	
+B5	polishing depth realised 100.08x of 100x (within 10 %)	PASS	
+B5	reads taken as the bin's: 188,861; primary alignments on its contigs in s15's depth.bam: 186,871 (+1.06 %)	FAIL	
+B6	consensus/G0385_i1.fasta sha256 a716452a46a38e72 = installed_sha256 = polished_sha256 of polish/G0385_i1/info.json	PASS	
+B6	mapping/G0385_i1: mapped.bam, mapped.bam.bai, flagstat.txt, unmapped.fastq, .mapping_done	PASS	[]
+B6	mapped.bam's references are the installed genome's contigs	PASS	{'contig_25': 968431, 'contig_26': 472865, 'contig_28': 622301}
+B6	flagstat total = BAM records (254,758)	PASS	
+B6	s17b maps with s13's commands: minimap2 -ax map-ont, samtools sort, index, flagstat, fastq -f 4 (7 lines; thread counts aside: s13 ['20'], s17b ['16'])	PASS	(['minimap2 -ax map-ont -t N', '/ebio/abt3_scratch/jmarsh/software/science/recluster/bcrel/e2e/run/consensus/$S.fasta', '/ebio/abt3_scratch/jmarsh/software/science/recluster/bcrel/e2e/run/fastq_filtered/$S.fastq', '| samtools sort -@ N -o /ebio/abt3_scratch/jmarsh/software/science/recluster/bcrel/e2e/run/mapping/$S/mapped.bam -', 'samtools index /ebio/abt3_scratch/jmarsh/software/science/recluster/bcrel/e2e/run/mapping/$S/mapped.bam', 'samtools flagstat /ebio/abt3_scratch/jmarsh/software/science/recluster/bcrel/e2e/run/mapping/$S/mapped.bam > /ebio/abt3_scratch/jmarsh/software/science/recluster/bcrel/e2e/run/mapping/$S/flagstat.txt', 'samtools fastq -f 4 /ebio/abt3_scratch/jmarsh/software/science/recluster/bcrel/e2e/run/mapping/$S/mapped.bam > /ebio/abt3_scratch/jmarsh/software/science/recluster/bcrel/e2e/run/mapping/$S/unmapped.fastq 2>/dev/null'], ['minimap2 -ax map-ont -t N', '/ebio/abt3_scratch/jmarsh/software/science/recluster/bcrel/e2e/run/consensus/$S.fasta', '/ebio/abt3_scratch/jmarsh/software/science/recluster/bcrel/e2e/run/fastq_filtered/$S.fastq', '| samtools sort -@ N -o /ebio/abt3_scratch/jmarsh/software/science/recluster/bcrel/e2e/run/mapping/$S/mapped.bam -', 'samtools index /ebio/abt3_scratch/jmarsh/software/science/recluster/bcrel/e2e/run/mapping/$S/mapped.bam', 'samtools flagstat /ebio/abt3_scratch/jmarsh/software/science/recluster/bcrel/e2e/run/mapping/$S/mapped.bam > /ebio/abt3_scratch/jmarsh/software/science/recluster/bcrel/e2e/run/mapping/$S/flagstat.txt', 'samtools fastq -f 4 /ebio/abt3_scratch/jmarsh/software/science/recluster/bcrel/e2e/run/mapping/$S/mapped.bam > /ebio/abt3_scratch/jmarsh/software/science/recluster/bcrel/e2e/run/mapping/$S/unmapped.fastq 2>/dev/null'])
+B6	CheckM2 report: header kept, every row of before s17b unchanged, one row added	PASS	['G0385_i1']
+B6	CheckM2 of the installed genome: 99.78 % complete, 0.21 % contamination (bin before polishing: 99.78/0.21)	PASS	
+B6	CheckM2 report unchanged after s17b (final = snapshot after s17b)	PASS	
+B6	GTDB-Tk summaries: every row of before s17b unchanged, one row added	PASS	['G0385_i1']
+B6	G0385_i1's row is G0385_i1_bin.1's (s__Methanocatella intestini) with the provenance note, in gtdbtk.ar53.summary.tsv	PASS	('classification of G0385_i1_bin.1 before polishing (s17b_bin_consensus); classification based on ANI only', 'd__Archaea;p__Methanobacteriota;c__Methanobacteria;o__Methanobacteriales;f__Methanobacteriaceae;g__Methanocatella;s__Methanocatella intestini')
+B6	GTDB-Tk summaries unchanged after s17b (final = snapshot after s17b)	PASS	
+B7	bakta/G0385_i1/ holds the annotation (G0385_i1.gff, G0385_i1.faa, G0385_i1.gbk, G0385_i1.fna)	PASS	
+B7	annotation plan row of G0385_i1: tool prokka, Archaea, proteins Mintestini.31987c3ccf.prokka.faa made from the samplesheet's /ebio/abt3_scratch/<user>/software/refs/Mintestini.faa (1794 proteins there, 1794 in the copy), source samplesheet+reformatted	PASS	
+B7	Prokka's log names the proteins and the kingdom (--proteins /ebio/abt3_scratch/jmarsh/software/science/recluster/bcrel/e2e/run/bakta/proteins_prepared/Mintestini.31987c3ccf.prokka.faa)	PASS	
+B7	G0385_i1_bin.1 is not annotated (no bakta/G0385_i1_bin.1/, not in the plan) and is listed as installed	PASS	
+B7	s18_annotate logged a SKIP for G0385_i1_bin.1	PASS	
+B7	results for G0385_i1 from s18b, s18c, s18d, s18e and s21	PASS	{'s18b_sv': True, 's18c_snv': True, 's18d_minor': True, 's18e_phava': True, 's21_mijamp': True}
+B7	no WARN or FAIL of s18 to s21 about G0385_i1's consensus or mapping	PASS	[]
+B7	MIJAMP data.bed for 22 of 22 samples	PASS	[]
+B8	consensus FASTA of the 21 others = the run's	PASS	[]
+B8	s13 flagstat of the others = the run's	PASS	[]
+B8	GTDB-Tk classification of the 37 genomes of the others = the earlier copy's	PASS	[]
+B8	annotation of the 37 genomes of the others = the run's (every file); new: ['G0385_i1', 'G0385_i1_bin.2']	PASS	[]
+B8	minority-variant and PhaVa results of the others = the run's	PASS	[]
+B8	MIJAMP of the 8 samples the run had finished: kept as they were	PASS	[]
+B8	MIJAMP of the 13 samples processed here and in the earlier copy: same genome and mapped.bam records; data.bed lines on one side only at most 55 (of 2,860,325 or more)	PASS	
+B8	SV events of the others (98) = the run's (every column); G0385_i1: 7 events	PASS	
+B8	SV sample summary of the others = the run's	PASS	
+B8	CheckM2 of the 37 genomes of the others = the earlier copy's, except where two runs on identical input differ (['LL_i39']): differ []	PASS	
+B8	SNV: the 25 comparisons done before were skipped and kept; new: ['self__G0385_i1']	PASS	([], [])
+B8	SNV comparisons.tsv rows of the earlier comparisons unchanged	PASS	
+B10	s17b changed or created 63 entries, all of G0385_i1, its records, the three tables and the logs: ['bin_consensus', 'checkm2', 'consensus', 'gtdbtk', 'mapping', 'pipeline.log', 'polish', 'stdout']	PASS	[]
+B10	polish/summary.tsv: the rows of the others = the run's; G0385_i1: {'sample': 'G0385_i1', 'assembly_method': 'bin', 'passes': '2', 'result': 'polished', 'detail': 'G0385_i1_bin.1 installed as the consensus by s17b_bin_consensus: 308 changes (COMPLEX 4, DEL 7, INS 5, MNP 17, SNP 275; dorado LowVQ 17, PASS 291) in 2 passes (191 + 117) from 159,616 reads (100.08x); length 2,063,602 -> 2,063,597 bp'}	PASS	
+B9	metrics.tsv: last column source_bin; G0385_i1's isolate_consensus row: assembly_method bin, source_bin G0385_i1_bin.1	PASS	
+B9	metrics.tsv: no other row has a source_bin	PASS	[]
+B9	report_assembly.tsv: G0385_i1 {'sample': 'G0385_i1', 'cluster_minimum': 'bin G0385_i1_bin.1 installed by s17b (no consensus from s12)', 'method': 'bin', 'source_bin': 'G0385_i1_bin.1', 'assemblies_done': '28', 'assemblies_total': '32', 'assemblies_failed': 'plassembler 4', 'bases': '2063597', 'genome_length': '2000000', 'fraction_of_genome_length': '1.0318', 'contigs': '3', 'circular_contigs': '0', 'longest_contig': '968431', 'unitigs': '0', 'shared_bp': '', 'completeness': '99.78', 'contamination': '0.21', 'reads_mapped_fraction': '0.8317736832601921', 'complete': 'True', 'closed': 'False', 'checks': 'consensus from G0385_i1_bin.1 (s17b); no lower cluster minimum acceptable (s11b); Flye: not acceptable: contamination 53.24 > 2'}	PASS	
+B9	report.html: 'bin (s17b)' in the assembly table	PASS	
+B9	report.html, bins section, G0385_i1's row: bin.1 marked 'installed as the consensus (s17b)'	PASS	 | all 231,723 (no main assembly when s14 ran; bin installed by s17b) |  | 2 |  | bin.1: Methanocatella intestini, 99.8/0.2 %, 2.06 Mb, installed as the consensus (s17b) |  | bin.2: Escherichia coli, 100.0/0.2 %, 4.77 Mb | 
+B9	report.html: the classification marked as G0385_i1_bin.1's before polishing	PASS	

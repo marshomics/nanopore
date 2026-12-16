@@ -1,0 +1,30 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -N bce2e_compare
+#$ -pe parallel 2
+#$ -l h_vmem=4G,h_rt=4:0:0
+# The claims of the real-data test (e2e_compare.py) and, for the full set, check_report.py on the copy's report; run
+# after the README's second block has finished on the copy (the second s20_report). ONLY=B5+B6+B10 restricts the
+# claims (a look before the later stages have run); SUFFIX names the output folder evidence/e2e$SUFFIX.
+set -u
+BC=/ebio/abt3_scratch/jmarsh/software/science/recluster/bcrel
+NC=/ebio/abt3_scratch/jmarsh/software/science/recluster/ncrel
+PY=/tmp/global2/jmarsh/code/conda_envs/nanopore/bin/python
+ST=/tmp/global2/jmarsh/code/conda_envs/nanopore/bin/samtools
+T=$BC/tree
+O=$BC/evidence/e2e${SUFFIX:-}
+mkdir -p $O
+echo "START $(date -u +%FT%TZ) $(hostname) e2e_compare.py $(sha256sum $T/bin_consensus_validation/cluster/e2e_compare.py | cut -c1-16) check_report.py $(sha256sum $T/report_validation/check_report.py | cut -c1-16) $($ST --version | head -1)"
+$PY $T/bin_consensus_validation/cluster/e2e_compare.py --e2e $BC/e2e --his /ebio/abt3_scratch/<user>/output/20250829_1136 \
+    --r3 $NC/r3/new/run --sample G0385_i1 --species "Methanocatella intestini" --since 2026-12-16T12:20:00Z \
+    --checkm2-repeat $T/no_consensus_validation/results/checkm2_repeat.log --samtools $ST \
+    --only ${ONLY:-all} --out $O/e2e_compare.tsv > $O/e2e_compare.txt 2>&1
+echo "e2e_compare rc=$? $(tail -1 $O/e2e_compare.txt)"
+if [ "${ONLY:-all}" = all ]; then
+    $PY $T/report_validation/check_report.py --run $BC/e2e/run --samplesheet $BC/e2e/samplesheet.tsv > $O/check_report.txt 2>&1
+    echo "check_report rc=$? $(tail -1 $O/check_report.txt)"
+fi
+cp $BC/e2e/regenerated_final.txt $O/
+echo "END $(date -u +%FT%TZ)"

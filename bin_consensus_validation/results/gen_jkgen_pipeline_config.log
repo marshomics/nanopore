@@ -1,0 +1,25 @@
+default: files: old 241, new 243; only old 0, only new 2, differ 7, same 234
+  differs: submit_all.sh (+2 -0 lines)
+  differs: submit_scripts/_report.py (+87 -12 lines)
+  differs: submit_scripts/_report_smallvar.py (+12 -3 lines)
+  differs: submit_scripts/_resolve_annotation_plan.py (+20 -0 lines)
+  differs: submit_scripts/s12b_polish.sh (+176 -24 lines)
+  differs: submit_scripts/s18_annotate.sh (+8 -1 lines)
+  differs: submit_scripts/s19_aggregate.sh (+19 -6 lines)
+  only new: submit_scripts/_bin_consensus.py
+  only new: submit_scripts/s17b_bin_consensus.sh
+PASS  default: the files only the new tree writes are ['submit_scripts/_bin_consensus.py', 'submit_scripts/s17b_bin_consensus.sh']
+PASS  default: the files that differ are exactly the declared ones
+PASS  default: each differing file carries this release's change
+PASS  default: bash -n on the 226 shell scripts of the new tree
+off: files: old 241, new 241; only old 0, only new 0, differ 6, same 235
+  differs: submit_scripts/_report.py (+87 -12 lines)
+  differs: submit_scripts/_report_smallvar.py (+12 -3 lines)
+  differs: submit_scripts/_resolve_annotation_plan.py (+20 -0 lines)
+  differs: submit_scripts/s12b_polish.sh (+176 -24 lines)
+  differs: submit_scripts/s18_annotate.sh (+7 -0 lines)
+  differs: submit_scripts/s19_aggregate.sh (+19 -6 lines)
+PASS  off: the files only the new tree writes are none
+PASS  off: the files that differ are exactly the declared ones
+PASS  off: each differing file carries this release's change
+PASS  off: bash -n on the 225 shell scripts of the new tree

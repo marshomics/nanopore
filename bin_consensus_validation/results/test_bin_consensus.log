@@ -1,0 +1,58 @@
+PASS  select: the one bin of the samplesheet's species with >= 90 % and <= 2 % is promoted (G0385_i1-like)
+PASS  select: exactly 90 % completeness and exactly 2 % contamination qualify
+PASS  select: 89.99 % completeness does not qualify, and the reason says so
+PASS  select: 2.01 % contamination does not qualify, and the reason says so
+PASS  select: another species of the genus does not qualify (species named in the samplesheet)
+PASS  select: with no species in the samplesheet, a bin of its genus qualifies
+PASS  select: another genus does not qualify, and the reason names it
+PASS  select: GTDB suffixes (_A) are ignored in genus and species, as in the report
+PASS  select: two qualifying bins -> ambiguous, both listed, none promoted
+PASS  select: no bins -> none (no bins)
+PASS  select: a bin without a GTDB-Tk row does not qualify
+PASS  select: a bin without a CheckM2 row does not qualify
+PASS  select: a sample that has a consensus is left alone (has_consensus)
+PASS  select: a samplesheet without a genus -> none
+PASS  select: an unclassified bin does not qualify
+{"contigs": 2, "bp": 20, "circular": 1}
+PASS  draft: contig names kept with length= and circular= from assembly_info.txt
+{"contigs": 2, "bp": 20, "circular": 0}
+PASS  draft: without assembly_info.txt every contig is circular=false
+{"names": 2, "reads": 2, "bases": 7}
+PASS  select-reads: the named records are kept whole (headers with their comments)
+{"names": 2, "reads": 1, "bases": 4}
+PASS  select-reads: a listed read missing from the FASTQ is an error
+S	99.8	0.2
+PASS  checkm2-row: the row is added; header and every other row byte-identical
+S	99.9	0.1
+PASS  checkm2-row: a second call replaces the row (no duplicate)
+carried	gtdbtk.ar53.summary.tsv	d__Archaea;p__Methanobacteriota;c__Methanobacteria;o__Methanobacteriales;f__Methanobacteriaceae;g__Methanocatella;s__Methanocatella intestini	GTDB-Tk classification of S_bin.2 (before polishing) carried over to S in gtdbtk.ar53.summary.tsv: d__Archaea;p__Methanobacteriota;c__Methanobacteria;o__Methanobacteriales;f__Methanobacteriaceae;g__Methanocatella;s__Methanocatella intestini
+PASS  gtdbtk-row: the bin's row under the sample's name, with the provenance note, in the bin's summary file
+PASS  gtdbtk-row: the other summary file is untouched
+carried	gtdbtk.ar53.summary.tsv	d__Archaea;p__Methanobacteriota;c__Methanobacteria;o__Methanobacteriales;f__Methanobacteriaceae;g__Methanocatella;s__Methanocatella intestini	GTDB-Tk classification of S_bin.2 (before polishing) carried over to S in gtdbtk.ar53.summary.tsv: d__Archaea;p__Methanobacteriota;c__Methanobacteria;o__Methanobacteriales;f__Methanobacteriaceae;g__Methanocatella;s__Methanocatella intestini
+PASS  gtdbtk-row: a second call leaves one row
+kept	gtdbtk.ar53.summary.tsv	d__Archaea;p__Methanobacteriota;c__Methanobacteria;o__Methanobacteriales;f__Methanobacteriaceae;g__Methanocatella;s__Methanocatella smithii	GTDB-Tk's own row of S kept in gtdbtk.ar53.summary.tsv: d__Archaea;p__Methanobacteriota;c__Methanobacteria;o__Methanobacteriales;f__Methanobacteriaceae;g__Methanocatella;s__Methanocatella smithii
+PASS  gtdbtk-row: a row GTDB-Tk wrote itself for the sample is kept
+promote	R1_bin.2	R1_bin.2 (Methanocatella intestini, 99.78 % complete, 0.21 % contamination, 4000 bp) is the only bin of Methanocatella intestini with >= 90 % completeness and <= 2 % contamination
+R1	installed	R1_bin.2
+PASS  record: info.json names the bin, its classification and CheckM2 values, the passes and the consensus sha256
+PASS  record and update-info: the summary row holds the decision, the bin, both CheckM2 pairs and the passes
+PASS  is-installed: 0 for the installed genome, 1 for another
+PASS  polish-row: the sample's row becomes bin/2/polished; the other row is unchanged
+PASS  generation: s17b_bin_consensus.sh is written, holding on s16_classify and s17_checkm2
+PASS  generation: s18_annotate holds on s16_classify and s17b_bin_consensus
+PASS  generation: submit_all.sh submits s17b after s17_checkm2 and right before s18_annotate
+PASS  generation: _bin_consensus.py ships with the scripts
+PASS  generation: every script passes bash -n
+PASS  generation: with bin_consensus: false there is no s17b script and s18 holds on s16_classify alone
+PASS  stub run: the stage exits 0 and ends with its DONE line
+PASS  stub run: N1 (its bin of the species is 80 % complete) gets no bin, with the reason (SKIP)
+PASS  stub run: A1 (two qualifying bins) gets no bin, with both named (WARN)
+PASS  stub run: P1 (bin.2 qualifies) is not installed while dorado is missing, and the WARN says why
+PASS  stub run: no existing file is changed and no file is created outside bin_consensus/ and the logs
+PASS  stub run: bin_consensus/summary.tsv records every sample's decision
+PASS  stub run: one per-sample failure (P1) and the stage still finishes
+PASS  stub run, second time: same decisions, nothing of the samples changed
+PASS  no-op run (every sample has a consensus): the stage exits 0 and ends with its DONE line
+PASS  no-op run: no existing file is changed and no file is created outside bin_consensus/ and the logs
+PASS  no-op run: both samples are recorded as has_consensus and nothing is installed
+46 of 46 checks passed

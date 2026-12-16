@@ -1,0 +1,381 @@
+report.html: 90,626 bytes, 11 tables, 204 rows (192 body rows)
+PASS  structure: no <img> (no embedded PNG)
+PASS  structure: no external resource
+PASS  structure: every linked file exists
+PASS  structure: report.html under 300 KB
+PASS  reads: G0075_i4: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: G0115_i2: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: G0174_i2: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: G0220_i2: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: G0315_i1: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: G0317_i1: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: G0354_i4: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: G0361_i1: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: G0385_i1: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: G0391_i2: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: G0393_i1: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: G0416_i3: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: LL_i39: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: T150_i1: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: V221_i4: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: V269_i2: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: SCARAB_Clean_Genome: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: SURE2: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: BW29427: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: SCV2_C15: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: SCV2_C04: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: NEB_stable: reads, bases, N50 = s05 subsample.yaml
+PASS  reads: G0075_i4: depth shown = bases / genome_length
+PASS  reads: G0075_i4: long-read depth shown
+PASS  reads: G0115_i2: depth shown = bases / genome_length
+PASS  reads: G0115_i2: long-read depth shown
+PASS  reads: G0174_i2: depth shown = bases / genome_length
+PASS  reads: G0174_i2: long-read depth shown
+PASS  reads: G0220_i2: depth shown = bases / genome_length
+PASS  reads: G0220_i2: long-read depth shown
+PASS  reads: G0315_i1: depth shown = bases / genome_length
+PASS  reads: G0315_i1: long-read depth shown
+PASS  reads: G0317_i1: depth shown = bases / genome_length
+PASS  reads: G0317_i1: long-read depth shown
+PASS  reads: G0354_i4: depth shown = bases / genome_length
+PASS  reads: G0354_i4: long-read depth shown
+PASS  reads: G0361_i1: depth shown = bases / genome_length
+PASS  reads: G0361_i1: long-read depth shown
+PASS  reads: G0385_i1: depth shown = bases / genome_length
+PASS  reads: G0385_i1: long-read depth shown
+PASS  reads: G0391_i2: depth shown = bases / genome_length
+PASS  reads: G0391_i2: long-read depth shown
+PASS  reads: G0393_i1: depth shown = bases / genome_length
+PASS  reads: G0393_i1: long-read depth shown
+PASS  reads: G0416_i3: depth shown = bases / genome_length
+PASS  reads: G0416_i3: long-read depth shown
+PASS  reads: LL_i39: depth shown = bases / genome_length
+PASS  reads: LL_i39: long-read depth shown
+PASS  reads: T150_i1: depth shown = bases / genome_length
+PASS  reads: T150_i1: long-read depth shown
+PASS  reads: V221_i4: depth shown = bases / genome_length
+PASS  reads: V221_i4: long-read depth shown
+PASS  reads: V269_i2: depth shown = bases / genome_length
+PASS  reads: V269_i2: long-read depth shown
+PASS  reads: SCARAB_Clean_Genome: depth shown = bases / genome_length
+PASS  reads: SCARAB_Clean_Genome: long-read depth shown
+PASS  reads: SURE2: depth shown = bases / genome_length
+PASS  reads: SURE2: long-read depth shown
+PASS  reads: BW29427: depth shown = bases / genome_length
+PASS  reads: BW29427: long-read depth shown
+PASS  reads: SCV2_C15: depth shown = bases / genome_length
+PASS  reads: SCV2_C15: long-read depth shown
+PASS  reads: SCV2_C04: depth shown = bases / genome_length
+PASS  reads: SCV2_C04: long-read depth shown
+PASS  reads: NEB_stable: depth shown = bases / genome_length
+PASS  reads: NEB_stable: long-read depth shown
+PASS  assembly: G0075_i4: contigs (circular)
+PASS  assembly: G0075_i4: size 2.03 Mb = 2,034,932 bp
+PASS  assembly: G0075_i4: CheckM2 completeness
+PASS  assembly: G0115_i2: contigs (circular)
+PASS  assembly: G0115_i2: size 45.0 kb = 44,964 bp
+PASS  assembly: G0115_i2: CheckM2 completeness
+PASS  assembly: G0174_i2: contigs (circular)
+PASS  assembly: G0174_i2: size 2.07 Mb = 2,068,421 bp
+PASS  assembly: G0174_i2: CheckM2 completeness
+PASS  assembly: G0220_i2: contigs (circular)
+PASS  assembly: G0220_i2: size 131.1 kb = 131,143 bp
+PASS  assembly: G0220_i2: CheckM2 completeness
+PASS  assembly: G0315_i1: contigs (circular)
+PASS  assembly: G0315_i1: size 1.83 Mb = 1,832,829 bp
+PASS  assembly: G0315_i1: CheckM2 completeness
+PASS  assembly: G0317_i1: contigs (circular)
+PASS  assembly: G0317_i1: size 2.02 Mb = 2,017,268 bp
+PASS  assembly: G0317_i1: CheckM2 completeness
+PASS  assembly: G0354_i4: contigs (circular)
+PASS  assembly: G0354_i4: size 2.00 Mb = 1,996,335 bp
+PASS  assembly: G0354_i4: CheckM2 completeness
+PASS  assembly: G0361_i1: contigs (circular)
+PASS  assembly: G0361_i1: size 1.90 Mb = 1,898,785 bp
+PASS  assembly: G0361_i1: CheckM2 completeness
+PASS  assembly: G0385_i1: contigs (circular)
+PASS  assembly: G0385_i1: size 2.06 Mb = 2,063,597 bp
+PASS  assembly: G0385_i1: CheckM2 completeness
+PASS  assembly: G0391_i2: contigs (circular)
+PASS  assembly: G0391_i2: size 2.08 Mb = 2,083,793 bp
+PASS  assembly: G0391_i2: CheckM2 completeness
+PASS  assembly: G0393_i1: contigs (circular)
+PASS  assembly: G0393_i1: size 2.17 Mb = 2,174,453 bp
+PASS  assembly: G0393_i1: CheckM2 completeness
+PASS  assembly: G0416_i3: contigs (circular)
+PASS  assembly: G0416_i3: size 2.02 Mb = 2,024,051 bp
+PASS  assembly: G0416_i3: CheckM2 completeness
+PASS  assembly: LL_i39: contigs (circular)
+PASS  assembly: LL_i39: size 1.94 Mb = 1,944,496 bp
+PASS  assembly: LL_i39: CheckM2 completeness
+PASS  assembly: T150_i1: contigs (circular)
+PASS  assembly: T150_i1: size 1.98 Mb = 1,983,823 bp
+PASS  assembly: T150_i1: CheckM2 completeness
+PASS  assembly: V221_i4: contigs (circular)
+PASS  assembly: V221_i4: size 1.76 Mb = 1,755,307 bp
+PASS  assembly: V221_i4: CheckM2 completeness
+PASS  assembly: V269_i2: contigs (circular)
+PASS  assembly: V269_i2: size 2.00 Mb = 1,999,810 bp
+PASS  assembly: V269_i2: CheckM2 completeness
+PASS  assembly: SCARAB_Clean_Genome: contigs (circular)
+PASS  assembly: SCARAB_Clean_Genome: size 3.97 Mb = 3,967,191 bp
+PASS  assembly: SCARAB_Clean_Genome: CheckM2 completeness
+PASS  assembly: SURE2: contigs (circular)
+PASS  assembly: SURE2: size 4.78 Mb = 4,779,098 bp
+PASS  assembly: SURE2: CheckM2 completeness
+PASS  assembly: BW29427: contigs (circular)
+PASS  assembly: BW29427: size 4.71 Mb = 4,713,442 bp
+PASS  assembly: BW29427: CheckM2 completeness
+PASS  assembly: SCV2_C15: contigs (circular)
+PASS  assembly: SCV2_C15: size 4.77 Mb = 4,774,009 bp
+PASS  assembly: SCV2_C15: CheckM2 completeness
+PASS  assembly: SCV2_C04: contigs (circular)
+PASS  assembly: SCV2_C04: size 4.77 Mb = 4,773,251 bp
+PASS  assembly: SCV2_C04: CheckM2 completeness
+PASS  assembly: NEB_stable: contigs (circular)
+PASS  assembly: NEB_stable: size 4.80 Mb = 4,797,296 bp
+PASS  assembly: NEB_stable: CheckM2 completeness
+PASS  assembly: complete main assemblies (CheckM2 >= 90 %, <= 5 % contamination)
+PASS  assembly: closed (complete, every contig circular)
+PASS  assembly: samples whose cluster minimum s11b chose
+PASS  assembly: samples with a Flye assembly installed by s11b
+PASS  assembly: G0075_i4: method in report_assembly.tsv = bin_consensus or consensus_assembly.yaml
+PASS  assembly: G0075_i4: assembly_method in metrics.tsv (s19) = bin_consensus or consensus_assembly.yaml
+PASS  assembly: G0075_i4: flye assembly not split into chromosome and plasmids (s19)
+PASS  assembly: G0115_i2: method in report_assembly.tsv = bin_consensus or consensus_assembly.yaml
+PASS  assembly: G0115_i2: assembly_method in metrics.tsv (s19) = bin_consensus or consensus_assembly.yaml
+PASS  assembly: G0174_i2: method in report_assembly.tsv = bin_consensus or consensus_assembly.yaml
+PASS  assembly: G0174_i2: assembly_method in metrics.tsv (s19) = bin_consensus or consensus_assembly.yaml
+PASS  assembly: G0174_i2: flye assembly not split into chromosome and plasmids (s19)
+PASS  assembly: G0220_i2: method in report_assembly.tsv = bin_consensus or consensus_assembly.yaml
+PASS  assembly: G0220_i2: assembly_method in metrics.tsv (s19) = bin_consensus or consensus_assembly.yaml
+PASS  assembly: G0315_i1: method in report_assembly.tsv = bin_consensus or consensus_assembly.yaml
+PASS  assembly: G0315_i1: assembly_method in metrics.tsv (s19) = bin_consensus or consensus_assembly.yaml
+PASS  assembly: G0317_i1: method in report_assembly.tsv = bin_consensus or consensus_assembly.yaml
+PASS  assembly: G0317_i1: assembly_method in metrics.tsv (s19) = bin_consensus or consensus_assembly.yaml
+PASS  assembly: G0317_i1: flye assembly not split into chromosome and plasmids (s19)
+PASS  assembly: G0354_i4: method in report_assembly.tsv = bin_consensus or consensus_assembly.yaml
+PASS  assembly: G0354_i4: assembly_method in metrics.tsv (s19) = bin_consensus or consensus_assembly.yaml
+PASS  assembly: G0361_i1: method in report_assembly.tsv = bin_consensus or consensus_assembly.yaml
+PASS  assembly: G0361_i1: assembly_method in metrics.tsv (s19) = bin_consensus or consensus_assembly.yaml
+PASS  assembly: G0385_i1: method in report_assembly.tsv = bin_consensus or consensus_assembly.yaml
+PASS  assembly: G0385_i1: assembly_method in metrics.tsv (s19) = bin_consensus or consensus_assembly.yaml
+PASS  assembly: G0385_i1: bin assembly not split into chromosome and plasmids (s19)
+PASS  assembly: G0385_i1: source_bin in metrics.tsv (s19) and report_assembly.tsv = bin_consensus info.json
+PASS  assembly: G0385_i1: cluster minimum column names s17b
+PASS  assembly: G0391_i2: method in report_assembly.tsv = bin_consensus or consensus_assembly.yaml
+PASS  assembly: G0391_i2: assembly_method in metrics.tsv (s19) = bin_consensus or consensus_assembly.yaml
+PASS  assembly: G0391_i2: flye assembly not split into chromosome and plasmids (s19)
+PASS  assembly: G0393_i1: method in report_assembly.tsv = bin_consensus or consensus_assembly.yaml
+PASS  assembly: G0393_i1: assembly_method in metrics.tsv (s19) = bin_consensus or consensus_assembly.yaml
+PASS  assembly: G0416_i3: method in report_assembly.tsv = bin_consensus or consensus_assembly.yaml
+PASS  assembly: G0416_i3: assembly_method in metrics.tsv (s19) = bin_consensus or consensus_assembly.yaml
+PASS  assembly: G0416_i3: flye assembly not split into chromosome and plasmids (s19)
+PASS  assembly: LL_i39: method in report_assembly.tsv = bin_consensus or consensus_assembly.yaml
+PASS  assembly: LL_i39: assembly_method in metrics.tsv (s19) = bin_consensus or consensus_assembly.yaml
+PASS  assembly: T150_i1: method in report_assembly.tsv = bin_consensus or consensus_assembly.yaml
+PASS  assembly: T150_i1: assembly_method in metrics.tsv (s19) = bin_consensus or consensus_assembly.yaml
+PASS  assembly: V221_i4: method in report_assembly.tsv = bin_consensus or consensus_assembly.yaml
+PASS  assembly: V221_i4: assembly_method in metrics.tsv (s19) = bin_consensus or consensus_assembly.yaml
+PASS  assembly: V269_i2: method in report_assembly.tsv = bin_consensus or consensus_assembly.yaml
+PASS  assembly: V269_i2: assembly_method in metrics.tsv (s19) = bin_consensus or consensus_assembly.yaml
+PASS  assembly: SCARAB_Clean_Genome: method in report_assembly.tsv = bin_consensus or consensus_assembly.yaml
+PASS  assembly: SCARAB_Clean_Genome: assembly_method in metrics.tsv (s19) = bin_consensus or consensus_assembly.yaml
+PASS  assembly: SURE2: method in report_assembly.tsv = bin_consensus or consensus_assembly.yaml
+PASS  assembly: SURE2: assembly_method in metrics.tsv (s19) = bin_consensus or consensus_assembly.yaml
+PASS  assembly: BW29427: method in report_assembly.tsv = bin_consensus or consensus_assembly.yaml
+PASS  assembly: BW29427: assembly_method in metrics.tsv (s19) = bin_consensus or consensus_assembly.yaml
+PASS  assembly: BW29427: flye assembly not split into chromosome and plasmids (s19)
+PASS  assembly: SCV2_C15: method in report_assembly.tsv = bin_consensus or consensus_assembly.yaml
+PASS  assembly: SCV2_C15: assembly_method in metrics.tsv (s19) = bin_consensus or consensus_assembly.yaml
+PASS  assembly: SCV2_C04: method in report_assembly.tsv = bin_consensus or consensus_assembly.yaml
+PASS  assembly: SCV2_C04: assembly_method in metrics.tsv (s19) = bin_consensus or consensus_assembly.yaml
+PASS  assembly: NEB_stable: method in report_assembly.tsv = bin_consensus or consensus_assembly.yaml
+PASS  assembly: NEB_stable: assembly_method in metrics.tsv (s19) = bin_consensus or consensus_assembly.yaml
+PASS  assembly: G0075_i4: assemblies finished/attempted
+PASS  assembly: G0115_i2: assemblies finished/attempted
+PASS  assembly: G0174_i2: assemblies finished/attempted
+PASS  assembly: G0220_i2: assemblies finished/attempted
+PASS  assembly: G0315_i1: assemblies finished/attempted
+PASS  assembly: G0317_i1: assemblies finished/attempted
+PASS  assembly: G0354_i4: assemblies finished/attempted
+PASS  assembly: G0361_i1: assemblies finished/attempted
+PASS  assembly: G0385_i1: assemblies finished/attempted
+PASS  assembly: G0391_i2: assemblies finished/attempted
+PASS  assembly: G0393_i1: assemblies finished/attempted
+PASS  assembly: G0416_i3: assemblies finished/attempted
+PASS  assembly: LL_i39: assemblies finished/attempted
+PASS  assembly: T150_i1: assemblies finished/attempted
+PASS  assembly: V221_i4: assemblies finished/attempted
+PASS  assembly: V269_i2: assemblies finished/attempted
+PASS  assembly: SCARAB_Clean_Genome: assemblies finished/attempted
+PASS  assembly: SURE2: assemblies finished/attempted
+PASS  assembly: BW29427: assemblies finished/attempted
+PASS  assembly: SCV2_C15: assemblies finished/attempted
+PASS  assembly: SCV2_C04: assemblies finished/attempted
+PASS  assembly: NEB_stable: assemblies finished/attempted
+PASS  taxonomy: samples whose GTDB-Tk genus differs from the samplesheet
+PASS  taxonomy: G0385_i1: the method cell says the classification is that of G0385_i1_bin.1 (s17b)
+PASS  bins: bins per sample
+PASS  bins: G0385_i1: G0385_i1_bin.1 marked as installed as the consensus (s17b)
+PASS  variation: G0075_i4: SV mixtures
+PASS  variation: G0115_i2: SV mixtures
+PASS  variation: G0174_i2: SV mixtures
+PASS  variation: G0220_i2: SV mixtures
+PASS  variation: G0315_i1: SV mixtures
+PASS  variation: G0317_i1: SV mixtures
+PASS  variation: G0354_i4: SV mixtures
+PASS  variation: G0361_i1: SV mixtures
+PASS  variation: G0385_i1: SV mixtures
+PASS  variation: G0391_i2: SV mixtures
+PASS  variation: G0393_i1: SV mixtures
+PASS  variation: G0416_i3: SV mixtures
+PASS  variation: LL_i39: SV mixtures
+PASS  variation: T150_i1: SV mixtures
+PASS  variation: V221_i4: SV mixtures
+PASS  variation: V269_i2: SV mixtures
+PASS  variation: SCARAB_Clean_Genome: SV mixtures
+PASS  variation: SURE2: SV mixtures
+PASS  variation: BW29427: SV mixtures
+PASS  variation: SCV2_C15: SV mixtures
+PASS  variation: SCV2_C04: SV mixtures
+PASS  variation: NEB_stable: SV mixtures
+PASS  variation: G0075_i4: SNV self calls
+PASS  variation: G0115_i2: SNV self calls
+PASS  variation: G0174_i2: SNV self calls
+PASS  variation: G0220_i2: SNV self calls
+PASS  variation: G0315_i1: SNV self calls
+PASS  variation: G0317_i1: SNV self calls
+PASS  variation: G0354_i4: SNV self calls
+PASS  variation: G0361_i1: SNV self calls
+PASS  variation: G0385_i1: SNV self calls
+PASS  variation: G0391_i2: SNV self calls
+PASS  variation: G0393_i1: SNV self calls
+PASS  variation: G0416_i3: SNV self calls
+PASS  variation: LL_i39: SNV self calls
+PASS  variation: T150_i1: SNV self calls
+PASS  variation: V221_i4: SNV self calls
+PASS  variation: V269_i2: SNV self calls
+PASS  variation: SCARAB_Clean_Genome: SNV self calls
+PASS  variation: SURE2: SNV self calls
+PASS  variation: BW29427: SNV self calls
+PASS  variation: SCV2_C15: SNV self calls
+PASS  variation: SCV2_C04: SNV self calls
+PASS  variation: NEB_stable: SNV self calls
+PASS  variation: SNV self calls: median per sample in the lead
+PASS  variation: G0075_i4: minority sites outside groups that change a protein
+PASS  variation: G0115_i2: minority sites outside groups that change a protein
+PASS  variation: G0174_i2: minority sites outside groups that change a protein
+PASS  variation: G0220_i2: minority sites outside groups that change a protein
+PASS  variation: G0315_i1: minority sites outside groups that change a protein
+PASS  variation: G0317_i1: minority sites outside groups that change a protein
+PASS  variation: G0354_i4: minority sites outside groups that change a protein
+PASS  variation: G0361_i1: minority sites outside groups that change a protein
+PASS  variation: G0385_i1: minority sites outside groups that change a protein
+PASS  variation: G0391_i2: minority sites outside groups that change a protein
+PASS  variation: G0393_i1: minority sites outside groups that change a protein
+PASS  variation: G0416_i3: minority sites outside groups that change a protein
+PASS  variation: LL_i39: minority sites outside groups that change a protein
+PASS  variation: T150_i1: minority sites outside groups that change a protein
+PASS  variation: V221_i4: minority sites outside groups that change a protein
+PASS  variation: V269_i2: minority sites outside groups that change a protein
+PASS  variation: SCARAB_Clean_Genome: minority sites outside groups that change a protein
+PASS  variation: SURE2: minority sites outside groups that change a protein
+PASS  variation: BW29427: minority sites outside groups that change a protein
+PASS  variation: SCV2_C15: minority sites outside groups that change a protein
+PASS  variation: SCV2_C04: minority sites outside groups that change a protein
+PASS  variation: NEB_stable: minority sites outside groups that change a protein
+PASS  variation: G0075_i4: called invertons
+PASS  variation: G0115_i2: called invertons
+PASS  variation: G0174_i2: called invertons
+PASS  variation: G0220_i2: called invertons
+PASS  variation: G0315_i1: called invertons
+PASS  variation: G0317_i1: called invertons
+PASS  variation: G0354_i4: called invertons
+PASS  variation: G0361_i1: called invertons
+PASS  variation: G0385_i1: called invertons
+PASS  variation: G0391_i2: called invertons
+PASS  variation: G0393_i1: called invertons
+PASS  variation: G0416_i3: called invertons
+PASS  variation: LL_i39: called invertons
+PASS  variation: T150_i1: called invertons
+PASS  variation: V221_i4: called invertons
+PASS  variation: V269_i2: called invertons
+PASS  variation: SCARAB_Clean_Genome: called invertons
+PASS  variation: SURE2: called invertons
+PASS  variation: BW29427: called invertons
+PASS  variation: SCV2_C15: called invertons
+PASS  variation: SCV2_C04: called invertons
+PASS  variation: NEB_stable: called invertons
+PASS  warnings: WARN/FAIL/SCAN events of the latest attempts
+PASS  stages: optional stages named as not enabled in the overview
+PASS  polish: polishing table present when s12b_polish is enabled and has results
+PASS  polish: one row per polished sample
+PASS  polish: G0385_i1: polished by s17b in the passes its record names (method bin)
+PASS  polish: BW29427: changes (changes.tsv rows; info.json)
+PASS  polish: BW29427: by kind (counted from changes.tsv)
+PASS  polish: BW29427: dorado filter (counted from changes.tsv)
+PASS  polish: BW29427: reads used
+PASS  polish: BW29427: passes (info.json rounds and round_changes)
+PASS  polish: BW29427: depth target / used
+PASS  polish: BW29427: length draft -> polished
+PASS  polish: BW29427: installed (sha256 of the consensus against info.json)
+PASS  polish: BW29427: report_polish_changes.tsv rows equal changes.tsv (rows compared)
+PASS  polish: G0075_i4: changes (changes.tsv rows; info.json)
+PASS  polish: G0075_i4: by kind (counted from changes.tsv)
+PASS  polish: G0075_i4: dorado filter (counted from changes.tsv)
+PASS  polish: G0075_i4: reads used
+PASS  polish: G0075_i4: passes (info.json rounds and round_changes)
+PASS  polish: G0075_i4: depth target / used
+PASS  polish: G0075_i4: length draft -> polished
+PASS  polish: G0075_i4: installed (sha256 of the consensus against info.json)
+PASS  polish: G0075_i4: report_polish_changes.tsv rows equal changes.tsv (rows compared)
+PASS  polish: G0174_i2: changes (changes.tsv rows; info.json)
+PASS  polish: G0174_i2: by kind (counted from changes.tsv)
+PASS  polish: G0174_i2: dorado filter (counted from changes.tsv)
+PASS  polish: G0174_i2: reads used
+PASS  polish: G0174_i2: passes (info.json rounds and round_changes)
+PASS  polish: G0174_i2: depth target / used
+PASS  polish: G0174_i2: length draft -> polished
+PASS  polish: G0174_i2: installed (sha256 of the consensus against info.json)
+PASS  polish: G0174_i2: report_polish_changes.tsv rows equal changes.tsv (rows compared)
+PASS  polish: G0317_i1: changes (changes.tsv rows; info.json)
+PASS  polish: G0317_i1: by kind (counted from changes.tsv)
+PASS  polish: G0317_i1: dorado filter (counted from changes.tsv)
+PASS  polish: G0317_i1: reads used
+PASS  polish: G0317_i1: passes (info.json rounds and round_changes)
+PASS  polish: G0317_i1: depth target / used
+PASS  polish: G0317_i1: length draft -> polished
+PASS  polish: G0317_i1: installed (sha256 of the consensus against info.json)
+PASS  polish: G0317_i1: report_polish_changes.tsv rows equal changes.tsv (rows compared)
+PASS  polish: G0385_i1: changes (changes.tsv rows; info.json)
+PASS  polish: G0385_i1: by kind (counted from changes.tsv)
+PASS  polish: G0385_i1: dorado filter (counted from changes.tsv)
+PASS  polish: G0385_i1: reads used
+PASS  polish: G0385_i1: passes (info.json rounds and round_changes)
+PASS  polish: G0385_i1: depth target / used
+PASS  polish: G0385_i1: length draft -> polished
+PASS  polish: G0385_i1: installed (sha256 of the consensus against info.json)
+PASS  polish: G0385_i1: report_polish_changes.tsv rows equal changes.tsv (rows compared)
+PASS  polish: G0391_i2: changes (changes.tsv rows; info.json)
+PASS  polish: G0391_i2: by kind (counted from changes.tsv)
+PASS  polish: G0391_i2: dorado filter (counted from changes.tsv)
+PASS  polish: G0391_i2: reads used
+PASS  polish: G0391_i2: passes (info.json rounds and round_changes)
+PASS  polish: G0391_i2: depth target / used
+PASS  polish: G0391_i2: length draft -> polished
+PASS  polish: G0391_i2: installed (sha256 of the consensus against info.json)
+PASS  polish: G0391_i2: report_polish_changes.tsv rows equal changes.tsv (rows compared)
+PASS  polish: G0416_i3: changes (changes.tsv rows; info.json)
+PASS  polish: G0416_i3: by kind (counted from changes.tsv)
+PASS  polish: G0416_i3: dorado filter (counted from changes.tsv)
+PASS  polish: G0416_i3: reads used
+PASS  polish: G0416_i3: passes (info.json rounds and round_changes)
+PASS  polish: G0416_i3: depth target / used
+PASS  polish: G0416_i3: length draft -> polished
+PASS  polish: G0416_i3: installed (sha256 of the consensus against info.json)
+PASS  polish: G0416_i3: report_polish_changes.tsv rows equal changes.tsv (rows compared)
+PASS  polish: report_polish_changes.tsv: every row from a polished sample
+PASS  polish: changes in total (lead)
+
+378 of 378 checks passed

@@ -1,0 +1,25 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -pe parallel 2
+#$ -l h_vmem=4G,h_rt=4:0:0
+# Test instrumentation of the real-data test (not part of the README's steps): a snapshot of the copy, taken while
+# the next stage waits for this job (qalter adds this job to that stage's hold list). LABEL before_s17b: s16 and s17
+# have finished, s17b has not started; LABEL after_s17b: s17b has finished, s18 has not started. Writes
+# $E/snap_$LABEL/: listing.tsv (type, size, mtime, path of every entry; sha256 of every regular file up to 50 MB),
+# and copies of the CheckM2 report and the GTDB-Tk summaries.
+set -uo pipefail
+LABEL=${LABEL:?}
+E=/ebio/abt3_scratch/jmarsh/software/science/recluster/bcrel/e2e
+X=$E/run
+O=$E/snap_$LABEL
+rm -rf "$O"; mkdir -p "$O"
+echo "START $LABEL $(date -u +%FT%TZ) $(hostname)"
+cd "$X"
+find . -mindepth 1 -printf '%y\t%s\t%T@\t%P\n' | LC_ALL=C sort -t$'\t' -k4 > "$O/entries.tsv"
+find . -type f -size -50000001c -print0 | xargs -0 -r sha256sum | sed 's#  \./#\t#' | LC_ALL=C sort -t$'\t' -k2 > "$O/sha256.tsv"
+cp -p checkm2/output/quality_report.tsv "$O/" 2>/dev/null || echo "no CheckM2 report"
+for f in gtdbtk/output/gtdbtk.*.summary.tsv; do [ -f "$f" ] && cp -p "$f" "$O/"; done
+cp -p pipeline.log "$O/pipeline.log"
+echo "entries $(wc -l < "$O/entries.tsv"), hashed $(wc -l < "$O/sha256.tsv"); END $(date -u +%FT%TZ)"

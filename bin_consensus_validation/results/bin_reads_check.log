@@ -1,0 +1,22 @@
+/ebio/abt3/jmarsh/.bash_profile: line 12: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+/ebio/abt3/jmarsh/.bash_profile: line 13: /ebio/abt3/jmarsh/.linuxbrew/bin/brew: No such file or directory
+bin G0385_i1_bin.1: contigs ['contig_25', 'contig_26', 'contig_28']; reads taken by s17b 188,861; reads in depth.bam 231,723
+selected, primary on another contig in depth.bam: 1,990
+selected, primary on the bin's contigs in depth.bam: 186,871
+primary on the bin's contigs in depth.bam but not taken by s17b: 0
+other contigs of the selected reads (reads, contig, its bin, length):
+  839	contig_24	unbinned	13,097 bp
+  609	contig_30	unbinned	14,833 bp
+  510	contig_29	unbinned	9,259 bp
+  6	contig_17	G0385_i1_bin.2	439,013 bp
+  5	contig_5	G0385_i1_bin.2	644,464 bp
+  4	contig_15	G0385_i1_bin.2	142,392 bp
+  3	contig_51	G0385_i1_bin.2	286,508 bp
+  3	contig_7	G0385_i1_bin.2	371,773 bp
+  2	contig_47	G0385_i1_bin.2	96,143 bp
+  2	contig_48	G0385_i1_bin.2	353,790 bp
+  2	contig_16	G0385_i1_bin.2	415,825 bp
+  1	contig_18	G0385_i1_bin.2	183,477 bp
+  1	contig_35	G0385_i1_bin.2	16,671 bp
+  1	contig_38	G0385_i1_bin.2	25,562 bp
+  1	contig_34	G0385_i1_bin.2	253,400 bp

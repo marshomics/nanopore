@@ -1,0 +1,61 @@
+#!/bin/bash
+#$ -S /bin/bash
+#$ -cwd
+#$ -j y
+#$ -N bce2e_copy
+#$ -o /ebio/abt3_scratch/jmarsh/software/science/recluster/bcrel/logs/earlier_run_copy.log
+#$ -pe parallel 2
+#$ -l h_vmem=4G,h_rt=24:0:0
+# README "A run made before this version" (Samples without a consensus) with real data, part 1 of 2. A copy of run
+# 20250829_1136 as the version before 0497565 left it, in which G0385_i1 has no consensus. Folders and files up to
+# 50 MB are copied. Larger files are copied too in the folders that the stages of the test write to (mapping, bins,
+# gtdbtk, meta_flye, mijamp, snv); elsewhere (autocycler, bams, basecalled, fastq, fastq_filtered, fastq_raw, which
+# s14 to s21 only read) they are links to the run's files. Links that point into the run point to the same place in
+# the copy. The config is a copy of the run's config with two values for this account: conda_env_prokka (the path
+# of an env of that name) and gtdbtk_data_path (GTDB r232, the reference data of this account's GTDB-Tk 2.7.2). The
+# pod5 folder of the regeneration is a stub (s01 is not run). The README's first block runs with R set to the copy,
+# then the regeneration with the tree under test and the same arguments; the second block runs in part 2
+# (earlier_run_submit.sh) on a submit host.
+set -uo pipefail
+BC=/ebio/abt3_scratch/jmarsh/software/science/recluster/bcrel
+REL=/ebio/abt3_scratch/jmarsh/software/science/recluster/release
+RUN=/ebio/abt3_scratch/<user>/output/20250829_1136
+SS=/ebio/abt3_scratch/<user>/software/metadata_tables/Nanopore_20250829_Table.tsv
+CFG=$REL/jkgen/cfg/pipeline_config.yaml
+POD5=/ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/pod5_stub
+PY=/tmp/global2/jmarsh/code/conda_envs/nanopore/bin/python
+T=${T:-$BC/tree}
+E=$BC/e2e
+X=$E/run
+echo "START $(date -u +%FT%TZ) $(hostname) tree generate_pipeline.py $(sha256sum $T/generate_pipeline.py | cut -c1-16) README.md $(sha256sum $T/README.md | cut -c1-16)"
+rm -rf "$E"; mkdir -p "$E"
+cp "$SS" "$E/samplesheet.tsv"
+sed -e 's#^conda_env_prokka: prokka_archaea\b.*#conda_env_prokka: /ebio/abt3_scratch/jmarsh/software/science/annot_fix/envs/prokka_archaea#' \
+    -e 's#^gtdbtk_data_path: ""\(.*\)#gtdbtk_data_path: /ebio/abt3_scratch/jmarsh/gtdb/db_232\1#' "$CFG" > "$E/pipeline_config.yaml"
+echo "config: $(diff "$CFG" "$E/pipeline_config.yaml" | grep -c '^>') lines changed:"; diff "$CFG" "$E/pipeline_config.yaml" | grep '^[<>]'
+listing() { ( cd "$1" && find . -printf '%y %s %T@ %P\n' | LC_ALL=C sort -k4 ); }
+listing "$RUN" > "$E/run_listing_before.txt"
+t0=$(date +%s)
+mkdir -p "$X"
+( cd "$RUN" && find . -type d -print0 ) | ( cd "$X" && xargs -0 mkdir -p )
+( cd "$RUN" && find . -type f -size -50000001c -print0 | xargs -0 cp -p --parents -t "$X" ) 2> "$E/copy_errors.txt"
+( cd "$RUN" && find . -type f -size +50000000c -printf '%P\0' ) | while IFS= read -r -d '' f; do
+  case "${f%%/*}" in
+    mapping|bins|gtdbtk|meta_flye|mijamp|snv) cp -p "$RUN/$f" "$X/$f" ;;
+    *) ln -s "$RUN/$f" "$X/$f" ;;
+  esac
+done 2>> "$E/copy_errors.txt"
+( cd "$RUN" && find . -type l -printf '%P\0' ) | while IFS= read -r -d '' f; do
+  t=$(readlink "$RUN/$f"); case "$t" in "$RUN"/*) t="$X/${t#"$RUN"/}" ;; esac; ln -s "$t" "$X/$f"
+done 2>> "$E/copy_errors.txt"
+echo "copy: run $(cd "$RUN" && find . -type d | wc -l) folders, $(cd "$RUN" && find . -type f | wc -l) files, $(cd "$RUN" && find . -type l | wc -l) links; copy $(cd "$X" && find . -type d | wc -l) folders, $(cd "$X" && find . -type f | wc -l) files, $(cd "$X" && find . -type l | wc -l) links ($(cd "$X" && find . -type l -lname "$RUN/*" | wc -l) into the run, in: $(cd "$X" && find . -type l -lname "$RUN/*" -printf '%P\n' | cut -d/ -f1 | sort -u | tr '\n' ' ')); $(wc -l < "$E/copy_errors.txt") copy errors; $(( $(date +%s) - t0 )) s"
+listing "$X" > "$E/listing_copied.txt"
+$PY $T/plassembler_filter_validation/readme_block.py $T/README.md "A run made before this version" 1 | sed "s#^R=<output-dir>\$#R=$X#" > "$E/block1.sh"
+$PY $T/plassembler_filter_validation/readme_block.py $T/README.md "A run made before this version" 2 > "$E/block2.sh"
+( bash -e "$E/block1.sh" ) > "$E/block1.out" 2>&1; echo "README block 1 rc=$?: $(head -c 400 "$E/block1.out" | tr '\n' '|')"
+A=$(ls -d "$X"/before_no_consensus_* 2>/dev/null | head -1)
+if [ -n "$A" ]; then echo "moved aside in ${A#$X/}: $(cd "$A" && find . -mindepth 1 -maxdepth 2 | LC_ALL=C sort | tr '\n' ' ')"; else echo "nothing moved aside"; fi
+$PY $T/generate_pipeline.py --pod5-dir $POD5 --samplesheet "$E/samplesheet.tsv" --output-dir "$X" --config "$E/pipeline_config.yaml" > "$E/generate.log" 2>&1; g=$?
+echo "regenerated with $(sha256sum $T/generate_pipeline.py | cut -c1-16) rc=$g; s17b script: $(ls $X/submit_scripts/s17b_bin_consensus.sh 2>&1)"
+touch "$E/ready"
+echo "END $(date -u +%FT%TZ)"

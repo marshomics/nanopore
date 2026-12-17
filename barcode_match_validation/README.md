@@ -23,7 +23,7 @@ one file. The fix removes the hazard for `NB`-style names and for a barcode with
 |---|---|
 | `checks/test_barcode_match.py` | part 1: generation by `fbb0309` and by the tree under test into the same folder, file by file, for two configs and both samplesheet spellings; `bash -n`. Part 2: the `s03_rename` lookup line taken verbatim and run on fixture folders in three naming layouts. Part 3: the `s21_mijamp` lookup block run on BAM fixtures (one match, two matches, a link, a nested link, a broken link, none) |
 | `cluster/tests_barcode_match.sge` | the regression run: `test_barcode_match.py` plus the suites of earlier releases on the tree under test |
-| `results/tests_barcode_match.log` | the regression run (its per-test output stays in `$L` on the cluster) |
+| `results/tests_barcode_match.log`, `results/t_barcode_match.log` | the regression run and the output of `test_barcode_match.py` |
 
 ## Result
 

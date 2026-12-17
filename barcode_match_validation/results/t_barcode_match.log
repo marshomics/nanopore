@@ -1,0 +1,63 @@
+tree /ebio/abt3_scratch/jmarsh/software/science/recluster/bmrel/tree
+old  /ebio/abt3_scratch/jmarsh/software/science/recluster/bmrel/old_tree
+work /ebio/abt3_scratch/jmarsh/software/science/recluster/bmrel/work_bm
+
+PASS  config 1 (pipeline_config.yaml), samplesheet ss_barcode.tsv: the earlier tree generates (rc 0)
+PASS  config 1 (pipeline_config.yaml), samplesheet ss_barcode.tsv: the tree under test generates (rc 0)
+PASS  config 1 (pipeline_config.yaml), samplesheet ss_barcode.tsv: the same files are written (243); only in new: [], only in old: []
+PASS  config 1 (pipeline_config.yaml), samplesheet ss_barcode.tsv: exactly s03_rename.sh and s21_mijamp.sh differ (differ: ['submit_scripts/s03_rename.sh', 'submit_scripts/s21_mijamp.sh'])
+PASS  config 1 (pipeline_config.yaml), samplesheet ss_barcode.tsv: s03 removes only its 24 lookup lines (24 removed)
+PASS  config 1 (pipeline_config.yaml), samplesheet ss_barcode.tsv: s03 adds only the extension group + token group + sort (24 added)
+PASS  config 1 (pipeline_config.yaml), samplesheet ss_barcode.tsv: s21 removes only its 24 lookup lines and 24 `if [ -z "$bam_file" ]` lines (24 lookups, 24 guards, 48 removed)
+PASS  config 1 (pipeline_config.yaml), samplesheet ss_barcode.tsv: s21 adds one bam_matches lookup and one ambiguity WARN per sample
+PASS  config 1 (pipeline_config.yaml), samplesheet ss_barcode.tsv: no `head -1` is left in s21
+PASS  config 1 (pipeline_config.yaml), samplesheet ss_barcode.tsv: every generated script passes bash -n (226 scripts); failures: []
+PASS  config 1 (pipeline_config.yaml), samplesheet ss_nb.tsv: the earlier tree generates (rc 0)
+PASS  config 1 (pipeline_config.yaml), samplesheet ss_nb.tsv: the tree under test generates (rc 0)
+PASS  config 1 (pipeline_config.yaml), samplesheet ss_nb.tsv: the same files are written (243); only in new: [], only in old: []
+PASS  config 1 (pipeline_config.yaml), samplesheet ss_nb.tsv: exactly s03_rename.sh and s21_mijamp.sh differ (differ: ['submit_scripts/s03_rename.sh', 'submit_scripts/s21_mijamp.sh'])
+PASS  config 1 (pipeline_config.yaml), samplesheet ss_nb.tsv: s03 removes only its 24 lookup lines (24 removed)
+PASS  config 1 (pipeline_config.yaml), samplesheet ss_nb.tsv: s03 adds only the extension group + token group + sort (24 added)
+PASS  config 1 (pipeline_config.yaml), samplesheet ss_nb.tsv: s21 removes only its 24 lookup lines and 24 `if [ -z "$bam_file" ]` lines (24 lookups, 24 guards, 48 removed)
+PASS  config 1 (pipeline_config.yaml), samplesheet ss_nb.tsv: s21 adds one bam_matches lookup and one ambiguity WARN per sample
+PASS  config 1 (pipeline_config.yaml), samplesheet ss_nb.tsv: no `head -1` is left in s21
+PASS  config 1 (pipeline_config.yaml), samplesheet ss_nb.tsv: every generated script passes bash -n (226 scripts); failures: []
+PASS  config 2 (cfg_runC.yaml), samplesheet ss_barcode.tsv: the earlier tree generates (rc 0)
+PASS  config 2 (cfg_runC.yaml), samplesheet ss_barcode.tsv: the tree under test generates (rc 0)
+PASS  config 2 (cfg_runC.yaml), samplesheet ss_barcode.tsv: the same files are written (243); only in new: [], only in old: []
+PASS  config 2 (cfg_runC.yaml), samplesheet ss_barcode.tsv: exactly s03_rename.sh and s21_mijamp.sh differ (differ: ['submit_scripts/s03_rename.sh', 'submit_scripts/s21_mijamp.sh'])
+PASS  config 2 (cfg_runC.yaml), samplesheet ss_barcode.tsv: s03 removes only its 24 lookup lines (24 removed)
+PASS  config 2 (cfg_runC.yaml), samplesheet ss_barcode.tsv: s03 adds only the extension group + token group + sort (24 added)
+PASS  config 2 (cfg_runC.yaml), samplesheet ss_barcode.tsv: s21 removes only its 24 lookup lines and 24 `if [ -z "$bam_file" ]` lines (24 lookups, 24 guards, 48 removed)
+PASS  config 2 (cfg_runC.yaml), samplesheet ss_barcode.tsv: s21 adds one bam_matches lookup and one ambiguity WARN per sample
+PASS  config 2 (cfg_runC.yaml), samplesheet ss_barcode.tsv: no `head -1` is left in s21
+PASS  config 2 (cfg_runC.yaml), samplesheet ss_barcode.tsv: every generated script passes bash -n (226 scripts); failures: []
+PASS  config 2 (cfg_runC.yaml), samplesheet ss_nb.tsv: the earlier tree generates (rc 0)
+PASS  config 2 (cfg_runC.yaml), samplesheet ss_nb.tsv: the tree under test generates (rc 0)
+PASS  config 2 (cfg_runC.yaml), samplesheet ss_nb.tsv: the same files are written (243); only in new: [], only in old: []
+PASS  config 2 (cfg_runC.yaml), samplesheet ss_nb.tsv: exactly s03_rename.sh and s21_mijamp.sh differ (differ: ['submit_scripts/s03_rename.sh', 'submit_scripts/s21_mijamp.sh'])
+PASS  config 2 (cfg_runC.yaml), samplesheet ss_nb.tsv: s03 removes only its 24 lookup lines (24 removed)
+PASS  config 2 (cfg_runC.yaml), samplesheet ss_nb.tsv: s03 adds only the extension group + token group + sort (24 added)
+PASS  config 2 (cfg_runC.yaml), samplesheet ss_nb.tsv: s21 removes only its 24 lookup lines and 24 `if [ -z "$bam_file" ]` lines (24 lookups, 24 guards, 48 removed)
+PASS  config 2 (cfg_runC.yaml), samplesheet ss_nb.tsv: s21 adds one bam_matches lookup and one ambiguity WARN per sample
+PASS  config 2 (cfg_runC.yaml), samplesheet ss_nb.tsv: no `head -1` is left in s21
+PASS  config 2 (cfg_runC.yaml), samplesheet ss_nb.tsv: every generated script passes bash -n (226 scripts); failures: []
+PASS  part 2 (new): 24 lookup lines read from s03_rename.sh
+PASS  part 2 (tree under test, dorado): every barcode matches exactly its own file; wrong: []
+PASS  part 2 (tree under test, nb_bare): every barcode matches exactly its own file; wrong: []
+PASS  part 2 (tree under test, nb_suffixed): every barcode matches exactly its own file; wrong: []
+PASS  part 2 (old): 24 lookup lines read from s03_rename.sh
+      (earlier tree, dorado: 0 of 24 barcodes matched the wrong set, e.g. [])
+      (earlier tree, nb_bare: 2 of 24 barcodes matched the wrong set, e.g. [('S01', "got 11: ['run_NB1.fastq', 'run_NB10.fastq', 'run_NB11.fastq']"), ('S02', "got 6: ['run_NB2.fastq', 'run_NB20.fastq', 'run_NB21.fastq']")])
+      (earlier tree, nb_suffixed: 2 of 24 barcodes matched the wrong set, e.g. [('S01', "got 11: ['run_NB10_0.fastq', 'run_NB11_0.fastq', 'run_NB12_0.fastq']"), ('S02', "got 6: ['run_NB20_0.fastq', 'run_NB21_0.fastq', 'run_NB22_0.fastq']")])
+PASS  part 3 (new): 24 lookup blocks read from s21_mijamp.sh
+PASS  part 3 (tree under test): n_bam and bam_file are right in every case; wrong: []
+PASS  part 3 (old): 24 lookup blocks read from s21_mijamp.sh
+      (earlier tree, S01: bam_file=PAY_pass_barcode01_a_0.bam)
+      (earlier tree, S02: bam_file=PAY_pass_barcode02_a_0.bam)
+      (earlier tree, S03: bam_file=PAY_pass_barcode03_a_0.bam)
+      (earlier tree, S04: bam_file=PAY_pass_barcode04_a_0.bam)
+      (earlier tree, S05: bam_file=empty)
+      (earlier tree, S06: bam_file=empty)
+
+48 of 48 checks passed

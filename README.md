@@ -47,6 +47,8 @@ genomes are left as they are, because polishing did not improve them in validati
   `s17b_bin_consensus` (see "A bin as the consensus")
 - `bin_followup_validation/` — tests, scripts and results of MetaBAT2's fixed seed, `s21_mijamp` with linked BAM
   files and the guarded `NOCONS` line (see "Consensus checks and the cluster minimum")
+- `barcode_match_validation/` — tests, scripts and results of the barcode-token boundary in the `s03_rename` and
+  `s21_mijamp` file lookups (see "Demux output filenames and the barcode token")
 
 ## One-shot install (all environments)
 
@@ -2439,6 +2441,29 @@ in `phava_validation/`.
   minimap2, samtools, bcftools (vcfdist only for re-running the validation);
   `clair3` → Clair3 ≥ 2.0 with the model in `snv_clair3_model`.
 
+## Demux output filenames and the barcode token
+
+`s03_rename` and `s21_mijamp` locate a sample's demultiplexed file by the
+barcode label in the filename, accepting both spellings the samplesheet may use
+(`barcode13` and `NB13`; `NB5` also matches `barcode05`). The match is the
+barcode token followed by a character that is not a digit, so `NB1` no longer
+also matches `NB10`-`NB19`, and `barcode01` no longer matches `barcode010`. The
+extension is tested as a separate `find` group, so a token sitting directly
+before the extension (`run_NB1.fastq`) still matches.
+
+Before this version the patterns were `*NB1*.fastq` and `*barcode01*.bam`. With
+dorado's own naming (`..._barcode01_...`) nothing was mis-selected, because the
+zero-padded label never collides. With `NB`-style names it did: `s03_rename`
+concatenated `NB1` and `NB10`-`NB19` into the `NB1` sample's FASTQ (eleven
+barcodes in one file), and `s21_mijamp` took `head -1` of the matches, whose
+order is the directory's, so which barcode it analysed varied between runs.
+`s03_rename` now also sorts the matches, so the FASTQ of a barcode split over
+several files is assembled in the same order every time.
+
+Checked in `barcode_match_validation/`: every barcode of 1-24 matches exactly
+its own file in three naming layouts, and the `s21_mijamp` lookup reports one,
+two, or no matching BAMs correctly, with links and a broken link.
+
 ## MIJAMP setup
 
 MIJAMP is optional but enabled when `mijamp_dir` in
@@ -2471,7 +2496,9 @@ consensus) gets a `WARN`, and the samples after it are processed as usual
 copy of a run whose `bams/` links to the original's BAM files works too; a
 broken link is not taken. Before this version it did not follow links, and in
 such a copy logged `no demux BAM matching any of: ...` for every sample
-(`bin_followup_validation/`).
+(`bin_followup_validation/`). One BAM per barcode is expected: when several
+match, the sample gets a `WARN` naming them and is skipped, rather than one of
+them being analysed as if it held the barcode's reads.
 
 Two settings in `pipeline_config.yaml` prepare the data for MIJAMP's `motif`
 step:
@@ -2499,8 +2526,9 @@ mamba activate mijamp
 
 MIJAMP writes the motif table to `output.tsv` in the same folder.
 
-- Dorado demux output filenames contain the barcode label. The `s03_rename`
-  step matches `*<barcode>*.fastq[.gz]`.
+- Dorado demux output filenames contain the barcode label; `s03_rename` and
+  `s21_mijamp` find a sample's file by that label (see "Demux output filenames
+  and the barcode token").
 - Autocycler subsample produces 4 subsamples named `sample_01.fastq` …
   `sample_04.fastq`.
 - SGE job names need a leading letter — stages are named `s01_*` … `s13_*`

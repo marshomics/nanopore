@@ -168,6 +168,25 @@ def barcode_filename_patterns(barcode: str) -> List[str]:
     return out
 
 
+def barcode_find_clauses(barcode: str) -> str:
+    """`find -name` clauses matching a samplesheet barcode token in a filename.
+
+    The token must not be followed by another digit, so NB1 no longer also
+    matches NB10-NB19 (nor barcode01 barcode010). Without the boundary,
+    s03_rename concatenated every NB1x file into the NB1 sample and
+    s21_mijamp took one of them. find's -name uses fnmatch, in which [!0-9]
+    is one character that is not a digit.
+
+    These clauses test the token only; the caller ANDs them with its own
+    extension group, so a token sitting directly before the extension
+    (barcode01.fastq) still matches. Order follows the samplesheet spelling
+    first, then the alias.
+    """
+    return " -o ".join(
+        f'-name "*{p}[!0-9]*"' for p in barcode_filename_patterns(barcode)
+    )
+
+
 @dataclass
 class Sample:
     barcode: str
@@ -1362,16 +1381,14 @@ def stage_rename(cfg: dict, layout: Layout, samples: List[Sample], hold: str) ->
         # Build a multi-pattern find that accepts both NB13 and barcode13
         # naming so the samplesheet can use either convention.
         pats = barcode_filename_patterns(s.barcode)
-        name_clauses = " -o ".join(
-            f'-name "*{p}*.fastq" -o -name "*{p}*.fastq.gz"' for p in pats
-        )
+        name_clauses = barcode_find_clauses(s.barcode)
         body += textwrap.dedent(
             f"""
             # {s.sample} <- {s.barcode} (matches: {", ".join(pats)})
             if [ -s {out} ]; then
                 log_event SKIP "{s.sample} (fastq exists)"
             else
-                files=$(find {layout.fastq_raw} -type f \\( {name_clauses} \\) 2>/dev/null)
+                files=$(find {layout.fastq_raw} -type f \\( -name "*.fastq" -o -name "*.fastq.gz" \\) \\( {name_clauses} \\) 2>/dev/null | sort)
                 if [ -z "$files" ]; then
                     log_event WARN "{s.sample}: no demux output matching any of: {', '.join(pats)}"
                     STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
@@ -7780,7 +7797,7 @@ def stage_mijamp(cfg: dict, layout: Layout, samples: List[Sample], hold: str) ->
         out_dir = f"{layout.mijamp}/{s.sample}"
         fna     = f"{layout.annotate}/{s.sample}/{s.sample}.fna"
         pats = barcode_filename_patterns(s.barcode)
-        bam_name_clauses = " -o ".join(f'-name "*{p}*.bam"' for p in pats)
+        bam_name_clauses = barcode_find_clauses(s.barcode)
         body += textwrap.dedent(
             f"""
             # ---- {s.sample} (barcode {s.barcode}, matches: {", ".join(pats)}) ----
@@ -7794,7 +7811,15 @@ def stage_mijamp(cfg: dict, layout: Layout, samples: List[Sample], hold: str) ->
                 # nested layout from before s02b's flatten step existed.
                 # -L: a BAM may be a link to the file, as in a copy of a run
                 # that links to the original's BAMs; a broken link is not taken.
-                bam_file=$(find -L {layout.bams} -type f \\( {bam_name_clauses} \\) 2>/dev/null | head -1)
+                # One BAM per barcode is expected. If several match, taking one
+                # would analyse part of the barcode's reads without saying so, and
+                # find's order is the directory's, so which one would vary.
+                bam_matches=$(find -L {layout.bams} -type f -name "*.bam" \\( {bam_name_clauses} \\) 2>/dev/null | sort)
+                n_bam=$(printf '%s\\n' "$bam_matches" | sed '/^$/d' | wc -l)
+                bam_file=""
+                if [ "$n_bam" -eq 1 ]; then
+                    bam_file="$bam_matches"
+                fi
 
                 # MIJAMP needs the GENOME SEQUENCE, not the annotation, so the
                 # annotator's .fna is a convenience rather than a requirement.
@@ -7820,7 +7845,10 @@ def stage_mijamp(cfg: dict, layout: Layout, samples: List[Sample], hold: str) ->
                     [ "$_try" -lt 3 ] && {{ ls {layout.annotate}/{s.sample}/ >/dev/null 2>&1 || true; sleep 5; }}
                 done
 
-                if [ -z "$bam_file" ]; then
+                if [ "$n_bam" -gt 1 ]; then
+                    log_event WARN "{s.sample}: $n_bam demux BAMs match {', '.join(pats)} ($(printf '%s\\n' "$bam_matches" | tr '\\n' ' ')), so which one holds this barcode is unclear; skipping rather than analysing one of them"
+                    STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
+                elif [ -z "$bam_file" ]; then
                     log_event WARN "{s.sample}: no demux BAM matching any of: {', '.join(pats)}, skipping"
                     STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
                 elif [ -z "$genome" ]; then

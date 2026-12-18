@@ -3,7 +3,9 @@
 
 Part 1, generation: the earlier tree and the tree under test write their pipelines into the same folder, one after
 the other (so the paths in the scripts match), for each --config and each samplesheet (barcode01..barcode24 and
-NB1..NB24, both written here). Passes when only s03_rename.sh and s21_mijamp.sh differ; s03's diff only rewrites
+NB1..NB24, both written here). Passes when only s03_rename.sh and s21_mijamp.sh differ, plus any
+script named with --also-differ, which is how a later change to another stage is declared instead of
+the test being switched off: every script not named there still has to match; s03's diff only rewrites
 each lookup line into the extension group plus the token group and adds `| sort`; s21's diff only rewrites each
 lookup into bam_matches/n_bam/bam_file plus its comment and adds the n_bam > 1 branch; every shell script of the
 tree under test passes bash -n.
@@ -88,6 +90,9 @@ def make_fastq_fixtures(root):
     return layouts
 
 
+ALSO_DIFFER = []
+
+
 def expected_fastq(layout, n):
     return {"dorado": f"PAY88360_pass_barcode{n:02d}_a545_00000000_0.fastq",
             "nb_bare": f"run_NB{n}.fastq",
@@ -160,10 +165,13 @@ def part1(a, work, sheets):
             new_f = {str(p.relative_to(texts["new"])) for p in texts["new"].rglob("*") if p.is_file()}
             check(old_f == new_f, f"{tag}: the same files are written ({len(new_f)}); "
                   f"only in new: {sorted(new_f - old_f)}, only in old: {sorted(old_f - new_f)}")
+            allow = sorted(set(ALSO_DIFFER))
             differ = sorted(f for f in sorted(old_f & new_f)
                             if (texts["old"] / f).read_bytes() != (texts["new"] / f).read_bytes())
-            check(differ == ["submit_scripts/s03_rename.sh", "submit_scripts/s21_mijamp.sh"],
-                  f"{tag}: exactly s03_rename.sh and s21_mijamp.sh differ (differ: {differ})")
+            want = sorted(["submit_scripts/s03_rename.sh", "submit_scripts/s21_mijamp.sh"] + allow)
+            check(differ == want,
+                  f"{tag}: exactly s03_rename.sh, s21_mijamp.sh"
+                  + (" and " + ", ".join(allow) if allow else "") + f" differ (differ: {differ})")
             # s03: every changed line is a lookup line, rewritten as expected
             if "submit_scripts/s03_rename.sh" in differ:
                 rem, add = changed(texts["old"] / "submit_scripts/s03_rename.sh",
@@ -297,7 +305,12 @@ def main():
     ap.add_argument("--pod5", required=True)
     ap.add_argument("--work", required=True)
     ap.add_argument("--python", default=sys.executable)
+    ap.add_argument("--also-differ", default="",
+                    help="comma-separated scripts a later, unrelated change is expected to alter "
+                         "(e.g. submit_scripts/s18e_phava.sh); every other script must still match")
     a = ap.parse_args()
+    global ALSO_DIFFER
+    ALSO_DIFFER = [x for x in a.also_differ.split(",") if x]
     work = Path(a.work)
     work.mkdir(parents=True, exist_ok=True)
     print(f"tree {a.tree}\nold  {a.old}\nwork {work}\n", flush=True)

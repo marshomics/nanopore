@@ -1,11 +1,11 @@
-tree /ebio/abt3_scratch/jmarsh/software/science/recluster/bmrel/tree
+tree /ebio/abt3_scratch/jmarsh/software/science/recluster/bmrel/tree_r5
 old  /ebio/abt3_scratch/jmarsh/software/science/recluster/bmrel/old_tree
 work /ebio/abt3_scratch/jmarsh/software/science/recluster/bmrel/work_bm
 
 PASS  config 1 (pipeline_config.yaml), samplesheet ss_barcode.tsv: the earlier tree generates (rc 0)
 PASS  config 1 (pipeline_config.yaml), samplesheet ss_barcode.tsv: the tree under test generates (rc 0)
 PASS  config 1 (pipeline_config.yaml), samplesheet ss_barcode.tsv: the same files are written (243); only in new: [], only in old: []
-PASS  config 1 (pipeline_config.yaml), samplesheet ss_barcode.tsv: exactly s03_rename.sh and s21_mijamp.sh differ (differ: ['submit_scripts/s03_rename.sh', 'submit_scripts/s21_mijamp.sh'])
+PASS  config 1 (pipeline_config.yaml), samplesheet ss_barcode.tsv: exactly s03_rename.sh, s21_mijamp.sh and submit_scripts/_phava_tools.py, submit_scripts/_report_phava.py, submit_scripts/s18e_phava.sh differ (differ: ['submit_scripts/_phava_tools.py', 'submit_scripts/_report_phava.py', 'submit_scripts/s03_rename.sh', 'submit_scripts/s18e_phava.sh', 'submit_scripts/s21_mijamp.sh'])
 PASS  config 1 (pipeline_config.yaml), samplesheet ss_barcode.tsv: s03 removes only its 24 lookup lines (24 removed)
 PASS  config 1 (pipeline_config.yaml), samplesheet ss_barcode.tsv: s03 adds only the extension group + token group + sort (24 added)
 PASS  config 1 (pipeline_config.yaml), samplesheet ss_barcode.tsv: s21 removes only its 24 lookup lines and 24 `if [ -z "$bam_file" ]` lines (24 lookups, 24 guards, 48 removed)
@@ -15,7 +15,7 @@ PASS  config 1 (pipeline_config.yaml), samplesheet ss_barcode.tsv: every generat
 PASS  config 1 (pipeline_config.yaml), samplesheet ss_nb.tsv: the earlier tree generates (rc 0)
 PASS  config 1 (pipeline_config.yaml), samplesheet ss_nb.tsv: the tree under test generates (rc 0)
 PASS  config 1 (pipeline_config.yaml), samplesheet ss_nb.tsv: the same files are written (243); only in new: [], only in old: []
-PASS  config 1 (pipeline_config.yaml), samplesheet ss_nb.tsv: exactly s03_rename.sh and s21_mijamp.sh differ (differ: ['submit_scripts/s03_rename.sh', 'submit_scripts/s21_mijamp.sh'])
+PASS  config 1 (pipeline_config.yaml), samplesheet ss_nb.tsv: exactly s03_rename.sh, s21_mijamp.sh and submit_scripts/_phava_tools.py, submit_scripts/_report_phava.py, submit_scripts/s18e_phava.sh differ (differ: ['submit_scripts/_phava_tools.py', 'submit_scripts/_report_phava.py', 'submit_scripts/s03_rename.sh', 'submit_scripts/s18e_phava.sh', 'submit_scripts/s21_mijamp.sh'])
 PASS  config 1 (pipeline_config.yaml), samplesheet ss_nb.tsv: s03 removes only its 24 lookup lines (24 removed)
 PASS  config 1 (pipeline_config.yaml), samplesheet ss_nb.tsv: s03 adds only the extension group + token group + sort (24 added)
 PASS  config 1 (pipeline_config.yaml), samplesheet ss_nb.tsv: s21 removes only its 24 lookup lines and 24 `if [ -z "$bam_file" ]` lines (24 lookups, 24 guards, 48 removed)
@@ -25,7 +25,7 @@ PASS  config 1 (pipeline_config.yaml), samplesheet ss_nb.tsv: every generated sc
 PASS  config 2 (cfg_runC.yaml), samplesheet ss_barcode.tsv: the earlier tree generates (rc 0)
 PASS  config 2 (cfg_runC.yaml), samplesheet ss_barcode.tsv: the tree under test generates (rc 0)
 PASS  config 2 (cfg_runC.yaml), samplesheet ss_barcode.tsv: the same files are written (243); only in new: [], only in old: []
-PASS  config 2 (cfg_runC.yaml), samplesheet ss_barcode.tsv: exactly s03_rename.sh and s21_mijamp.sh differ (differ: ['submit_scripts/s03_rename.sh', 'submit_scripts/s21_mijamp.sh'])
+PASS  config 2 (cfg_runC.yaml), samplesheet ss_barcode.tsv: exactly s03_rename.sh, s21_mijamp.sh and submit_scripts/_phava_tools.py, submit_scripts/_report_phava.py, submit_scripts/s18e_phava.sh differ (differ: ['submit_scripts/_phava_tools.py', 'submit_scripts/_report_phava.py', 'submit_scripts/s03_rename.sh', 'submit_scripts/s18e_phava.sh', 'submit_scripts/s21_mijamp.sh'])
 PASS  config 2 (cfg_runC.yaml), samplesheet ss_barcode.tsv: s03 removes only its 24 lookup lines (24 removed)
 PASS  config 2 (cfg_runC.yaml), samplesheet ss_barcode.tsv: s03 adds only the extension group + token group + sort (24 added)
 PASS  config 2 (cfg_runC.yaml), samplesheet ss_barcode.tsv: s21 removes only its 24 lookup lines and 24 `if [ -z "$bam_file" ]` lines (24 lookups, 24 guards, 48 removed)
@@ -35,7 +35,7 @@ PASS  config 2 (cfg_runC.yaml), samplesheet ss_barcode.tsv: every generated scri
 PASS  config 2 (cfg_runC.yaml), samplesheet ss_nb.tsv: the earlier tree generates (rc 0)
 PASS  config 2 (cfg_runC.yaml), samplesheet ss_nb.tsv: the tree under test generates (rc 0)
 PASS  config 2 (cfg_runC.yaml), samplesheet ss_nb.tsv: the same files are written (243); only in new: [], only in old: []
-PASS  config 2 (cfg_runC.yaml), samplesheet ss_nb.tsv: exactly s03_rename.sh and s21_mijamp.sh differ (differ: ['submit_scripts/s03_rename.sh', 'submit_scripts/s21_mijamp.sh'])
+PASS  config 2 (cfg_runC.yaml), samplesheet ss_nb.tsv: exactly s03_rename.sh, s21_mijamp.sh and submit_scripts/_phava_tools.py, submit_scripts/_report_phava.py, submit_scripts/s18e_phava.sh differ (differ: ['submit_scripts/_phava_tools.py', 'submit_scripts/_report_phava.py', 'submit_scripts/s03_rename.sh', 'submit_scripts/s18e_phava.sh', 'submit_scripts/s21_mijamp.sh'])
 PASS  config 2 (cfg_runC.yaml), samplesheet ss_nb.tsv: s03 removes only its 24 lookup lines (24 removed)
 PASS  config 2 (cfg_runC.yaml), samplesheet ss_nb.tsv: s03 adds only the extension group + token group + sort (24 added)
 PASS  config 2 (cfg_runC.yaml), samplesheet ss_nb.tsv: s21 removes only its 24 lookup lines and 24 `if [ -z "$bam_file" ]` lines (24 lookups, 24 guards, 48 removed)

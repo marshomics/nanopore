@@ -2288,10 +2288,33 @@ Defaults were fixed before validation and accepted by rule R4 in both samples: a
    (`counts_from` = `regenotyped`); PhaVa's joint counts are kept (`phava_forward_reads`,
    `phava_reverse_reads`). Without an s13 mapping the stage keeps PhaVa's counts and logs a
    warning.
-6. **Call.** An inverton is **called** when at least `phava_min_reverse_reads` reads carry the
-   inverted orientation and they make up at least `phava_min_reverse_fraction` of the counted reads
-   (PhaVa's recommended filter). The inverted fraction is reverse / (forward + reverse) with a
-   Wilson 95 % interval. A candidate that no read spans gets `NA` (PhaVa's own table writes 1 there).
+6. **Call.** An inverton is **called** by either of two routes, and `call_basis` records which.
+   - **Fraction rule** (PhaVa's recommended filter, unchanged): at least `phava_min_reverse_reads`
+     reads carry the inverted orientation and they make up at least `phava_min_reverse_fraction`
+     of the counted reads.
+   - **Background test** (`phava_background_test`): the inverted reads beat the sample's own rate
+     of inverted reads. That rate is estimated over every candidate from PhaVa's joint counts,
+     dropping candidates significant against the running rate and recomputing, at most 5 times;
+     the value used is the upper limit of the one-sided 95 % Clopper-Pearson interval on what is
+     left, so a sample with no inverted read anywhere still gets a positive rate (about 3/n), and
+     because joint counting inflates inverted fractions (step 5) the estimate is an over-estimate
+     and the test conservative. Each spanned candidate gets the one-sided binomial tail
+     `p_background`, Benjamini-Hochberg adjusted over the sample to `q_background`. The route
+     calls a candidate when `q_background` is at most `phava_background_alpha`, it has at least
+     `phava_min_reverse_reads` inverted reads, and `segment_copies` is 1.
+   - **Why the second route.** Past about 100 counted reads the read minimum stops binding, so the
+     fraction rule's floor is flat at `phava_min_reverse_fraction` however deep the library: depth
+     buys precision but no sensitivity. The test reaches below it. A call the fraction rule makes is
+     never taken away, so turning the test off with `phava_background_test: false` reproduces the
+     earlier output exactly.
+   - `segment_copies`: minimap2 hits of the segment against the consensus at 90 % identity over
+     90 % of its length, and exact occurrences of it and its reverse complement, whichever is
+     greater. More than one means a near-identical copy elsewhere could supply the inverted reads
+     by mismapping, which a genome-wide rate cannot see, so such a candidate is reported but not
+     called by this route. `NA` where minimap2 could not run, which does not block a call.
+
+   The inverted fraction is reverse / (forward + reverse) with a Wilson 95 % interval. A candidate
+   that no read spans gets `NA` (PhaVa's own table writes 1 there).
 7. **Gene context** (`phava_tools.py annotate`; features are all GFF lines except gene, region and
    source, labelled `locus_tag(gene):product` as in the other stages):
    - `class`: the segment against the CDS, as PhaVa does: `intragenic` (inside one CDS; the
@@ -2337,7 +2360,12 @@ all samples, plus `in_other_samples`) and `phava/invertons_all.tsv` (every candi
 | `segment_bp`, `ir_bp` | lengths of the segment and of the left repeat |
 | `forward_reads`, `reverse_reads`, `counted_reads` | reads PhaVa counted in the reference and the inverted orientation, and both |
 | `reverse_fraction`, `ci_low`, `ci_high` | inverted fraction and Wilson 95 % interval (`NA` without counted reads) |
-| `status` | `called`; `below_filter` (inverted reads, but fewer than the thresholds); `no_reverse_reads`; `not_spanned` (no read counted) |
+| `status` | `called` (by either route); `below_filter` (inverted reads, but called by neither); `no_reverse_reads`; `not_spanned` (no read counted) |
+| `call_basis` | `fraction`, `background`, `both`, or empty when not called |
+| `background_rate` | the sample's estimated rate of reads in the inverted orientation (the same on every row) |
+| `p_background`, `q_background` | the one-sided binomial tail at that rate, and its Benjamini-Hochberg adjusted value over the sample |
+| `background_significant` | `yes` when `q_background` is at or below `phava_background_alpha`, whatever the read count |
+| `segment_copies` | places the segment is found in the consensus, for the candidates the background test could call; `NA` without minimap2 |
 | `counts_from` | `regenotyped` (re-counted alone, step 5) or `phava` (PhaVa's joint count; candidates without a PhaVa inverted read) |
 | `phava_forward_reads`, `phava_reverse_reads` | PhaVa's own joint counts |
 | `class` | `intragenic`, `gene_boundary` or `intergenic` (segment against the CDS) |

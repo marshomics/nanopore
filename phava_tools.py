@@ -50,7 +50,7 @@ import math
 import os
 import sys
 
-VERSION = '1.1'
+VERSION = '1.2'
 GENE_TYPES = ('CDS', 'tRNA', 'rRNA', 'ncRNA', 'tmRNA')
 STATUSES = ('called', 'below_filter', 'no_reverse_reads', 'not_spanned')
 CLASSES = ('intergenic', 'gene_boundary', 'intragenic')
@@ -62,12 +62,14 @@ COLUMNS = ['sample', 'inverton', 'contig', 'start', 'end', 'left_ir', 'right_ir'
            'status', 'counts_from', 'phava_forward_reads', 'phava_reverse_reads', 'class', 'genes_in_segment', 'breakpoint_genes', 'left_gene', 'left_strand',
            'left_distance', 'right_gene', 'right_strand', 'right_distance', 'promoter_targets',
            'phava_gene_overlaps', 'phava_upstream', 'phava_downstream', 'sequence_key', 'key_copies',
-           'overlapping_candidates']
+           'overlapping_candidates', 'background_rate', 'p_background', 'q_background',
+           'background_significant', 'segment_copies', 'call_basis']
 SUMMARY_COLUMNS = ['sample', 'candidates', 'spanned', 'with_reverse_reads', 'regenotyped', 'phava_called', 'called',
                    'called_intergenic',
                    'called_gene_boundary', 'called_intragenic', 'called_with_promoter_target',
                    'median_counted_reads', 'reads_used', 'depth_used', 'subsampled', 'min_reverse_reads',
-                   'min_reverse_fraction', 'annotation', 'phava_version', 'tools_version']
+                   'min_reverse_fraction', 'called_fraction_rule', 'called_background_test',
+                   'background_rate', 'background_alpha', 'annotation', 'phava_version', 'tools_version']
 COMBINED_EXTRA = ['in_other_samples']
 GENOTYPE_COLUMNS = ['inverton', 'reads_tested', 'forward_reads', 'reverse_reads', 'phava_forward_reads',
                     'phava_reverse_reads']
@@ -386,6 +388,119 @@ def wilson(k, n, z=1.96):
     return max(0.0, (c - h) / d), min(1.0, (c + h) / d)
 
 
+def binom_sf(k, n, p):
+    """P(X >= k) for X ~ Binomial(n, p). Summed from the upper tail: 1 - cdf would round a very
+    small probability to zero, and these tails are the point of the test."""
+    if k <= 0:
+        return 1.0
+    if k > n or p <= 0.0:
+        return 0.0
+    if p >= 1.0:
+        return 1.0
+    lp, lq, lg = math.log(p), math.log1p(-p), math.lgamma
+    mode, total = n * p, 0.0
+    for i in range(k, n + 1):
+        t = math.exp(lg(n + 1) - lg(i + 1) - lg(n - i + 1) + i * lp + (n - i) * lq)
+        total += t
+        if i > mode and t < total * 1e-18:
+            break
+    return min(1.0, total)
+
+
+def clopper_pearson_upper(k, n, conf=0.95):
+    """Upper limit of the one-sided Clopper-Pearson interval for a rate: the p where
+    P(X >= k + 1) = conf. k = 0 gives about 3/n, so a sample with no inverted read anywhere
+    still gets a positive, finite rate."""
+    if n <= 0 or k >= n:
+        return 1.0
+    lo, hi = 0.0, 1.0
+    for _ in range(100):
+        mid = (lo + hi) / 2
+        if binom_sf(k + 1, n, mid) < conf:
+            lo = mid
+        else:
+            hi = mid
+    return hi
+
+
+def bh_qvalues(pvals):
+    """Benjamini-Hochberg adjusted p-values, returned in the order given."""
+    m = len(pvals)
+    if not m:
+        return []
+    order = sorted(range(m), key=lambda i: pvals[i])
+    q, prev = [1.0] * m, 1.0
+    for rank in range(m, 0, -1):
+        i = order[rank - 1]
+        prev = min(prev, pvals[i] * m / rank)
+        q[i] = min(1.0, prev)
+    return q
+
+
+def background_rate(pairs, alpha, min_rate=0.0, rounds=5):
+    """The sample's background rate of reads in the inverted orientation, from (reverse, counted)
+    pairs of every candidate. Candidates significant at alpha against the running rate are dropped
+    and the rate recomputed, at most `rounds` times or until the dropped set stops growing, so that
+    one real inverton cannot set the rate. Returns (rate, reverse, counted, dropped)."""
+    use = [(r, n) for r, n in pairs if n > 0]
+    if not use:
+        return max(min_rate, 0.0), 0, 0, 0
+    drop = set()
+    for _ in range(rounds):
+        k = sum(r for i, (r, n) in enumerate(use) if i not in drop)
+        tot = sum(n for i, (r, n) in enumerate(use) if i not in drop)
+        if tot <= 0:
+            break
+        rate = clopper_pearson_upper(k, tot)
+        new = {i for i, (r, n) in enumerate(use) if r and binom_sf(r, n, rate) <= alpha}
+        if new == drop:
+            break
+        drop = new
+    k = sum(r for i, (r, n) in enumerate(use) if i not in drop)
+    tot = sum(n for i, (r, n) in enumerate(use) if i not in drop)
+    return max(clopper_pearson_upper(k, tot) if tot > 0 else 1.0, min_rate), k, tot, len(drop)
+
+
+def segment_copies(consensus, segments, tmp=None, min_id=0.9, min_cov=0.9):
+    """How many places in the consensus each segment matches: minimap2 hits of at least min_id
+    identity over at least min_cov of the segment, and exact occurrences of it and of its reverse
+    complement, whichever is greater. More than one means a near-identical copy elsewhere could
+    supply inverted reads by mismapping, which a genome-wide rate cannot see. None for every
+    segment when minimap2 cannot be run; the caller then does not block a call on it."""
+    import shutil
+    import subprocess
+    import tempfile
+    if not segments:
+        return {}
+    genome = [s.upper() for _, s, _ in read_fasta(consensus)]
+    out = {}
+    for name, seq in segments:
+        s = seq.upper()
+        r = rc(s)
+        out[name] = sum(g.count(s) + (g.count(r) if r != s else 0) for g in genome)
+    mm2 = shutil.which('minimap2')
+    if not mm2:
+        return {name: None for name, _ in segments}
+    with tempfile.TemporaryDirectory(dir=tmp or None) as td:
+        q = os.path.join(td, 'segments.fa')
+        with open(q, 'w') as fh:
+            for name, seq in segments:
+                fh.write(f'>{name}\n{seq}\n')
+        p = subprocess.run([mm2, '-c', '-k11', '-w5', '-N100', '--secondary=yes', consensus, q],
+                           capture_output=True, text=True)
+        if p.returncode != 0:
+            return {name: None for name, _ in segments}
+        hits = {name: 0 for name, _ in segments}
+        for ln in p.stdout.splitlines():
+            f = ln.split('\t')
+            if len(f) < 11 or f[0] not in hits:
+                continue
+            qlen, qs, qe, nm, bl = int(f[1]), int(f[2]), int(f[3]), int(f[9]), int(f[10])
+            if bl and nm / bl >= min_id and (qe - qs) >= min_cov * qlen:
+                hits[f[0]] += 1
+    return {name: max(out[name], hits.get(name, 0)) for name, _ in segments}
+
+
 def parse_inverton(inv):
     contig, coords = inv.rsplit(':', 1)
     a, b, c, d = (int(x) for x in coords.split('-'))
@@ -523,7 +638,8 @@ def fmt(x, nd=4):
     return 'NA' if x is None else f'{x:.{nd}f}'
 
 
-def annotate_rows(sample, ratio_rows, cons, feats, c2a, min_rev, min_frac, window, geno=None):
+def annotate_rows(sample, ratio_rows, cons, feats, c2a, min_rev, min_frac, window, geno=None,
+                  bg_alpha=None, bg_min_rate=0.0, seg_copies=None):
     seqs = {n: (s, is_circular(h)) for n, s, h in cons}
     order = {n: i for i, (n, _, _) in enumerate(cons)}
     rows = []
@@ -558,7 +674,8 @@ def annotate_rows(sample, ratio_rows, cons, feats, c2a, min_rev, min_frac, windo
                'phava_upstream': phava_neighbour(r['Upstream Gene'], r['Upstream Strand'], r['Distance to Upstream Gene']),
                'phava_downstream': phava_neighbour(r['Downstream Gene'], r['Downstream Strand'],
                                                    r['Distance to Downstream Gene']),
-               'sequence_key': hashlib.sha1(min(m, rc(m)).encode()).hexdigest()[:16], '_order': (order[contig], a)}
+               'sequence_key': hashlib.sha1(min(m, rc(m)).encode()).hexdigest()[:16],
+               '_segment_seq': m, '_order': (order[contig], a)}
         sid = c2a.get(contig)
         if sid is None or sid not in feats:
             row.update({k: 'NA' for k in ('class', 'genes_in_segment', 'breakpoint_genes', 'left_gene', 'left_strand',
@@ -583,6 +700,43 @@ def annotate_rows(sample, ratio_rows, cons, feats, c2a, min_rev, min_frac, windo
                         'right_strand': fR[6] if fR else '', 'right_distance': gR if fR else '',
                         'promoter_targets': '; '.join(targets)})
         rows.append(row)
+    if bg_alpha is not None:
+        rate, _bk, _bn, _bdrop = background_rate(
+            [(r['phava_reverse_reads'], r['phava_forward_reads'] + r['phava_reverse_reads']) for r in rows],
+            bg_alpha, bg_min_rate)
+        idx = [i for i, r in enumerate(rows) if r['counted_reads'] > 0]
+        pv = [binom_sf(rows[i]['reverse_reads'], rows[i]['counted_reads'], rate) for i in idx]
+        qv = bh_qvalues(pv)
+        sig, enough = set(), set()
+        for j, i in enumerate(idx):
+            rows[i]['p_background'] = fmt_sci(pv[j])
+            rows[i]['q_background'] = fmt_sci(qv[j])
+            if qv[j] <= bg_alpha:
+                sig.add(i)                      # the statistics alone
+                if rows[i]['reverse_reads'] >= min_rev:
+                    enough.add(i)               # and enough inverted reads to be callable
+        want = [(rows[i]['inverton'], rows[i]['_segment_seq']) for i in sorted(enough)]
+        cp = seg_copies(want) if (seg_copies and want) else {}
+        for i, r in enumerate(rows):
+            r['background_rate'] = fmt_sci(rate)
+            r['background_significant'] = ('yes' if i in sig else 'no') if r['counted_reads'] > 0 else ''
+            if i in enough:
+                c = cp.get(r['inverton'])
+                r['segment_copies'] = 'NA' if c is None else int(c)
+            else:
+                r['segment_copies'] = ''
+            # a fraction-rule call is never taken away: the background route can only add one
+            frac_call = r['status'] == 'called'
+            bg_call = i in enough and r['segment_copies'] in ('NA', 1)
+            if bg_call and r['status'] == 'below_filter':
+                r['status'] = 'called'
+            r['call_basis'] = ('both' if frac_call and bg_call else 'fraction' if frac_call
+                               else 'background' if bg_call else '')
+    else:
+        for r in rows:
+            r['call_basis'] = 'fraction' if r['status'] == 'called' else ''
+    for r in rows:
+        del r['_segment_seq']
     rows.sort(key=lambda x: x['_order'])
     copies = {}
     for x in rows:
@@ -600,6 +754,10 @@ def annotate_rows(sample, ratio_rows, cons, feats, c2a, min_rev, min_frac, windo
         x['overlapping_candidates'] = '; '.join(x['overlapping_candidates'])
         del x['_order']
     return rows
+
+
+def fmt_sci(x):
+    return '' if x is None else f'{x:.3g}'
 
 
 def write_tsv(path, rows, cols):
@@ -638,7 +796,10 @@ def cmd_annotate(a):
         if set(geno) != need:
             raise SystemExit(f'{a.genotype} does not cover exactly the candidates with PhaVa inverted reads')
     rows = annotate_rows(a.sample, ratio, cons, feats, c2a, a.min_reverse_reads,
-                         a.min_reverse_fraction, a.promoter_window, geno)
+                         a.min_reverse_fraction, a.promoter_window, geno,
+                         bg_alpha=(a.background_alpha if a.background_test else None),
+                         bg_min_rate=a.background_min_rate,
+                         seg_copies=lambda items: segment_copies(a.consensus, items, tmp=a.tmp or None))
     write_tsv(a.out, rows, COLUMNS)
     sub = json.load(open(a.subsample_json)) if a.subsample_json and os.path.exists(a.subsample_json) else {}
     called = [r for r in rows if r['status'] == 'called']
@@ -659,10 +820,15 @@ def cmd_annotate(a):
             'depth_used': f"{sub['used_depth']:.1f}" if 'used_depth' in sub else 'NA',
             'subsampled': ('yes' if sub.get('subsampled') else 'no') if sub else 'NA',
             'min_reverse_reads': a.min_reverse_reads, 'min_reverse_fraction': a.min_reverse_fraction,
+            'called_fraction_rule': sum(r['call_basis'] in ('fraction', 'both') for r in rows),
+            'called_background_test': sum(r['call_basis'] in ('background', 'both') for r in rows),
+            'background_rate': (rows[0].get('background_rate') or 'NA') if rows else 'NA',
+            'background_alpha': a.background_alpha if a.background_test else 'NA',
             'annotation': os.path.basename(a.gff) if feats and c2a else 'none',
             'phava_version': a.phava_version, 'tools_version': VERSION}
     write_tsv(a.summary, [summ], SUMMARY_COLUMNS)
-    print(json.dumps({k: summ[k] for k in ('candidates', 'spanned', 'with_reverse_reads', 'called')}))
+    print(json.dumps({k: summ[k] for k in ('candidates', 'spanned', 'with_reverse_reads', 'called',
+                                           'called_fraction_rule', 'called_background_test')}))
 
 
 # ------------------------------------------------------------------------ collect
@@ -739,6 +905,12 @@ def main():
     p.add_argument('--min-reverse-reads', type=int, default=3)
     p.add_argument('--min-reverse-fraction', type=float, default=0.03)
     p.add_argument('--promoter-window', type=int, default=300)
+    p.add_argument('--background-test', dest='background_test', action='store_true', default=True,
+                   help='also call an inverton whose inverted reads beat the sample background (default)')
+    p.add_argument('--no-background-test', dest='background_test', action='store_false')
+    p.add_argument('--background-alpha', type=float, default=0.01, help='on the BH-adjusted tail')
+    p.add_argument('--background-min-rate', type=float, default=0.0, help='floor under the estimated rate')
+    p.add_argument('--tmp', default='')
     p.add_argument('--subsample-json', default='')
     p.add_argument('--genotype', default='', help='genotype.tsv: re-counted candidates (default: PhaVa counts)')
     p.add_argument('--phava-version', default='')

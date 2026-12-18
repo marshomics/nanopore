@@ -4476,7 +4476,7 @@ def stage_phava(cfg: dict, layout: Layout, samples: List[Sample], hold: str) -> 
     orientations only (PhaVa's joint mapping loses reference-orientation reads
     where candidates are close, inflating the inverted fraction), using the s13
     mapping to find the reads; phava_tools.py annotate adds the reverse fraction
-    with a 95% interval, the call (at least phava_min_reverse_reads reads in the
+    with a 95% interval, two routes to a call (at least phava_min_reverse_reads reads in the
     inverted orientation, making up at least phava_min_reverse_fraction of the
     counted reads) and the gene context.
     Outputs: phava/<sample>/{invertons,summary,genotype,phava_ratio,phava_IRs}.tsv (+ the
@@ -4491,12 +4491,17 @@ def stage_phava(cfg: dict, layout: Layout, samples: List[Sample], hold: str) -> 
     min_frac = float(cfg.get("phava_min_reverse_fraction", 0.03))
     threads = int(cfg.get("phava_threads", 4))
     parallel = int(cfg.get("phava_parallel", 4))
+    bg_test = bool(cfg.get("phava_background_test", True))
+    bg_alpha = float(cfg.get("phava_background_alpha", 0.01))
+    bg_min_rate = float(cfg.get("phava_background_min_rate", 0.0))
     problems = []
     if not PHAVA_ENGINE.is_file():
         problems.append(f"{PHAVA_ENGINE} is missing (it ships next to generate_pipeline.py)")
     if max_depth < 0 or min_rev < 1 or not 0 <= min_frac < 1 or threads < 1 or parallel < 1:
         problems.append("phava_max_depth >= 0; phava_min_reverse_reads >= 1; phava_min_reverse_fraction "
                         "in [0, 1); phava_threads and phava_parallel >= 1")
+    if not 0 < bg_alpha < 1 or not 0 <= bg_min_rate < 1:
+        problems.append("phava_background_alpha in (0, 1); phava_background_min_rate in [0, 1)")
     if problems:
         raise SystemExit("pipeline_config.yaml (s18e_phava): " + "; ".join(problems))
     engine = layout.submit_dir / "_phava_tools.py"
@@ -4512,6 +4517,8 @@ def stage_phava(cfg: dict, layout: Layout, samples: List[Sample], hold: str) -> 
     body += log_setup(name, layout) + "\n\n"
     phava = layout.root / "phava"
     opts = f"--min-reverse-reads {min_rev} --min-reverse-fraction {min_frac:g} --promoter-window 300"
+    opts += (f" --background-alpha {bg_alpha:g} --background-min-rate {bg_min_rate:g}"
+             if bg_test else " --no-background-test")
     body += textwrap.dedent(
         f"""
         # numpy/OpenBLAS (imported by PhaVa) reserves buffers for every core of the node,
@@ -4566,7 +4573,7 @@ def stage_phava(cfg: dict, layout: Layout, samples: List[Sample], hold: str) -> 
                     GT="--genotype $D/genotype.tsv"
                 fi
                 python3 "$PT" annotate --ratio "$D/phava_ratio.tsv" --consensus "$W/$S.fasta" --gff "$GFF" \\
-                    --fna "$FNA" --sample "$S" {opts} --subsample-json "$D/subsample.json" $GT \\
+                    --fna "$FNA" --sample "$S" {opts} --tmp "$W" --subsample-json "$D/subsample.json" $GT \\
                     --phava-version "$PHAVA_VERSION" --out "$D/invertons.tsv" --summary "$D/summary.tsv"
                 rm -rf "$W"
             ) > "$D.log" 2>&1
@@ -4614,7 +4621,7 @@ def stage_phava(cfg: dict, layout: Layout, samples: List[Sample], hold: str) -> 
             rc=$(cat "$PHAVA_DIR/$S.rc" 2>/dev/null || echo missing)
             if [ "$rc" = 0 ] && [ -s "$PHAVA_DIR/$S/summary.tsv" ]; then
                 touch "$PHAVA_DIR/$S/.done"
-                log_event OK "$S: $(awk -F'\\\\t' 'NR == 1 {{ for (i = 1; i <= NF; i++) h[$i] = i; next }} {{ printf "%s candidate invertons, %s spanned by reads, %s with inverted reads, %s called (%s intergenic, %s at a gene boundary, %s intragenic) at %sx; %s re-counted alone (PhaVa joint counts: %s called)", $h["candidates"], $h["spanned"], $h["with_reverse_reads"], $h["called"], $h["called_intergenic"], $h["called_gene_boundary"], $h["called_intragenic"], $h["depth_used"], $h["regenotyped"], $h["phava_called"] }}' "$PHAVA_DIR/$S/summary.tsv")"
+                log_event OK "$S: $(awk -F'\\\\t' 'NR == 1 {{ for (i = 1; i <= NF; i++) h[$i] = i; next }} {{ printf "%s candidate invertons, %s spanned by reads, %s with inverted reads, %s called (%s intergenic, %s at a gene boundary, %s intragenic; %s by the fraction rule, %s by the background test at rate %s) at %sx; %s re-counted alone (PhaVa joint counts: %s called)", $h["candidates"], $h["spanned"], $h["with_reverse_reads"], $h["called"], $h["called_intergenic"], $h["called_gene_boundary"], $h["called_intragenic"], $h["called_fraction_rule"], $h["called_background_test"], $h["background_rate"], $h["depth_used"], $h["regenotyped"], $h["phava_called"] }}' "$PHAVA_DIR/$S/summary.tsv")"
             else
                 log_event WARN "$S: PhaVa failed (rc=$rc): $(tail -3 "$PHAVA_DIR/$S.log" | tr '\\\\n' ' ' | cut -c1-400)"
                 STAGE_FAIL_COUNT=$((STAGE_FAIL_COUNT+1))
@@ -7624,7 +7631,8 @@ def phava_section(R, d, minor_dir=""):
         for r in called.to_dict("records"):
             rows.append([r["sample"], R.N(span(R, r)), R.N(R.fint(r["segment_bp"])), R.N(R.fint(r["ir_bp"])),
                          R.N(f"{r['reverse_reads']}/{r['counted_reads']}"), R.N(pct_ci(R, r)), R.N(phava_joint(r)),
-                         r.get("class", ""), R.Cell(genes_of(r)), R.Cell(r.get("in_other_samples", "") or "—")])
+                         r.get("class", ""), r.get("call_basis", "") or "fraction",
+                         R.Cell(genes_of(r)), R.Cell(r.get("in_other_samples", "") or "—")])
     rows, more = R.capped(rows, links.get("inv", "phava/invertons_called.tsv"))
     if len(called):
         R.finding(f"Phase variation (s18e): {R.plural(len(called), 'called inverton')} in "
@@ -7643,16 +7651,35 @@ def phava_section(R, d, minor_dir=""):
             ov_txt = (f" Of the {len(ov)} minority groups (s18d), {n_half} have at least half of their sites inside a "
                       f"candidate inverton, {n_called} inside a called one ({link}): a group inside a called inverton "
                       "may be that inversion rather than point mutations.")
+    n_frac = int(sum(R.num(r.get("called_fraction_rule")) or 0 for r in sm.values()))
+    n_bg = int(sum(R.num(r.get("called_background_test")) or 0 for r in sm.values()))
+    min_rev_s = R.esc(str(s0.get("min_reverse_reads", "")))
+    min_frac_pct = 100 * (R.num(s0.get("min_reverse_fraction")) or 0)
+    alpha_s = R.esc(str(s0.get("background_alpha", "NA")))
+    routes = (f"{n_frac} by the fraction rule (at least {min_rev_s} inverted reads and {min_frac_pct:g} % of the "
+              f"counted reads) and {n_bg} by the background test (adjusted tail at or below {alpha_s} against the "
+              f"sample's own rate of inverted reads, at least {min_rev_s} inverted reads, and the segment found "
+              f"only once in the genome); an inverton can meet both"
+              if s0.get("background_alpha", "NA") not in ("NA", "") else
+              f"all by the fraction rule (at least {min_rev_s} inverted reads and {min_frac_pct:g} % of the "
+              f"counted reads)")
     lead = (f"{n_cand:,} candidate invertons (PhaVa {R.esc(str(s0.get('phava_version', '')))}); "
-            f"{R.plural(len(called), 'called inverton')} (listed) and {n_below} with inverted reads below the call "
-            f"thresholds (at least {R.esc(str(s0.get('min_reverse_reads', '')))} inverted reads and "
-            f"{100 * (R.num(s0.get('min_reverse_fraction')) or 0):g} % of the counted reads)." + ov_txt)
+            f"{R.plural(len(called), 'called inverton')} (listed): {routes}. {n_below} candidates have inverted "
+            f"reads and are called by neither." + ov_txt)
     html = f'<h3>Phase variation <span class="stage">s18e_phava</span></h3><p class="lead">{lead}</p>'
     if rows:
         html += R.table(["sample", "inverton", "segment (bp)", "repeat (bp)", "inverted/counted reads",
-                         "inverted % [95 % CI]", "PhaVa joint", "class", "genes", "in other samples"], rows) + more
+                         "inverted % [95 % CI]", "PhaVa joint", "class", "route", "genes",
+                         "in other samples"], rows) + more
     html += R.note("Listed: every called inverton, re-counted against its own two orientations (PhaVa's joint counts "
-                   "beside it). Genes: genes in the invertible segment, promoter targets (a flanking gene whose 5′ end "
+                   "beside it). The fraction rule alone cannot call below "
+                   f"{min_frac_pct:g} % however deep a library is, because past about "
+                   f"{int(100 * (R.num(s0.get('min_reverse_reads')) or 3) / max(min_frac_pct, 1e-9))} counted reads "
+                   "the read minimum stops binding; the background test is what reaches lower, and each sample's "
+                   "estimated background rate is in phava/summary.tsv. A candidate with inverted reads that neither "
+                   "route calls is listed in the linked table with its adjusted tail (q_background): that is a "
+                   "measurement below the call thresholds, not evidence that the segment does not invert. "
+                   "Genes: genes in the invertible segment, promoter targets (a flanking gene whose 5′ end "
                    "faces an intergenic inverton within 300 bp), else the nearest gene on each side (README \"Phase "
                    "variation (s18e_phava)\"). "
                    + (f"Candidates with inverted reads: {links['inv']}; " if "inv" in links else "")

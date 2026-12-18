@@ -700,6 +700,10 @@ def annotate_rows(sample, ratio_rows, cons, feats, c2a, min_rev, min_frac, windo
                         'right_strand': fR[6] if fR else '', 'right_distance': gR if fR else '',
                         'promoter_targets': '; '.join(targets)})
         rows.append(row)
+    for r in rows:
+        for c in ('background_rate', 'p_background', 'q_background', 'background_significant',
+                  'segment_copies', 'call_basis'):
+            r[c] = ''
     if bg_alpha is not None:
         rate, _bk, _bn, _bdrop = background_rate(
             [(r['phava_reverse_reads'], r['phava_forward_reads'] + r['phava_reverse_reads']) for r in rows],

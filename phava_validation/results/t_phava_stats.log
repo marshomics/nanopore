@@ -1,0 +1,75 @@
+engine: /ebio/abt3_scratch/jmarsh/software/science/phava_r5/nanopore/phava_tools.py (version 1.2)
+
+part 1: the statistics
+  PASS  binom_sf(0, n, p) is 1
+  PASS  binom_sf(k > n) is 0
+  PASS  binom_sf at p = 0 is 0
+  PASS  binom_sf at p = 1 is 1
+  PASS  binom_sf(2, 3, 0.5) = 0.5
+  PASS  binom_sf(1, 1, p) = p
+  PASS  binom_sf(n, n, p) = p**n
+  PASS  binom_sf is monotone in k
+  PASS  binom_sf keeps a tiny tail instead of rounding to 0
+  PASS  binom_sf agrees with scipy over a grid
+  PASS  Clopper-Pearson upper at k = 0, n = 10
+  PASS  Clopper-Pearson upper at k = 0, n = 100
+  PASS  Clopper-Pearson upper at k = 0, n = 1000
+  PASS  Clopper-Pearson upper at k = 0, n = 100000
+  PASS  Clopper-Pearson upper rises with k
+  PASS  Clopper-Pearson upper is above the point estimate
+  PASS  Clopper-Pearson upper at k = 0, n = 278186 is about 3/n
+  PASS  bh_qvalues of an empty list
+  PASS  bh_qvalues keeps the input order and steps up
+  PASS  bh_qvalues never exceeds 1 and never rises above the largest adjusted value
+  PASS  bh_qvalues of one p is that p
+  PASS  background rate of a sample with no inverted read is about 3/n
+  PASS  background rate is never 0
+  PASS  one real inverton is dropped and does not set the rate
+  PASS  the floor is applied
+  PASS  a sample where every candidate carries inverted reads keeps a usable rate
+  PASS  background rate of nothing is the floor
+
+part 2: the call table
+  PASS  every candidate is reported once
+  PASS  the background rate is estimated low
+  PASS  pglX-like: status called
+  PASS  pglX-like: call_basis background
+  PASS  fim-like: status called
+  PASS  fim-like: call_basis both
+  PASS  one read, deep: status below_filter
+  PASS  one read, deep: call_basis (none)
+  PASS  two reads: status below_filter
+  PASS  two reads: call_basis (none)
+  PASS  paralogue: status below_filter
+  PASS  paralogue: call_basis (none)
+  PASS  no inverted read: status no_reverse_reads
+  PASS  no inverted read: call_basis (none)
+  PASS  nothing spans it: status not_spanned
+  PASS  nothing spans it: call_basis (none)
+  PASS  the paralogue case is significant but not called
+  PASS  a two-read candidate is significant yet held back by the read minimum
+  PASS  segment_copies is only filled where the route could call
+  PASS  a candidate nothing spans has no p-value
+  PASS  q is never below p
+  PASS  with the route off, only the fraction rule calls
+  PASS  with the route off there are no background columns
+  PASS  the route never removes a fraction-rule call
+  PASS  counts and fractions are untouched by the route
+
+part 3: the numbers from jkisker's runs
+  PASS  G0224_i1 background rate is about 1.1e-5
+  PASS  pglX 8 of 282 is far past the background
+  PASS  pglX would not be called by the fraction rule
+  PASS  the fim switch 29 of 110 passes both routes
+  PASS  V3_pTH 13 of 1143 fails the fraction rule but passes the test
+  PASS  V3_R6K 2 of 383 is held back by the read minimum
+  PASS  V3_pTH 1 of 831 is held back by the read minimum
+  PASS  a single inverted read in a shallow library is not significant
+
+part 4: segment_copies
+  PASS  a unique segment counts once
+  PASS  a duplicated segment counts twice
+  PASS  a reverse-complement copy counts too
+  PASS  no segments gives no answers
+
+PASS=64 FAIL=0

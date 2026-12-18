@@ -1,0 +1,32 @@
+#!/bin/bash
+#$ -j y
+#$ -cwd
+#$ -l h_vmem=8G
+# usage: qsub r9_cond.sge SAMPLE GFF_EXT FRACTION   (rule R9: one spiked condition)
+. ~/.bashrc
+mamba activate phava
+set -euo pipefail
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+RUN=/ebio/abt3_scratch/jmarsh/nanopore/20261012_cm_conjugation/no_sample_id/output
+PW=/ebio/abt3_scratch/jmarsh/software/science/phava_build
+T=$PW/val_r9/phava_tools.py
+S=$1; EXT=$2; F=$3
+V4=$PW/val/$S; V9=$PW/val_r9/$S; D=$V9/f$F
+rm -rf "$D"; mkdir -p "$D"; cd "$D"
+echo "host $(hostname) start $(date -u +%FT%TZ) slots ${NSLOTS:-?}"
+ln -s ../spiked_reads.f$F.fastq $S.fastq
+phava variation_wf -i $V4/$S.fasta -r $S.fastq -d phava -t ${NSLOTS:-4} \
+    --genes $V4/genes.gff --genesFormat gff --reportAll > phava.stdout
+cp phava/$S.fastq_vs_$S.fasta_ratio.tsv phava_ratio.tsv
+python $T genotype --ratio phava_ratio.tsv --consensus $V4/$S.fasta \
+    --bam $RUN/mapping/$S/mapped.bam --fastq $V9/spiked_reads.f$F.fastq \
+    --subsample-json $V4/subsample.json --threads ${NSLOTS:-1} --tmp $D --out genotype.tsv
+for extra in "" "--no-background-test"; do
+    out=invertons.tsv; sm=summary.tsv
+    [ -n "$extra" ] && { out=invertons_nobg.tsv; sm=summary_nobg.tsv; }
+    python $T annotate --ratio phava_ratio.tsv --consensus $V4/$S.fasta \
+        --gff $RUN/bakta/$S/$S.$EXT --fna $RUN/bakta/$S/$S.fna --sample $S \
+        --genotype genotype.tsv --subsample-json $V4/subsample.json --tmp $D \
+        --phava-version 0.2.3 $extra --out $out --summary $sm
+done
+echo "end $(date -u +%FT%TZ)"

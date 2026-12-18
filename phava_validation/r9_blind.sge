@@ -1,0 +1,44 @@
+#!/bin/bash
+#$ -j y
+#$ -cwd
+#$ -l h_vmem=8G
+# usage: qsub r9_blind.sge SAMPLE GFF_EXT   (rule R9, blind specificity arm: criterion 5)
+# Re-annotates a control that has never been inspected, from the production PhaVa and re-count
+# tables, then counts the background-only calls and the 20 deepest empty candidates again with
+# inv_regeno.py (mappy, its own templates, reads from the BAM).
+. ~/.bashrc
+mamba activate phava
+set -euo pipefail
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+RUN=/ebio/abt3_scratch/jmarsh/nanopore/20261012_cm_conjugation/no_sample_id/output
+PW=/ebio/abt3_scratch/jmarsh/software/science/phava_build
+T=$PW/val_r9/phava_tools.py
+S=$1; EXT=$2
+B=$PW/val_r9/blind/$S
+rm -rf "$B"; mkdir -p "$B"; cd "$B"
+echo "host $(hostname) start $(date -u +%FT%TZ) engine $(sha256sum $T | cut -c1-16)"
+for extra in "" "--no-background-test"; do
+    out=invertons.tsv; sm=summary.tsv
+    [ -n "$extra" ] && { out=invertons_nobg.tsv; sm=summary_nobg.tsv; }
+    python $T annotate --ratio $RUN/phava/$S/phava_ratio.tsv --consensus $RUN/consensus/$S.fasta \
+        --gff $RUN/bakta/$S/$S.$EXT --fna $RUN/bakta/$S/$S.fna --sample $S \
+        --genotype $RUN/phava/$S/genotype.tsv --subsample-json $RUN/phava/$S/subsample.json \
+        --tmp $B --phava-version 0.2.3 $extra --out $out --summary $sm
+done
+python - "$B/invertons.tsv" "$B/ids.txt" "$B/picked.json" <<'PY'
+import csv, json, sys
+rows = list(csv.DictReader(open(sys.argv[1]), delimiter='\t'))
+bg = [r['inverton'] for r in rows if r['status'] == 'called' and r['call_basis'] == 'background']
+empty = sorted((r for r in rows if r['reverse_reads'] == '0' and int(r['counted_reads']) > 0),
+               key=lambda r: -int(r['counted_reads']))[:20]
+ids = bg + [r['inverton'] for r in empty]
+open(sys.argv[2], 'w').write('\n'.join(ids) + '\n')
+json.dump({'background_only': bg, 'empty_deepest': [r['inverton'] for r in empty]},
+          open(sys.argv[3], 'w'), indent=1)
+print(json.dumps({'background_only_calls': len(bg), 'empty_controls': len(empty)}))
+PY
+FR=$(python -c "import json;print(json.load(open('$RUN/phava/$S/subsample.json')).get('fraction',1.0))")
+mamba activate snv
+python $PW/val_r9/inv_regeno.py --bam $RUN/mapping/$S/mapped.bam \
+    --consensus $RUN/consensus/$S.fasta --invertons ids.txt --fraction $FR --out regeno.tsv
+echo "end $(date -u +%FT%TZ)"

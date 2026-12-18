@@ -1,0 +1,37 @@
+#!/bin/bash
+#$ -j y
+#$ -cwd
+#$ -l h_vmem=8G
+# usage: qsub r9_prep.sge SAMPLE GFF_EXT    (rule R9, spiked arm)
+# Reuses rule R4's workspace READ-ONLY and writes under val_r9/. Seed 9 throughout, so no drawn
+# inverton and no edited read set of R8 is reused. The draw is split by segment_copies: 20 test
+# invertons with a unique segment and 5 guard controls with a duplicated one.
+. ~/.bashrc
+mamba activate phava
+set -euo pipefail
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+RUN=/ebio/abt3_scratch/jmarsh/nanopore/20261012_cm_conjugation/no_sample_id/output
+PW=/ebio/abt3_scratch/jmarsh/software/science/phava_build
+T=$PW/val_r9/phava_tools.py
+S=$1; EXT=$2
+V4=$PW/val/$S
+V9=$PW/val_r9/$S
+[ -s $V4/reads.fastq ] || { echo "ERROR: no R4 workspace at $V4"; exit 2; }
+rm -rf "$V9"; mkdir -p "$V9/control"; cd "$V9"
+echo "host $(hostname) start $(date -u +%FT%TZ) slots ${NSLOTS:-?} engine $(sha256sum $T | cut -c1-16)"
+cp $V4/control/phava_ratio.tsv $V4/control/genotype.tsv control/
+for extra in "" "--no-background-test"; do
+    out=control/invertons.tsv; sm=control/summary.tsv
+    [ -n "$extra" ] && { out=control/invertons_nobg.tsv; sm=control/summary_nobg.tsv; }
+    python $T annotate --ratio control/phava_ratio.tsv --consensus $V4/$S.fasta \
+        --gff $RUN/bakta/$S/$S.$EXT --fna $RUN/bakta/$S/$S.fna --sample $S \
+        --genotype control/genotype.tsv --subsample-json $V4/subsample.json --tmp $V9 \
+        --phava-version 0.2.3 $extra --out $out --summary $sm
+done
+python $PW/val_r9/r9_draw.py --control control/invertons.tsv --genome $V4/$S.fasta \
+    --engine $T --select $PW/val_r9/spike_inv.py --out-dir $V9 --n 20 --n-guard 5 --seed 9 \
+    --min-forward 500 --min-seg 30 --max-seg 2000 --min-gap 10000 --tmp $V9
+python $PW/val_r9/spike_inv.py edit --bam $RUN/mapping/$S/mapped.bam --fastq $V4/reads.fastq \
+    --spiked spiked.tsv --fractions 0.01,0.02 --seed 9 --spare 50 \
+    --out-prefix spiked_reads --truth truth.tsv
+echo "end $(date -u +%FT%TZ)"

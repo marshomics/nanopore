@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Rule R5 metrics and verdict from the val_r5 tables.
+"""Rule R8 metrics and verdict from the val_r8 tables.
 
-Writes metrics_r5.tsv (one row per sample and fraction), val_invertons_r5.tsv (one row per
-spiked inverton and fraction) and control_r5.tsv (what the background route called in each
-control), then prints each acceptance criterion of RULES_R5.md with PASS or FAIL.
+Writes metrics_r8.tsv (one row per sample and fraction), val_invertons_r8.tsv (one row per
+spiked inverton and fraction) and control_r8.tsv (what the background route called in each
+control), then prints each acceptance criterion of RULES_R8.md with PASS or FAIL.
 
-argv: val_r5-dir [--fractions 0.01,0.02]"""
+argv: val_r8-dir [--fractions 0.01,0.02]"""
 import argparse
 import os
 import statistics
@@ -106,11 +106,11 @@ for s in SAMPLES:
 
 m = pd.DataFrame(met)
 os.makedirs(V, exist_ok=True)
-m.to_csv(os.path.join(V, 'metrics_r5.tsv'), sep='\t', index=False)
-pd.DataFrame(per).to_csv(os.path.join(V, 'val_invertons_r5.tsv'), sep='\t', index=False)
-pd.DataFrame(ctrl_rows).to_csv(os.path.join(V, 'control_r5.tsv'), sep='\t', index=False)
+m.to_csv(os.path.join(V, 'metrics_r8.tsv'), sep='\t', index=False)
+pd.DataFrame(per).to_csv(os.path.join(V, 'val_invertons_r8.tsv'), sep='\t', index=False)
+pd.DataFrame(ctrl_rows).to_csv(os.path.join(V, 'control_r8.tsv'), sep='\t', index=False)
 print(m.to_string(index=False))
-print('\nrule R5, acceptance:')
+print('\nrule R8, acceptance:')
 verdict('1 detection: at least 95 % of spiked invertons with 3 or more inverted reads are called',
         all(float(r) >= 0.95 for r in m['detection_rate'] if r != 'NA'),
         ', '.join(f"{r['sample']} f{r['fraction']} {r['called_spiked']}/{r['judged_for_detection']}"
@@ -130,6 +130,6 @@ verdict(f'5 specificity: at most {a.max_background_only_in_control} control cand
         ', '.join(f"{s} {n}" for s, n in m.groupby('sample')['control_background_only'].first().items()))
 verdict('6 the fraction route is unchanged: no call lost and no fraction moved',
         all(int(r['fraction_calls_lost']) == 0 and int(r['fractions_changed']) == 0 for _, r in m.iterrows()))
-print(f'\nR5 {"HOLDS" if not fails else "FAILS"}'
+print(f'\nR8 {"HOLDS" if not fails else "FAILS"}'
       + ('' if not fails else ': ' + '; '.join(fails)))
 sys.exit(len(fails))

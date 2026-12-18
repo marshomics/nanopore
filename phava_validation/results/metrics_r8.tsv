@@ -1,0 +1,5 @@
+sample	fraction	spiked	judged_for_detection	below_read_minimum	called_spiked	detection_rate	within_0.02	median_abs_diff	max_abs_diff	called_unspiked	control_called	spill_over_equal	control_clean	control_background_only	fraction_calls_lost	fractions_changed
+Cminuta01	0.01	20	20	0	19	0.9500	19	0.0001	0.0012	6	6	yes	yes	3	0	0
+Cminuta01	0.02	20	20	0	19	0.9500	19	0.0001	0.0011	6	6	yes	yes	3	0	0
+Tube14_T002_conj	0.01	20	20	0	20	1.0000	20	0.0001	0.0076	0	0	yes	yes	0	0	0
+Tube14_T002_conj	0.02	20	20	0	20	1.0000	20	0.0003	0.0055	0	0	yes	yes	0	0	0

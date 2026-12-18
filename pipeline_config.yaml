@@ -289,8 +289,11 @@ phava_min_reverse_fraction: 0.03  # inverted / counted reads at the inverton
 # sample), it has at least phava_min_reverse_reads of them, and its segment has no
 # near-identical copy elsewhere in the genome that could supply them by mismapping. The
 # fraction route is unchanged and a call it makes is never taken away; invertons.tsv records
-# which route applied in call_basis. Accepted under rule R5
-# (phava_validation/RULES_R5.md) at spiked fractions of 1 % and 2 %.
+# which route applied in call_basis. Rule R8 (phava_validation/RULES_R8.md) tested the route at
+# spiked fractions of 1 % and 2 %: detection, accuracy, spill-over, a clean control and the
+# fraction route being unchanged all hold, but its specificity criterion fails, so the route is
+# NOT yet accepted under R8. Set phava_background_test: false for the earlier behaviour exactly.
+# See phava_validation/README.md, "Rule R8".
 phava_background_test: true
 phava_background_alpha: 0.01      # on the Benjamini-Hochberg adjusted tail
 phava_background_min_rate: 0.0    # floor under the estimated background rate (0 = none)

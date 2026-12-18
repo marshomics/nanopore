@@ -1,0 +1,4 @@
+sample	inverton	reverse_reads	counted_reads	reverse_fraction	q_background	segment_copies	genes_in_segment
+Cminuta01	1:246611-246624-246728-246741	24	808	0.0297	2.4e-85	1	
+Cminuta01	1:532332-532356-532573-532597	29	969	0.0299	2.68e-103	1	
+Cminuta01	1:1331106-1331124-1331312-1331330	35	1200	0.0292	2.44e-124	1	

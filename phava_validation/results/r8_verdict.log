@@ -1,0 +1,15 @@
+          sample fraction spiked judged_for_detection below_read_minimum called_spiked detection_rate within_0.02 median_abs_diff max_abs_diff called_unspiked control_called spill_over_equal control_clean control_background_only fraction_calls_lost fractions_changed
+       Cminuta01     0.01     20                   20                  0            19         0.9500          19          0.0001       0.0012               6              6              yes           yes                       3                   0                 0
+       Cminuta01     0.02     20                   20                  0            19         0.9500          19          0.0001       0.0011               6              6              yes           yes                       3                   0                 0
+Tube14_T002_conj     0.01     20                   20                  0            20         1.0000          20          0.0001       0.0076               0              0              yes           yes                       0                   0                 0
+Tube14_T002_conj     0.02     20                   20                  0            20         1.0000          20          0.0003       0.0055               0              0              yes           yes                       0                   0                 0
+
+rule R8, acceptance:
+  PASS  1 detection: at least 95 % of spiked invertons with 3 or more inverted reads are called  -> Cminuta01 f0.01 19/20, Cminuta01 f0.02 19/20, Tube14_T002_conj f0.01 20/20, Tube14_T002_conj f0.02 20/20
+  PASS  2 accuracy: 90 % within 0.02 of the truth and a median difference at most 0.01  -> Cminuta01 f0.01 median 0.0001 max 0.0012, Cminuta01 f0.02 median 0.0001 max 0.0011, Tube14_T002_conj f0.01 median 0.0001 max 0.0076, Tube14_T002_conj f0.02 median 0.0003 max 0.0055
+  PASS  3 no spill-over: the called unspiked invertons equal the control set
+  PASS  4 clean control: no spiked inverton has an inverted read in the control
+  FAIL  5 specificity: at most 2 control candidates called by the background route alone  -> Cminuta01 3, Tube14_T002_conj 0
+  PASS  6 the fraction route is unchanged: no call lost and no fraction moved
+
+R8 FAILS: 5 specificity: at most 2 control candidates called by the background route alone

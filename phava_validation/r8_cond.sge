@@ -2,7 +2,7 @@
 #$ -j y
 #$ -cwd
 #$ -l h_vmem=8G
-# usage: qsub r5_cond.sge SAMPLE GFF_EXT FRACTION   (rule R5: one spiked condition)
+# usage: qsub r8_cond.sge SAMPLE GFF_EXT FRACTION   (rule R8: one spiked condition)
 # PhaVa on the spiked read set, then the production re-count and annotation, and once more
 # with the background route off so that criterion 6 can be checked.
 . ~/.bashrc
@@ -12,8 +12,8 @@ export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 S=$1; EXT=$2; F=$3
 RUN=/ebio/abt3_scratch/jmarsh/nanopore/20261012_cm_conjugation/no_sample_id/output
 PW=/ebio/abt3_scratch/jmarsh/software/science/phava_build
-V4=$PW/val/$S; V5=$PW/val_r5/$S; D=$V5/f$F
-T=$PW/val_r5/phava_tools.py
+V4=$PW/val/$S; V5=$PW/val_r8/$S; D=$V5/f$F
+T=$PW/val_r8/phava_tools.py
 rm -rf "$D"; mkdir -p "$D"; cd "$D"
 echo "host $(hostname) start $(date -u +%FT%TZ) slots ${NSLOTS:-?}"
 ln -s ../spiked_reads.f$F.fastq $S.fastq

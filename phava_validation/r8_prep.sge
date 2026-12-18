@@ -2,10 +2,10 @@
 #$ -j y
 #$ -cwd
 #$ -l h_vmem=8G
-# usage: qsub r5_prep.sge SAMPLE GFF_EXT    (rule R5)
+# usage: qsub r8_prep.sge SAMPLE GFF_EXT    (rule R8)
 # Reuses rule R4's workspace READ-ONLY (reads, consensus, genes.gff, subsample.json and the
-# control PhaVa table) and writes everything new under val_r5/, so R4's evidence is untouched.
-# Re-annotates the control with the R5 engine, with and without the background route, draws 20
+# control PhaVa table) and writes everything new under val_r8/, so R4's evidence is untouched.
+# Re-annotates the control with the R8 engine, with and without the background route, draws 20
 # spiked invertons with at least 500 forward reads, and writes the 1 % and 2 % read sets.
 . ~/.bashrc
 mamba activate phava
@@ -15,15 +15,15 @@ S=$1; EXT=$2
 RUN=/ebio/abt3_scratch/jmarsh/nanopore/20261012_cm_conjugation/no_sample_id/output
 PW=/ebio/abt3_scratch/jmarsh/software/science/phava_build
 V4=$PW/val/$S                       # rule R4's workspace, read-only here
-V5=$PW/val_r5/$S
-T=$PW/val_r5/phava_tools.py         # the R5 engine, pinned
-SP=$PW/val_r5/spike_inv.py
+V5=$PW/val_r8/$S
+T=$PW/val_r8/phava_tools.py         # the R8 engine, pinned
+SP=$PW/val_r8/spike_inv.py
 [ -s $V4/reads.fastq ] || { echo "ERROR: no R4 workspace at $V4"; exit 2; }
 [ -s $V4/control/phava_ratio.tsv ] || { echo "ERROR: no R4 control table"; exit 2; }
 rm -rf "$V5"; mkdir -p "$V5/control"; cd "$V5"
 echo "host $(hostname) start $(date -u +%FT%TZ) slots ${NSLOTS:-?}"
 echo "engine sha256 $(sha256sum $T | cut -c1-16)"
-# the control, re-annotated with the R5 engine from R4's own PhaVa and re-count tables
+# the control, re-annotated with the R8 engine from R4's own PhaVa and re-count tables
 cp $V4/control/phava_ratio.tsv $V4/control/genotype.tsv control/
 python $T annotate --ratio control/phava_ratio.tsv --consensus $V4/$S.fasta \
     --gff $RUN/bakta/$S/$S.$EXT --fna $RUN/bakta/$S/$S.fna --sample $S \

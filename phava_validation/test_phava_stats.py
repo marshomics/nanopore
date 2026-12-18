@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks of the background-rate call route of s18e_phava (rule R5; phava_tools.py 1.2).
+"""Checks of the background-rate call route of s18e_phava (rule R8; phava_tools.py 1.2).
 
 Part 1  the statistics on their own: the binomial upper tail, the Clopper-Pearson upper limit,
         Benjamini-Hochberg, and the background-rate estimator with a clean sample and with one
@@ -191,7 +191,7 @@ check('counts and fractions are untouched by the route',
           and off[k]['ci_low'] == by[k]['ci_low'] and off[k]['ci_high'] == by[k]['ci_high']
           and off[k]['counted_reads'] == by[k]['counted_reads'] for k in off))
 
-# --------------------------------------------------- part 3: the real numbers behind R5
+# --------------------------------------------------- part 3: the real numbers behind R8
 print('\npart 3: the numbers from jkisker\'s runs')
 RATE = pt.clopper_pearson_upper(0, 278186)      # G0224_i1: no inverted read at any other candidate
 check('G0224_i1 background rate is about 1.1e-5', close(RATE, 1.08e-5, 0.05), f'{RATE:.3g}')

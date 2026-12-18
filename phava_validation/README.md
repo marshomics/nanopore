@@ -1,5 +1,11 @@
 # Validation of s18e_phava
 
+Two rules apply. **R4** (`RULES.md`) accepted the stage's integration of PhaVa and its fraction
+filter at spiked fractions of 0.05, 0.20 and 0.50. **R8** (`RULES_R8.md`) accepts the second route
+to a call added later, an exact binomial test of a candidate's inverted reads against the sample's
+own background rate, at spiked fractions of 0.01 and 0.02 on candidates with at least 500 forward
+reads. R8 reuses R4's workspace read-only and writes under `val_r8/`, so R4's evidence is untouched.
+
 The settings of the phase-variation stage (PhaVa 0.2.3, read cap, call thresholds) were tested
 under rule R4, fixed in `RULES.md` before any spiked result was seen. The amendments are dated
 there: A1 before any PhaVa run, A2 after the two control runs. The gate checks that recomputed
@@ -19,6 +25,10 @@ pysam 0.24.1.
 | `val_metrics.py` | metrics per sample and fraction (`results/metrics.tsv`) and per spiked inverton (`results/val_invertons.tsv`) |
 | `plot_accuracy.py` | the figure `results/phava_validation_accuracy.png` |
 | `inv_regeno.py`, `regeno.sge` | independent count of an inverton's two orientations with mappy (cross-check of the re-count) |
+| `test_phava_stats.py` | unit checks of the background-rate route: the binomial tail (against scipy where installed), the Clopper-Pearson limit, Benjamini-Hochberg, the rate estimator, the whole call table, and `segment_copies` |
+| `r8_prep.sge` | rule R8: reuses R4's workspace read-only, re-annotates the control with and without the route, draws 20 invertons with at least 500 forward reads and writes the 1 % and 2 % read sets under `val_r8/` |
+| `r8_cond.sge` | rule R8: PhaVa on one spiked read set, then the production re-count and annotation, and again with the route off for criterion 6 |
+| `r8_metrics.py` | rule R8 metrics and verdict (`metrics_r8.tsv`, `val_invertons_r8.tsv`, `control_r8.tsv`) |
 
 Paths at the top of each script point to the cluster locations used here; change them to re-run
 on other data. The engine (`phava_tools.py`) is the one next to `generate_pipeline.py`.
@@ -32,6 +42,38 @@ Results (`results/`):
 - `spiked_*.tsv`, `truth_*.tsv`: the draw and the edited reads.
 - `design.json`: the settings, written before the first spiked run.
 - `timing.json`: run time, memory and disk at the cap.
+
+## Rule R8: the background-rate route, 1 % and 2 %
+
+**R8 does not hold as written: criterion 5 fails.** Criteria 1, 2, 3, 4 and 6 hold in all four
+conditions (`results/metrics_r8.tsv`, `results/r8_verdict.log`).
+
+- **Detection** 19 of 20, 19 of 20, 20 of 20, 20 of 20; every spiked inverton carried at least 3
+  inverted reads, so none was excluded. All 78 were called by the background route alone: at 1 %
+  and 2 % the fraction rule calls none of them.
+- **Accuracy** median absolute difference from the truth 0.0001 to 0.0003, largest 0.0076, against
+  limits of 0.01 and 0.02.
+- **The one miss**, `1:2008304-2008317-2008796-2008809` in Cminuta01 at both fractions, is the
+  segment-copy guard doing its job: that segment has a near-identical copy elsewhere
+  (`segment_copies` 2), so the route refused it although its tail was 3e-27. The draw inherits
+  amendment A1, which excludes candidates overlapping another *candidate*, but not segments with a
+  copy elsewhere in the genome.
+- **Criterion 5 fails**: the Cminuta01 control has 3 candidates called by the background route
+  alone, against a pre-registered bound of 2. They are 24/808 (2.97 %), 29/969 (2.99 %) and
+  35/1200 (2.92 %), all intergenic, all with `segment_copies` 1, all with tails from 1e-85 to
+  1e-124. The first is the inverton named in amendment A2, which the s18d minority-variant groups
+  put at 3.0 % by a different method. An independent count with `inv_regeno.py` (mappy, its own
+  templates, reads from the BAM) reproduces all six Cminuta01 control calls to within 0.001 in
+  fraction, with identical inverted-read counts, and finds 0 inverted reads at each of five deep
+  candidates the pipeline calls empty (`results/regeno_r8_Cminuta01.tsv`).
+
+  So the three are real invertons that sit just under 3 %, not false calls. The criterion encoded
+  the wrong prior: its bound was argued from 81 libraries of methanogens and *E. coli*, where
+  low-frequency invertons are rare, and applied to a *Christensenella minuta* genome that carries
+  at least six, three of them between 2.92 % and 2.99 %. `RULES.md` does not allow a rule to be
+  changed after a result is seen, so R8 stands as failed and the route is **not** accepted under
+  it. Accepting it needs a criterion that tests specificity against an independent count rather
+  than an assumed abundance, fixed before a fresh run.
 
 Rule R4 holds in all six conditions. All 20 spiked invertons are called in each, every re-counted
 fraction is within 0.05 of the truth (median error 0.0004–0.0077), and the unspiked calls equal the

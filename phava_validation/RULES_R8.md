@@ -1,11 +1,11 @@
-# Rule R5: acceptance of the background-rate call route of s18e_phava (fixed 2026-12-18, before any R5 validation result)
+# Rule R8: acceptance of the background-rate call route of s18e_phava (fixed 2026-12-18, before any R8 validation result)
 
 R4 accepted PhaVa's recommended report filter, at least 3 reads in the inverted orientation and
 at least 3 % of the reads counted there, at spiked fractions of 0.05, 0.20 and 0.50. Above about
 100 counted reads the read minimum never binds, so that filter's detection floor is flat at 3 %
 however deep the library, and the band between the floor and R4's lowest spike was never tested.
-R5 accepts a **second route to a call**: an exact binomial test of a candidate's inverted read
-count against a background inverted-read rate estimated from the same sample. R5 does not re-test
+R8 accepts a **second route to a call**: an exact binomial test of a candidate's inverted read
+count against a background inverted-read rate estimated from the same sample. R8 does not re-test
 the fraction route, whose thresholds are unchanged.
 
 ## The route under test
@@ -43,7 +43,7 @@ the fraction route, whose thresholds are unchanged.
 - Spiked invertons: 20 per sample, drawn with seed 1 from the control invertons with 0 reverse
   reads, **at least 500 forward reads**, a middle segment of 30-2,000 bp, at least 10 kb from each
   other and from every inverton with a reverse read in the control, and overlapping no other
-  candidate (amendment A1, carried over). The read floor is new to R5: at f = 0.01 a candidate with
+  candidate (amendment A1, carried over). The read floor is new to R8: at f = 0.01 a candidate with
   500 spanning reads carries about 5 inverted reads, and a shallower one would fall under the
   3-read minimum that both routes keep. If fewer than 20 candidates qualify, the draw takes what
   there is and the number is recorded.
@@ -76,12 +76,12 @@ the fraction route, whose thresholds are unchanged.
    `reverse_fraction`, `ci_low` and `ci_high` equal the values the unmodified code produces on the
    same inputs.
 
-If R5 fails, the cause is found and fixed in the integration (rate estimator, multiple-testing
+If R8 fails, the cause is found and fixed in the integration (rate estimator, multiple-testing
 step, segment check, parsing) and the whole validation is re-run; the rule is not changed. If it
 fails at f = 0.01 but holds at f = 0.02, the background route ships unchanged and the README
 records 0.02 as the lowest validated fraction.
 
-## What R5 does not test
+## What R8 does not test
 
 - einverted candidate finding, the read subsample and the re-count, all accepted under R4.
 - Fractions below 0.01, and candidates with fewer than 500 forward reads.

@@ -22,6 +22,10 @@ RPY=/tmp/global2/jmarsh/code/conda_envs/mmseqs/bin/python
 MM=/tmp/global2/jmarsh/code/conda_envs/nanopore/bin/minimap2
 [ -x $MM ] || MM=$(ls /tmp/global2/jmarsh/code/conda_envs/*/bin/minimap2 | head -1)
 POD5=/ebio/abt3_scratch/jmarsh/software/science/annot_fix/mini/pod5_stub
+# The s18e_phava background-rate route (rule R8) changes three generated files besides the two
+# this suite pins: the stage script, the engine copy the stage ships and the report module. They
+# are declared here rather than the check being switched off, so every other script must still match.
+ALSO_DIFFER=${ALSO_DIFFER:-submit_scripts/s18e_phava.sh,submit_scripts/_phava_tools.py,submit_scripts/_report_phava.py}
 export PYTHONDONTWRITEBYTECODE=1
 mkdir -p $L
 echo "START $(date -u +%FT%TZ) $(hostname) minimap2=$MM python=$($PY --version 2>&1) report_python=$($RPY --version 2>&1) bash=$BASH_VERSION find=$(find --version | head -1)"

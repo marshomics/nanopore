@@ -2304,7 +2304,11 @@ Defaults were fixed before validation and accepted by rule R4 in both samples: a
      `phava_min_reverse_reads` inverted reads, and `segment_copies` is 1.
    - **Why the second route.** Past about 100 counted reads the read minimum stops binding, so the
      fraction rule's floor is flat at `phava_min_reverse_fraction` however deep the library: depth
-     buys precision but no sensitivity. The test reaches below it. A call the fraction rule makes is
+     buys precision but no sensitivity. The test reaches below it. Accepted under rule R9: at
+     spiked fractions of 1 % and 2 %, 20 of 20 spiked invertons were called in every condition and
+     every fraction came within 0.002 of the truth, while the fraction rule called none of them;
+     in two controls never inspected beforehand every call was confirmed by an independent count
+     and 40 deep candidates the pipeline calls empty came back empty. A call the fraction rule makes is
      never taken away, so turning the test off with `phava_background_test: false` reproduces the
      earlier output exactly.
    - `segment_copies`: minimap2 hits of the segment against the consensus at 90 % identity over

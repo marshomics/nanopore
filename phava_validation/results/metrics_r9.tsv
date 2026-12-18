@@ -1,0 +1,5 @@
+sample	fraction	test_drawn	guard_drawn	judged_for_detection	below_read_minimum	called_test	detection_rate	within_0.02	median_abs_diff	max_abs_diff	called_undrawn	control_called	spill_over_equal	control_clean	fraction_calls_lost	fractions_changed
+Cminuta01	0.01	20	5	20	0	20	1.0000	20	0.0001	0.0013	6	6	yes	yes	0	0
+Cminuta01	0.02	20	5	20	0	20	1.0000	20	0.0001	0.0020	6	6	yes	yes	0	0
+Tube14_T002_conj	0.01	20	5	20	0	20	1.0000	20	0.0001	0.0014	0	0	yes	yes	0	0
+Tube14_T002_conj	0.02	20	5	20	0	20	1.0000	20	0.0002	0.0019	0	0	yes	yes	0	0

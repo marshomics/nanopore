@@ -43,7 +43,29 @@ Results (`results/`):
 - `design.json`: the settings, written before the first spiked run.
 - `timing.json`: run time, memory and disk at the cap.
 
-## Rule R8: the background-rate route, 1 % and 2 %
+## Rule R9: the background-rate route, 1 % and 2 % (accepted)
+
+**R9 holds in every criterion** (`results/metrics_r9.tsv`, `results/blind_r9.tsv`,
+`results/guard_r9.tsv`, `results/r9_verdict.log`). Seed 9 throughout, so no inverton and no edited
+read set of R8 is reused, and specificity moved to two controls never opened beforehand.
+
+| criterion | result |
+|---|---|
+| 1 detection | 20 of 20 in every condition; none fell under the read minimum |
+| 2 accuracy | median absolute difference 0.0001-0.0002, largest 0.0020 |
+| 3 no spill-over | the called undrawn invertons equal the control's in every condition |
+| 4 clean control | no drawn inverton has an inverted read in its control |
+| 5 independent confirmation | Cminuta02's 4 background-only calls all confirmed, 3 exactly and 1 within 0.0011; Tube15_T002_conj called none; 40 deep empty candidates returned 0 inverted reads |
+| 6 fraction route unchanged | 0 calls lost and 0 fractions moved, spiked and blind |
+| 7 the guard fires | all 20 guard rows have a duplicated segment and none was called by the route |
+
+In all four spiked conditions the fraction rule called none of the 80 spiked invertons the
+background route called. Tube15_T002_conj is the cleanest specificity evidence in the set: 1,941
+spanned candidates, no inverted read anywhere, no call by either route. Cminuta02 carries calls at
+0.45 % and 0.55 %, below anything the fraction rule can reach, in the organism whose sibling
+library carries three between 2.92 % and 2.99 %.
+
+## Rule R8: the background-rate route, 1 % and 2 % (superseded by R9)
 
 **R8 does not hold as written: criterion 5 fails.** Criteria 1, 2, 3, 4 and 6 hold in all four
 conditions (`results/metrics_r8.tsv`, `results/r8_verdict.log`).
